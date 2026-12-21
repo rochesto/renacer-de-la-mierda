@@ -36,11 +36,11 @@ material para volver a hacer habitable el mundo y convencer a los humanos de que
 |---|---|
 | Tamaños | Meteoritos grandes (3), medianos (2) y pequeños (1). |
 | Romper | Grande → 3 medianos. Mediano → 2–3 pequeños. Pequeño → 2–3 granos de material. |
-| Cadena | Un trozo recién roto queda "armado" 1,4 s y rompe cualquier meteorito que toque. Cada eslabón suma uno al contador **CADENA xN**. |
-| Escudo | Rompe trozos y los lanza en la dirección del impacto (sirve para apuntar cadenas). **Los granos lo atraviesan**, para que puedas ponerte debajo antes de soltar. |
+| Cadena | Un trozo recién roto queda "armado" 2 s y rompe cualquier meteorito que toque. Cada eslabón suma uno al contador **CADENA xN**. |
+| Escudo | Rompe trozos y los lanza con fuerza hacia arriba, en la dirección del impacto (sirve para apuntar cadenas). Los trozos rebotan en los bordes de la pantalla casi sin perder velocidad. **Los granos lo atraviesan**, para que puedas ponerte debajo antes de soltar. |
 | Cesta | Recoge granos (1 u), trozos pequeños enteros (3 u) y gas entero (3 u por tamaño). |
 | Algo grande en la cesta | **Golpe**: aturdido 0,8 s, el trozo se rompe y saltan 4 u de la bodega (se pueden volver a coger). |
-| Suelo | Lo que toca el suelo se pierde y deja cráter. |
+| Suelo | Lo que toca el suelo se pierde y deja cráter. **Plan:** además daña el pueblo según su tamaño (ver §3.4). |
 | Bodega | 120 u (180 con mejora). |
 | Ritmo | De ~0,9 a ~2,2 meteoritos/s a lo largo de la lluvia, más ráfagas de "LLUVIA FUERTE" cada ~20 s. |
 
@@ -57,6 +57,27 @@ material para volver a hacer habitable el mundo y convencer a los humanos de que
 - Cuadrícula isométrica: atmósfera, viviendas, naturaleza, servicios y arte.
 - Los humanos llegan si hay aire, agua y vivienda libre.
 - Tipos: ingenieros, artistas, agricultores. Más población → máquinas nuevas y mejoras del robot.
+
+### 3.4 Daño al pueblo (plan)
+
+Durante la lluvia el pueblo está debajo, detrás del robot. Lo que llega al suelo lo
+golpea, y **el daño depende del tamaño**:
+
+| Lo que cae | Daño |
+|---|---|
+| Meteorito grande | Destruye el edificio donde cae. |
+| Mediano | Daña el edificio (deja de funcionar hasta repararlo). |
+| Pequeño | Rasguño: daño leve que se acumula si caen muchos. |
+| Granos, gas | Ninguno. |
+
+- Los edificios dañados o destruidos se reparan en la **Ciudad** con materiales, así que
+  dejar caer algo grande cuesta material además de no ganarlo.
+- Da una razón para usar el escudo aunque no quieras recoger: proteger lo construido.
+- Ayuda con el riesgo principal (§7): con más atmósfera caen trozos más pequeños, así
+  que **el pueblo sufre menos**. La atmósfera trae una ventaja que se nota, no solo una pérdida.
+- Hay que equilibrarlo para que una mala lluvia no borre el progreso de varias sesiones:
+  por ejemplo, que los edificios de "arte" y las viviendas ocupadas nunca se destruyan
+  del todo y solo queden dañados.
 
 ## 4. Materiales
 
@@ -108,11 +129,12 @@ cadenas más cortas y menos meteoritos grandes. El riesgo real puede ser más de
 - Mejoras que vuelvan a crear cadenas con trozos pequeños, como un escudo que "explota" al soltarlo.
 - Medir el progreso en **valor** y no en masa: materiales nuevos y mejores en cada ciudad.
 - Cambiar de ciudad reinicia la atmósfera local, así que la lluvia vuelve a ser fuerte.
+- Con más atmósfera los trozos son más pequeños y **dañan menos el pueblo** (§3.4).
 
 ## 8. Preguntas abiertas
 
 - ¿Qué pasa si algo grande cae en la cesta? En el prototipo: golpe y pérdida parcial.
-- ¿Los impactos en el suelo dañan la ciudad? (Daría sentido a proteger con el escudo.)
+- ¿Cuánto daño es demasiado? (Ver §3.4: evitar que una mala lluvia borre varias sesiones.)
 - ¿Cómo avanza la cola del taller sin esperas reales? (Propuesta en §3.2.)
 - ¿Hay fallo o derrota? Ahora mismo no: solo rindes más o menos.
 
@@ -130,5 +152,6 @@ cadenas más cortas y menos meteoritos grandes. El riesgo real puede ser más de
 2. Probar con personas y ajustar números (bodega, ritmo, tamaño de escudo y cesta).
 3. Taller mínimo: 2 máquinas, colas de 5, un gesto (horno).
 4. Ciudad mínima: cuadrícula isométrica, 4 edificios, llegada de humanos.
+   Daño al pueblo durante la lluvia según el tamaño del meteorito, y reparación en la Ciudad.
 5. Ciclo completo de 5 minutos y ciudad de piedra (tutorial).
 6. Empaquetado con Capacitor y pruebas en dispositivos reales.

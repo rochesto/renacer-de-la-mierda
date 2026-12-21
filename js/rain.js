@@ -5,7 +5,7 @@
 
   const GRAV = 150;          // gravedad de trozos y granos (px/s²)
   const DURATION = 120;      // la lluvia dura 2 minutos como máximo
-  const ARMED_TIME = 1.4;    // segundos en los que un trozo rompe lo que toca
+  const ARMED_TIME = 2.0;    // segundos en los que un trozo rompe lo que toca
   const TYPES = [['rock', 50], ['metal', 25], ['ice', 15], ['gas', 10]];
 
   R.MATS = ['grava', 'hierro', 'niquel', 'agua', 'gas'];
@@ -226,8 +226,8 @@
     }
 
     hitShield(b, dx, dy, dist) {
-      const nx = dx / (dist || 1), ny = Math.min(dy / (dist || 1), -0.35);
-      this.breakBody(b, 1, nx, ny, b.size >= 2 ? 125 : 90);
+      const nx = dx / (dist || 1), ny = Math.min(dy / (dist || 1), -0.55);
+      this.breakBody(b, 1, nx, ny, b.size >= 2 ? 190 : 140);
       this.particles(b.x, b.y + b.r, 4, ['#5ff4ff', '#ffffff'], 40, 0.3, 0);
     }
 
@@ -322,8 +322,8 @@
         }
         b.x += b.vx * dt; b.y += b.vy * dt;
         if (b.armed > 0) b.armed -= dt;
-        if (b.x < b.r) { b.x = b.r; b.vx = Math.abs(b.vx) * 0.6; }
-        if (b.x > this.W - b.r) { b.x = this.W - b.r; b.vx = -Math.abs(b.vx) * 0.6; }
+        if (b.x < b.r) { b.x = b.r; b.vx = Math.abs(b.vx) * 0.9; }
+        if (b.x > this.W - b.r) { b.x = this.W - b.r; b.vx = -Math.abs(b.vx) * 0.9; }
 
         if (b.kind === 'chunk' && b.chain === 0 && b.type !== 'gas' && Math.random() < 0.6) {
           const hot = this.atm > 0.15;
@@ -359,8 +359,8 @@
           if (d < a.r + o.r) {
             const nx = dx / (d || 1), ny = dy / (d || 1);
             const c = a.chain + 1;
-            this.breakBody(o, c, nx, Math.min(ny, 0.2) - 0.4, 95);
-            this.breakBody(a, c, -nx, -0.6, 70);
+            this.breakBody(o, c, nx, Math.min(ny, 0.2) - 0.5, 140);
+            this.breakBody(a, c, -nx, -0.7, 110);
             break;
           }
         }
