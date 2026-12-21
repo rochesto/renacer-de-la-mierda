@@ -1,0 +1,68 @@
+// Efectos de sonido sintetizados con WebAudio (sin archivos de audio).
+(function () {
+  const R = (window.R = window.R || {});
+  const last = {};
+
+  R.audio = {
+    ctx: null,
+    muted: false,
+
+    init() {
+      if (!this.ctx) {
+        try { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { this.ctx = null; }
+      }
+      if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+    },
+
+    tone(freq, dur, type = 'square', vol = 0.05, slide = 0, delay = 0) {
+      const c = this.ctx; if (!c) return;
+      const t = c.currentTime + delay;
+      const o = c.createOscillator(), g = c.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(freq, t);
+      if (slide) o.frequency.linearRampToValueAtTime(Math.max(20, freq + slide), t + dur);
+      g.gain.setValueAtTime(vol, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g).connect(c.destination);
+      o.start(t); o.stop(t + dur + 0.02);
+    },
+
+    noise(dur, vol = 0.08, freq = 900) {
+      const c = this.ctx; if (!c) return;
+      const len = Math.floor(c.sampleRate * dur);
+      const buf = c.createBuffer(1, len, c.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+      const s = c.createBufferSource(); s.buffer = buf;
+      const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = 0.8;
+      const g = c.createGain(); g.gain.value = vol;
+      s.connect(f).connect(g).connect(c.destination);
+      s.start();
+    },
+
+    play(name, n = 0) {
+      if (this.muted || !this.ctx) return;
+      const now = performance.now();
+      if (last[name] && now - last[name] < 45) return;
+      last[name] = now;
+      switch (name) {
+        case 'break': this.noise(0.1, 0.09, 1200); break;
+        case 'big': this.noise(0.22, 0.14, 500); this.tone(90, 0.18, 'triangle', 0.08, -40); break;
+        case 'thud': this.noise(0.15, 0.07, 250); break;
+        case 'collect': this.tone(780 + Math.random() * 120, 0.05, 'square', 0.035, 300); break;
+        case 'catch': this.tone(520, 0.08, 'square', 0.05, 0); this.tone(780, 0.1, 'square', 0.05, 0, 0.06); break;
+        case 'gas': this.tone(330, 0.2, 'sine', 0.07, 220); break;
+        case 'poof': this.noise(0.2, 0.05, 2400); break;
+        case 'steam': this.noise(0.25, 0.04, 3200); break;
+        case 'stun': this.tone(160, 0.3, 'sawtooth', 0.07, -110); break;
+        case 'chain': this.tone(440 + n * 70, 0.09, 'square', 0.05, 120); break;
+        case 'shield': this.tone(240, 0.05, 'triangle', 0.03, 120); break;
+        case 'basket': this.tone(300, 0.05, 'triangle', 0.03, -80); break;
+        case 'burst': this.tone(200, 0.4, 'sawtooth', 0.04, 200); break;
+        case 'end':
+          [523, 659, 784, 1046].forEach((f, i) => this.tone(f, 0.15, 'square', 0.05, 0, i * 0.1));
+          break;
+      }
+    },
+  };
+})();

@@ -1,1 +1,41 @@
-# renacer-de-la-mierda
+# Renacer
+
+Juego para móvil en vertical y con un solo dedo. Un robot convierte lluvias de meteoritos
+en material para volver a hacer habitable la Tierra y convencer a los humanos de que regresen.
+
+Diseño completo: [docs/GDD.md](docs/GDD.md).
+
+## Estado
+
+Prototipo jugable de la fase de **Lluvia**, sin motor gráfico (HTML5 Canvas + JS puro):
+
+- Dedo en la franja de abajo → **escudo**: te mueves y rompes; los trozos rompen en cadena.
+- Suelta → **cesta**: quieto, recoges lo que cae encima.
+- Materiales: grava, hierro, níquel, hielo y gas, con sus reglas especiales.
+- **Laboratorio** en el menú: deslizador de atmósfera y mejoras del robot, para probar el
+  riesgo principal del diseño. Cada partida guarda sus unidades por minuto.
+
+## Cómo jugarlo
+
+Abre `index.html` en el navegador (no necesita compilación). Para probarlo en el móvil,
+sírvelo en tu red local:
+
+```sh
+npx serve .
+# o
+python3 -m http.server 8000
+```
+
+y abre la dirección desde el móvil. En el ordenador se juega con el ratón.
+
+## Estructura
+
+```
+index.html      pantallas y carga de scripts
+css/style.css   estilos de menús
+js/pixel.js     fuente 3x5, sprites, meteoritos y fondo procedurales
+js/audio.js     efectos sintetizados con WebAudio
+js/rain.js      la fase de Lluvia (reglas, física, dibujo)
+js/main.js      pantallas, guardado, entrada y bucle
+docs/GDD.md     documento de diseño
+```
