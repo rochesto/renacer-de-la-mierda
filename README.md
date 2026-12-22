@@ -19,6 +19,7 @@ Prototipo jugable de las fases de **Lluvia**, **Taller** y **Ciudad**, sin motor
   Avanza un turno al acabar cada lluvia: produce, sube la atmósfera y llegan humanos.
   Lo que cae al suelo durante la lluvia avería o destruye edificios, que se reparan aquí.
 - **Ciudad de piedra**: 11 misiones que enseñan el juego, con una primera lluvia guiada y un final.
+- **Mejoras del robot**: cinco, que se abren al crecer la población y se pagan en el Taller.
 - **Laboratorio** en el menú: deslizador de atmósfera extra y mejoras del robot, para probar el
   riesgo principal del diseño. Cada partida guarda sus unidades por minuto.
 

@@ -18,7 +18,9 @@
   try { save = Object.assign(freshSave(), JSON.parse(localStorage.getItem(SAVE_KEY) || '{}')); } catch (e) { save = freshSave(); }
   function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { /* sin almacenamiento */ } }
   const ALL_MATS = R.MATS.concat(R.PRODUCTS);
-  function fixSave() { for (const m of ALL_MATS) if (typeof save.stock[m] !== 'number') save.stock[m] = 0; }
+  function fixSave() {
+    if (!save.robot || typeof save.robot !== 'object') save.robot = {};
+    for (const m of ALL_MATS) if (typeof save.stock[m] !== 'number') save.stock[m] = 0; }
   fixSave();
   let workshop = new R.Workshop(save);
   let city = new R.City(save);
@@ -48,6 +50,12 @@
   let state = 'title';
   let game = null;
   const SCREENS = ['title', 'results', 'taller', 'gesture', 'ciudad', 'final'];
+  // mejoras del robot: las compradas y, para probar, las del Laboratorio
+  function activeUpgrades() {
+    const out = {};
+    for (const k in R.UPGRADES) if (save.robot[k] || save.settings.upgrades[k]) out[k] = true;
+    return out;
+  }
   function showOnly(id) { for (const sc of SCREENS) $(sc).classList.toggle('hidden', sc !== id); }
 
   function startDemo() {
@@ -111,7 +119,7 @@
     showOnly(null);
     game = new R.Rain(W, H, {
       atm: totalAtm(), city, lesson: story.firstRain, townMax: story.finished ? 0 : 1,
-      upgrades: Object.assign({}, save.settings.upgrades),
+      upgrades: activeUpgrades(),
       onEnd: showResults,
     });
   }
@@ -134,11 +142,13 @@
     save.runs++;
     save.bestChain = Math.max(save.bestChain, res.bestChain);
     for (const m of R.MATS) { save.stock[m] += res.cargo[m]; story.add(m, res.cargo[m]); }
-    const ups = Object.keys(save.settings.upgrades).filter((k) => save.settings.upgrades[k]);
+    const ups = Object.keys(activeUpgrades());
     const perMin = res.time > 0 ? Math.round((res.load / res.time) * 60) : 0;
     save.history.unshift({ atm: Math.round(res.atm * 100), ups: ups.join(','), load: res.load, perMin, chain: res.bestChain });
     save.history = save.history.slice(0, 8);
+    const popBefore = city.pop;
     const turn = city.turn();
+    turn.unlocked = Object.values(R.UPGRADES).filter((u) => u.pop > popBefore && u.pop <= city.pop);
     persist();
     showCityReport(turn, res.town);
 
@@ -182,6 +192,7 @@
     if (t.atm) out.push(`Atmósfera +${t.atm}%${t.gas ? ` (−${t.gas} gas)` : ''}.`);
     if (t.agua) out.push(`Huertos: +${t.agua} agua, +${t.oxigeno} oxígeno.`);
     if (t.arrivals.length) out.push(`¡Llegan humanos! ${t.arrivals.map((k) => '+1 ' + R.HUMANS[k].one).join(', ')}.`);
+    for (const u of t.unlocked) out.push(`Ya saben construir una mejora del robot: ${u.name} (en el Taller).`);
     $('res-city').textContent = 'Ciudad: ' + out.join(' ');
     $('res-city').classList.toggle('hidden', !out.length);
   }
@@ -339,7 +350,7 @@
     const keep = save.settings;
     save = freshSave(); save.settings = keep; fixSave(); workshop = new R.Workshop(save); city = new R.City(save);
     save.story = { step: 0, made: {} }; story = new R.Story(save, city); track(); justDone = []; missionKey = ''; cycleT = -1; refreshCycles();
-    buildTaller(); persist(); refreshStock(); startDemo();
+    buildTaller(); buildRobot(); persist(); refreshStock(); startDemo();
   });
 
 
@@ -375,8 +386,40 @@
     }
   }
 
+  const robotRows = {};
+  function buildRobot() {
+    const box = $('t-robot');
+    box.innerHTML = '';
+    for (const [k, u] of Object.entries(R.UPGRADES)) {
+      const el = document.createElement('div');
+      el.className = 'upg';
+      el.innerHTML = '<div><b></b><span></span></div><button class="mini"></button>';
+      el.querySelector('b').textContent = u.name;
+      el.querySelector('span').textContent = u.desc;
+      el.querySelector('button').addEventListener('click', () => {
+        if (save.robot[k] || city.pop < u.pop || !city.canPay(u.cost)) return;
+        R.audio.init();
+        city.pay(u.cost); save.robot[k] = true;
+        R.audio.play('end'); persist(); refreshTaller();
+      });
+      box.appendChild(el);
+      robotRows[k] = { el, btn: el.querySelector('button') };
+    }
+  }
+  function refreshRobot() {
+    for (const [k, u] of Object.entries(R.UPGRADES)) {
+      const { el, btn } = robotRows[k];
+      const own = !!save.robot[k], open = city.pop >= u.pop;
+      const text = own ? 'Instalada' : open ? costText(u.cost) : `Con ${u.pop} humanos`;
+      if (btn.textContent !== text) btn.textContent = text;
+      btn.disabled = own || !open || !city.canPay(u.cost);
+      el.classList.toggle('own', own);
+    }
+  }
+
   let stockKey = '';
   function refreshTaller() {
+    refreshRobot();
     const key = ALL_MATS.map((m) => save.stock[m]).join(',');
     if (key !== stockKey) {
       stockKey = key;
@@ -467,6 +510,7 @@
   gcv.addEventListener('contextmenu', (e) => e.preventDefault());
   $('g-close').addEventListener('click', closeGesture);
   buildTaller();
+  buildRobot();
 
   // ---------- bucle ----------
   let lastT = performance.now(), saveT = 0, uiT = 0;

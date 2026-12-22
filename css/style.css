@@ -138,3 +138,13 @@ summary { cursor: pointer; color: #ffd24d; }
 #final { background: rgba(5,6,12,0.94); }
 .c-panel .mission .ok { display: none; }
 #ciudad.sel .mission { display: none; }
+
+/* ---------- mejoras del robot ---------- */
+h3 { margin: 0; font-size: 17px; color: #ffd24d; }
+#t-robot { display: flex; flex-direction: column; gap: 6px; }
+.upg { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #14161f; border: 2px solid #262a38; padding: 8px; }
+.upg.own { border-color: #2f6b3d; }
+.upg b { display: block; font-size: 14px; color: #fff; }
+.upg span { font-size: 12px; color: #9aa4ba; }
+.upg button { flex: none; letter-spacing: 0; font-size: 12px; max-width: 50%; }
+.upg.own button { background: transparent; color: #3ddc84; }

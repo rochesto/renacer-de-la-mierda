@@ -101,7 +101,7 @@ Nunca se van. Viene el oficio que más piden los edificios:
 - **Artistas** (murales): cada uno pinta una vivienda.
 
 La atmósfera real es la de la ciudad; el Laboratorio suma un extra para probar.
-**Pendiente:** servicios, y que más población traiga máquinas nuevas y mejoras del robot.
+**Pendiente:** servicios, y que más población traiga máquinas nuevas.
 
 ### 3.4 Daño al pueblo ← *jugable en el prototipo*
 
@@ -152,6 +152,22 @@ atmósfera el daño sigue siendo alto; hay que probar con personas si molesta.
 la vivienda cae en las lluvias 1–2, el primer humano en la 2–5 y el final en la **7–12**.
 Con la primera versión de la planta (hasta +3%, solo con gas) y daño sin límite de
 tutorial hacían falta de 19 a más de 40 lluvias.
+
+### 3.6 Mejoras del robot ← *jugable en el prototipo*
+
+Los humanos imaginan lo que las máquinas no: al crecer la población se abren mejoras, que
+se pagan una vez en el Taller y son para siempre.
+
+| Mejora | Humanos | Coste |
+|---|---|---|
+| Motor | 2 | 2 acero |
+| Cesta grande | 4 | 3 acero + 2 bloques |
+| Bodega +50% | 6 | 8 bloques |
+| Imán | 8 | 4 acero + 4 níquel |
+| Escudo ancho | 12 | 6 acero + 6 oxígeno |
+
+Medición (12 partidas de un bot): la primera llega en las lluvias 3–6 y luego cae una por
+lluvia, más o menos. La quinta queda para después del tutorial. El Laboratorio puede activarlas gratis.
 
 ## 4. Materiales
 
@@ -227,4 +243,5 @@ cadenas más cortas y menos meteoritos grandes. El riesgo real puede ser más de
 4. ✅ Ciudad mínima: cuadrícula isométrica, 4 edificios, llegada de humanos.
    Daño al pueblo durante la lluvia según el tamaño del meteorito, y reparación en la Ciudad.
 5. ✅ Ciclo completo y ciudad de piedra (tutorial). Falta confirmar los 5 minutos con personas.
-6. Empaquetado con Capacitor y pruebas en dispositivos reales.
+6. ✅ Mejoras del robot ligadas a la población.
+7. Empaquetado con Capacitor y pruebas en dispositivos reales.

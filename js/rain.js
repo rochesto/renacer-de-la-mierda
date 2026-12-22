@@ -17,12 +17,13 @@
     gas: { name: 'Gas', color: '#c79bf0' },
   };
 
+  // pop: humanos que hacen falta para que sepan construirla; cost: lo que se paga una vez
   R.UPGRADES = {
-    escudo: { name: 'Escudo ancho', desc: 'Más radio de escudo' },
-    cesta: { name: 'Cesta grande', desc: 'Recoge en más anchura' },
-    motor: { name: 'Motor', desc: 'Te mueves más rápido' },
-    iman: { name: 'Imán', desc: 'La cesta atrae los granos' },
-    bodega: { name: 'Bodega +50%', desc: 'Más capacidad' },
+    motor: { name: 'Motor', desc: 'Te mueves más rápido', pop: 2, cost: { acero: 2 } },
+    cesta: { name: 'Cesta grande', desc: 'Recoge en más anchura', pop: 4, cost: { acero: 3, bloque: 2 } },
+    bodega: { name: 'Bodega +50%', desc: 'Más capacidad', pop: 6, cost: { bloque: 8 } },
+    iman: { name: 'Imán', desc: 'La cesta atrae los granos', pop: 8, cost: { acero: 4, niquel: 4 } },
+    escudo: { name: 'Escudo ancho', desc: 'Más radio de escudo', pop: 12, cost: { acero: 6, oxigeno: 6 } },
   };
 
   function rand(a, b) { return a + Math.random() * (b - a); }
