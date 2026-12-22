@@ -45,6 +45,7 @@ index.html      pantallas y carga de scripts
 css/style.css   estilos de menús
 js/pixel.js     fuente 3x5, sprites, meteoritos y fondo procedurales
 js/audio.js     efectos sintetizados con WebAudio
+js/fx.js        efectos de romper y recoger (solo dibujo y sonido)
 js/rain.js      la fase de Lluvia (reglas, física, dibujo)
 js/workshop.js  el Taller: máquinas, colas, iconos y gestos
 js/city.js      la Ciudad: edificios, turnos, daño, sprites y vista isométrica

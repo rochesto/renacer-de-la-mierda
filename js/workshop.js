@@ -161,7 +161,7 @@
       this.temp = Math.max(0, Math.min(1, this.temp));
       if (Math.abs(this.temp - this.band) < HW) {
         this.inside += dt;
-        if (Math.random() < 0.3) R.audio.play('collect');
+        if (Math.random() < 0.3) R.audio.play('collect', 20 + Math.random() * 10);
       }
       if (this.inside >= this.goal) { this.done = 'perfecto'; }
       else if (this.time >= this.dur) this.done = this.inside >= 1 ? 'bien' : 'fallo';

@@ -50,6 +50,18 @@ aire. Al probarlo resultó muy difícil de manejar.
 | Bodega | 120 u (180 con mejora). |
 | Ritmo | De ~0,9 a ~2,2 meteoritos/s a lo largo de la lluvia, más ráfagas de "LLUVIA FUERTE" cada ~20 s. |
 
+**Efectos [prototipo]** (`js/fx.js`; no cambian ninguna regla):
+
+| Momento | Qué se ve y se oye |
+|---|---|
+| Romper | Destello blanco, onda y esquirlas con los colores del propio meteorito. Cada material se rompe y suena distinto: el metal suelta chispas, el hielo brilla, la arena hace polvo y el gas, nubes. Lo grande suena más grave y congela la imagen 55 ms. |
+| Escudo | Se enciende en el punto del golpe y la onda recorre el arco. |
+| Cadena | Un rayo une el trozo con lo que rompe, y la onda pasa a ser dorada y más ancha. |
+| Material al suelo | El grano brilla un instante al posarse. |
+| Recoger | La tolva se despliega, los montones tiemblan al acercarse y los granos vuelan dentro. La nota sube mientras no pare de tragar y un contador suma en directo. Al acabar, resumen por material. |
+
+Si el sistema pide menos movimiento, no hay destellos, congelación ni temblor.
+
 **Medición (12 lluvias de un bot por fila, sin mejoras):**
 
 | Atmósfera | Reacción | Recogido | Aplastado | Duración |

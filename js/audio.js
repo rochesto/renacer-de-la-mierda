@@ -46,12 +46,22 @@
       if (last[name] && now - last[name] < 45) return;
       last[name] = now;
       switch (name) {
-        case 'break': this.noise(0.1, 0.09, 1200); break;
+        // romper: cada material suena distinto y lo grande suena más grave (n: tamaño 1-3)
+        case 'break_rock': this.noise(0.07 + n * 0.05, 0.07 + n * 0.025, 1500 - n * 330); if (n > 1) this.tone(150 - n * 20, 0.06 + n * 0.04, 'triangle', 0.08, -50); break;
+        case 'break_metal': this.noise(0.05, 0.06, 3000); this.tone(1500 - n * 300, 0.1 + n * 0.05, 'triangle', 0.06, -60); this.tone(2230 - n * 430, 0.08 + n * 0.04, 'square', 0.015, 0); break;
+        case 'break_ice': this.noise(0.08, 0.06, 4200); for (let i = 0; i <= n; i++) this.tone(1500 + Math.random() * 1200, 0.07, 'sine', 0.04, -200, i * 0.03); break;
+        case 'break_sand': this.noise(0.12 + n * 0.06, 0.08, 2600 - n * 400); break;
+        case 'break_gas': this.tone(330, 0.2, 'sine', 0.07, 220); this.noise(0.2, 0.03, 2400); break;
+        case 'settle': this.tone(1100 + Math.random() * 300, 0.025, 'triangle', 0.018); break;
         case 'big': this.noise(0.22, 0.14, 500); this.tone(90, 0.18, 'triangle', 0.08, -40); break;
         case 'thud': this.noise(0.15, 0.07, 250); break;
-        case 'collect': this.tone(780 + Math.random() * 120, 0.05, 'square', 0.035, 300); break;
+        // recoger: sube por una escala pentatónica mientras no pare de tragar
+        case 'collect': {
+          const s = Math.min(14, Math.floor(n / 5));
+          this.tone(440 * Math.pow(2, Math.floor(s / 5) + [0, 2, 4, 7, 9][s % 5] / 12), 0.06, 'square', 0.03, 60);
+          break;
+        }
         case 'catch': this.tone(520, 0.08, 'square', 0.05, 0); this.tone(780, 0.1, 'square', 0.05, 0, 0.06); break;
-        case 'gas': this.tone(330, 0.2, 'sine', 0.07, 220); break;
         case 'poof': this.noise(0.2, 0.05, 2400); break;
         case 'steam': this.noise(0.25, 0.04, 3200); break;
         case 'stun': this.tone(160, 0.3, 'sawtooth', 0.07, -110); break;
