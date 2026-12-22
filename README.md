@@ -18,6 +18,7 @@ Prototipo jugable de las fases de **Lluvia**, **Taller** y **Ciudad**, sin motor
 - **Ciudad**: cuadrícula isométrica con planta de atmósfera, vivienda, huerto y mural.
   Avanza un turno al acabar cada lluvia: produce, sube la atmósfera y llegan humanos.
   Lo que cae al suelo durante la lluvia avería o destruye edificios, que se reparan aquí.
+- **Ciudad de piedra**: 11 misiones que enseñan el juego, con una primera lluvia guiada y un final.
 - **Laboratorio** en el menú: deslizador de atmósfera extra y mejoras del robot, para probar el
   riesgo principal del diseño. Cada partida guarda sus unidades por minuto.
 
@@ -44,6 +45,7 @@ js/audio.js     efectos sintetizados con WebAudio
 js/rain.js      la fase de Lluvia (reglas, física, dibujo)
 js/workshop.js  el Taller: máquinas, colas, iconos y gestos
 js/city.js      la Ciudad: edificios, turnos, daño, sprites y vista isométrica
+js/story.js     las misiones de la ciudad de piedra
 js/main.js      pantallas, guardado, entrada y bucle
 docs/GDD.md     documento de diseño
 ```

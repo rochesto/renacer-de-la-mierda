@@ -124,3 +124,17 @@ summary { cursor: pointer; color: #ffd24d; }
 .mini { padding: 7px 10px; font-size: 13px; }
 .mini:disabled { background: #3c4255; color: #9aa4ba; box-shadow: none; transform: none; }
 #res-city { width: 100%; max-width: 320px; }
+
+/* ---------- misiones ---------- */
+.mission {
+  width: 100%; max-width: 320px; background: #1d2130; border: 2px solid #ffd24d; color: #fff;
+  padding: 6px 10px; font-size: 13px; text-align: left; line-height: 1.35;
+}
+.mission:empty { display: none; }
+.panel .mission, .c-panel .mission { max-width: none; }
+.mission .k { color: #ffd24d; font-size: 11px; display: flex; justify-content: space-between; }
+.mission .ok { color: #3ddc84; font-size: 12px; }
+#f-canvas { width: min(100%, 340px); image-rendering: pixelated; border: 2px solid #3c4255; }
+#final { background: rgba(5,6,12,0.94); }
+.c-panel .mission .ok { display: none; }
+#ciudad.sel .mission { display: none; }

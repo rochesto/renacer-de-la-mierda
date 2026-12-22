@@ -46,7 +46,10 @@
       this.basketW = up.cesta ? 24 : 15;
       this.speed = up.motor ? 240 : 150;
       this.city = cfg.city || null;
-      this.town = null; this.townVersion = -1; this.townRun = R.newTownRun();
+      // primera lluvia: más corta, sin ráfagas y con instrucciones paso a paso
+      this.lesson = cfg.lesson ? { step: 0, t: 0 } : null;
+      this.duration = this.lesson ? 75 : DURATION;
+      this.town = null; this.townVersion = -1; this.townRun = R.newTownRun(cfg.townMax);
       this.onEnd = cfg.onEnd || (() => {});
 
       this.robot = { x: W / 2, targetX: W / 2, shield: false, stun: 0, walk: 0 };
@@ -83,14 +86,15 @@
     // ---------- creación ----------
     spawnMeteor() {
       const a = this.atm;
-      const type = pick(TYPES);
+      const easy = this.lesson && this.lesson.step < 2; // al aprender, solo roca y cerca del robot
+      const type = easy ? 'rock' : pick(TYPES);
       // RIESGO: con más atmósfera llegan trozos más pequeños
       let size = pick([[3, 0.38 * (1 - a) + 0.03], [2, 0.42 - 0.12 * a], [1, 0.2 + 0.6 * a]]);
       if (type === 'gas') size = Math.max(2, size);
       const r = R.RADIUS[size];
       const b = {
         kind: 'chunk', type, size, r,
-        x: rand(r + 4, this.W - r - 4), y: -r - 4,
+        x: easy ? Math.max(r + 4, Math.min(this.W - r - 4, this.robot.x + rand(-45, 45))) : rand(r + 4, this.W - r - 4), y: -r - 4,
         vx: rand(-12, 12),
         vy: type === 'gas' ? rand(20, 30) : rand(36, 58) + this.time * 0.12,
         g: type === 'gas' ? 0 : 8,
@@ -291,13 +295,14 @@
       }
       this.time += dt;
       if (this.hintT > 0) this.hintT -= dt;
+      if (this.lesson) this.updateLesson(dt);
 
       // aparición de meteoritos
-      const rate = 0.9 + 1.3 * Math.min(1, this.time / DURATION);
+      const rate = 0.9 + 1.3 * Math.min(1, this.time / this.duration);
       this.spawnT -= dt;
       if (this.spawnT <= 0) { this.spawnMeteor(); this.spawnT = rand(0.6, 1.4) / rate; }
       this.burstT -= dt;
-      if (this.burstT <= 0 && !this.demo) {
+      if (this.burstT <= 0 && !this.demo && !this.lesson) {
         this.burstLeft = 6; this.burstT = rand(18, 26);
         this.popup(this.W / 2, 60, 'LLUVIA FUERTE', '#ffb347', 2);
         R.audio.play('burst');
@@ -386,10 +391,31 @@
 
       if (!this.demo) {
         if (this.load >= this.capacity) this.end('BODEGA LLENA');
-        else if (this.time >= DURATION) this.end('FIN DE LA LLUVIA');
+        else if (this.time >= this.duration) this.end('FIN DE LA LLUVIA');
       } else if (this.time > 60) {
         this.time = 0;
       }
+    }
+
+    // cada paso de la lección se supera haciéndolo
+    updateLesson(dt) {
+      const l = this.lesson;
+      l.t += dt;
+      const ok = [this.stats.broken >= 3, this.load >= 6, this.load >= 25, l.t > 4][l.step];
+      if (ok) { l.step++; l.t = 0; if (l.step < 4) R.audio.play('chain', l.step); }
+    }
+    drawLesson(ctx) {
+      const text = [
+        ['PON EL DEDO ABAJO Y MUEVETE', 'EL ESCUDO ROMPE LOS METEORITOS'],
+        ['AHORA SUELTA EL DEDO', 'LA CESTA GUARDA LO QUE CAE ENCIMA'],
+        ['ROMPE, PONTE DEBAJO Y SUELTA', 'RECOGE ' + Math.min(25, this.load) + '/25'],
+        ['ASI SE HACE!', 'SIGUE LLENANDO LA BODEGA'],
+      ][this.lesson.step];
+      if (!text) return;
+      ctx.fillStyle = 'rgba(5,6,12,0.7)';
+      ctx.fillRect(0, 34, this.W, 25);
+      R.drawText(ctx, text[0], this.W / 2, 39, this.lesson.step === 1 ? '#f2c14e' : '#5ff4ff', 'center');
+      R.drawText(ctx, text[1], this.W / 2, 49, '#ffffff', 'center');
     }
 
     updateFx(dt) {
@@ -510,7 +536,7 @@
 
     drawHud(ctx) {
       const W = this.W;
-      const left = Math.max(0, DURATION - this.time);
+      const left = Math.max(0, this.duration - this.time);
       const m = Math.floor(left / 60), s = Math.floor(left % 60);
       R.drawText(ctx, m + ':' + String(s).padStart(2, '0'), 5, 5, left < 15 ? '#ff6b6b' : '#ffffff', 'left', 2);
 
@@ -526,6 +552,7 @@
       R.drawText(ctx, 'BODEGA ' + this.load + '/' + this.capacity, W - 5, by + 10, '#ffffff', 'right');
       R.drawText(ctx, 'ATM ' + Math.round(this.atm * 100) + '%', 5, 19, 'rgba(160,200,255,0.9)');
 
+      if (this.lesson && !this.ended) this.drawLesson(ctx);
       if (this.ended && !this.reported) {
         ctx.fillStyle = 'rgba(5,6,12,0.75)';
         ctx.fillRect(0, this.H / 2 - 20, W, 34);

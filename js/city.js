@@ -11,7 +11,7 @@
   const HOUSE = 4;           // humanos por vivienda
   const WATER = 2;           // agua que gasta cada humano al llegar
   const BREATHABLE = 50;     // con esta atmósfera ya no hace falta oxígeno
-  const PLANT_GAS = 6, PLANT_ATM = 3;
+  const PLANT_BASE = 1, GAS_PER = 2, PLANT_GAS = 6; // +1% siempre y +1% más por cada 2 gas
   // desgaste que avería un edificio en una misma lluvia: 2 medianos, o 1 mediano y 30 pequeños
   const WEAR_MAX = 60, WEAR = { 1: 1, 2: 30 };
   const RUIN_MIN = 4;        // con menos edificios nada se destruye del todo
@@ -19,7 +19,7 @@
   const OK = 'ok', BROKEN = 'averiado', RUIN = 'destruido';
 
   R.BUILDINGS = {
-    planta: { name: 'Planta de atmósfera', short: 'Planta', cost: { bloque: 3, acero: 3 }, desc: `Cada lluvia gasta hasta ${PLANT_GAS} gas y da hasta +${PLANT_ATM}% de atmósfera.` },
+    planta: { name: 'Planta de atmósfera', short: 'Planta', cost: { bloque: 3, acero: 3 }, desc: `Cada lluvia da +${PLANT_BASE}% de atmósfera, y +1% más por cada ${GAS_PER} gas (gasta hasta ${PLANT_GAS}).` },
     vivienda: { name: 'Vivienda', short: 'Vivienda', cost: { bloque: 4, acero: 1 }, desc: `Casa para ${HOUSE} humanos.` },
     huerto: { name: 'Huerto', short: 'Huerto', cost: { bloque: 2, aguaL: 4 }, desc: 'Cada lluvia da 2 agua y 1 oxígeno. Los agricultores lo mejoran.' },
     mural: { name: 'Mural', short: 'Mural', cost: { bloque: 3, niquel: 4 }, desc: 'Atrae a un humano más por lluvia.' },
@@ -108,7 +108,7 @@
         if (n < WEAR_MAX) return null;
       }
       const isNew = !run.hit.has(b);
-      if (isNew && run.hit.size >= Math.max(1, Math.ceil(this.d.buildings.length / 3))) return null;
+      if (isNew && run.hit.size >= (run.max || Math.max(1, Math.ceil(this.d.buildings.length / 3)))) return null;
       const safe = this.d.buildings.length < RUIN_MIN || b.type === 'mural' || this.occupied(b);
       if (size === 3 && !safe && !run.ruined) { b.state = RUIN; run.ruined = b; }
       else if (b.state === OK) b.state = BROKEN;
@@ -137,10 +137,9 @@
       s.aguaL += rep.agua; s.oxigeno += rep.oxigeno;
 
       for (let i = this.working('planta'); i > 0 && this.d.atm < 100; i--) {
-        const gas = Math.min(PLANT_GAS, s.gas);
-        const up = Math.min(100 - this.d.atm, Math.floor((gas * PLANT_ATM) / PLANT_GAS));
-        if (up <= 0) break;
-        const used = Math.ceil((up * PLANT_GAS) / PLANT_ATM);
+        const room = 100 - this.d.atm - PLANT_BASE;
+        const extra = Math.min(room, Math.floor(Math.min(PLANT_GAS, s.gas) / GAS_PER));
+        const up = PLANT_BASE + extra, used = extra * GAS_PER;
         s.gas -= used; rep.gas += used;
         this.d.atm += up; rep.atm += up;
       }
@@ -189,7 +188,8 @@
     }
   }
   R.City = City;
-  R.newTownRun = () => ({ hit: new Set(), wear: new Map(), ruined: null });
+  // max: tope propio de edificios dañados (el tutorial lo baja a 1); 0 = un tercio
+  R.newTownRun = (max = 0) => ({ max, hit: new Set(), wear: new Map(), ruined: null });
 
   // ---------- sprites ----------
   // caja isométrica: (cx, by) es la esquina de abajo, hw la media anchura y h la altura

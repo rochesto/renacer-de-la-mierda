@@ -87,7 +87,7 @@ detiene mientras lo haces):
 
 | Edificio | Coste | Qué hace en cada turno |
 |---|---|---|
-| Planta de atmósfera | 3 bloques + 3 acero | Gasta hasta 6 gas y da hasta +3% de atmósfera, para siempre |
+| Planta de atmósfera | 3 bloques + 3 acero | +1% de atmósfera, y +1% más por cada 2 gas (gasta hasta 6) |
 | Vivienda | 4 bloques + 1 acero | Sitio para 4 humanos |
 | Huerto | 2 bloques + 4 agua | +2 agua y +1 oxígeno |
 | Mural | 3 bloques + 4 níquel | Puede llegar un humano más |
@@ -133,6 +133,25 @@ cuadrícula. Lo que llega al suelo golpea el edificio que tiene debajo:
 
 Lectura: usar el escudo protege el pueblo, y la atmósfera lo protege mucho más. Sin
 atmósfera el daño sigue siendo alto; hay que probar con personas si molesta.
+
+### 3.5 Ciudad de piedra: el tutorial ← *jugable en el prototipo*
+
+- **Primera lluvia guiada:** 75 s, sin ráfagas y con cuatro pasos que se superan haciéndolos
+  (romper, soltar, recoger 25, seguir). Al principio solo cae roca cerca del robot. Se
+  repite hasta cumplir la primera misión.
+- **11 misiones, una cada vez**, visibles en todas las pantallas: 25 grava → 4 bloques →
+  1 acero → vivienda → 2 agua → primer humano → huerto → planta → mural →
+  15% de atmósfera → 8 humanos.
+- **Final:** una escena con tu ciudad y el resumen de la partida. Se puede seguir jugando.
+- Hasta terminar, cada lluvia daña **un edificio como máximo**.
+- **Ciclo:** el botón principal lleva siempre al paso siguiente: Lluvia → Taller → Ciudad →
+  Lluvia. El Laboratorio enseña cuánto duraron los últimos ciclos, para comprobar el
+  objetivo de 5 minutos con personas.
+
+**Medición (18 partidas de un bot con tres niveles de habilidad, 60 s de taller por ciclo):**
+la vivienda cae en las lluvias 1–2, el primer humano en la 2–5 y el final en la **7–12**.
+Con la primera versión de la planta (hasta +3%, solo con gas) y daño sin límite de
+tutorial hacían falta de 19 a más de 40 lluvias.
 
 ## 4. Materiales
 
@@ -207,5 +226,5 @@ cadenas más cortas y menos meteoritos grandes. El riesgo real puede ser más de
 3. ✅ Taller: prensa, horno y fusor con colas de 5 y gestos de horno y prensa.
 4. ✅ Ciudad mínima: cuadrícula isométrica, 4 edificios, llegada de humanos.
    Daño al pueblo durante la lluvia según el tamaño del meteorito, y reparación en la Ciudad.
-5. Ciclo completo de 5 minutos y ciudad de piedra (tutorial).
+5. ✅ Ciclo completo y ciudad de piedra (tutorial). Falta confirmar los 5 minutos con personas.
 6. Empaquetado con Capacitor y pruebas en dispositivos reales.

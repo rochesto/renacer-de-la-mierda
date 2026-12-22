@@ -17,6 +17,7 @@
     <section id="title" class="screen">
       <h1>RENACER</h1>
       <p class="lore">Las máquinas ganaron la guerra. Ahora quieren que los humanos vuelvan.</p>
+      <div class="mission"></div>
       <button id="btn-play" class="big">Empezar lluvia</button>
       <div class="actions">
         <button id="btn-taller" class="ghost">Taller <span id="badge"></span></button>
@@ -35,6 +36,7 @@
         <div id="upgrades"></div>
         <label class="row"><input id="mute" type="checkbox"> Silenciar</label>
         <p class="small">Sube la atmósfera para ver el riesgo principal: trozos más pequeños y menos material. Activa mejoras para ver si lo compensan. Los resultados guardan unidades por minuto de cada prueba.</p>
+        <p id="lab-cycles" class="small"></p>
         <button id="btn-reset" class="ghost">Borrar progreso</button>
       </details>
     </section>
@@ -43,6 +45,7 @@
       <h2 id="res-reason">FIN DE LA LLUVIA</h2>
       <div id="res-list"></div>
       <p id="res-city" class="news hidden"></p>
+      <div class="mission"></div>
       <div id="res-stats" class="small"></div>
       <div id="res-history" class="small"></div>
       <button id="btn-to-taller" class="big">Ir al taller</button>
@@ -55,15 +58,16 @@
 
     <section id="taller" class="panel hidden">
       <header class="t-head"><h2>TALLER</h2><span id="t-jobs" class="small"></span></header>
+      <div class="mission"></div>
       <p id="t-news" class="news hidden"></p>
       <div id="t-stock" class="stock"></div>
       <div id="t-machines"></div>
       <p class="small">Las colas siguen avanzando mientras juegas, también durante la lluvia. Toca un trabajo en espera para cancelarlo y recuperar el material.</p>
       <div class="actions">
-        <button id="t-rain" class="big">Otra lluvia</button>
+        <button id="t-ciudad" class="big">Ir a la ciudad</button>
       </div>
       <div class="actions">
-        <button id="t-ciudad" class="ghost">Ciudad</button>
+        <button id="t-rain" class="ghost">Otra lluvia</button>
         <button id="t-menu" class="ghost">Menú</button>
       </div>
     </section>
@@ -75,6 +79,7 @@
         <span id="c-atm-text" class="small"></span>
       </header>
       <div class="c-panel">
+        <div class="mission"></div>
         <div id="c-stock" class="stock"></div>
         <div id="c-info"></div>
         <div class="actions">
@@ -83,6 +88,15 @@
           <button id="c-menu" class="ghost">Menú</button>
         </div>
       </div>
+    </section>
+
+    <section id="final" class="screen hidden">
+      <h2>CIUDAD DE PIEDRA</h2>
+      <canvas id="f-canvas" width="180" height="170"></canvas>
+      <p class="lore">Los humanos han vuelto a encender las ventanas. Uno de ellos ha pintado un sol en la chapa del robot.</p>
+      <p id="f-stats" class="small"></p>
+      <button id="f-city" class="big">Seguir en la ciudad</button>
+      <p class="small">La siguiente parada, la ciudad del desierto, todavía no está hecha.</p>
     </section>
 
     <section id="gesture" class="screen hidden">
@@ -99,6 +113,7 @@
   <script src="js/rain.js"></script>
   <script src="js/workshop.js"></script>
   <script src="js/city.js"></script>
+  <script src="js/story.js"></script>
   <script src="js/main.js"></script>
 </body>
 </html>

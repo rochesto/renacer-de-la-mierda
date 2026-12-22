@@ -69,6 +69,7 @@
           for (const [k, v] of outs) {
             this.save.stock[k] = (this.save.stock[k] || 0) + v;
             this.produced[k] = (this.produced[k] || 0) + v;
+            if (this.onMade) this.onMade(k, v);
           }
           if (j.bonus) {
             const k = outs[0][0];
