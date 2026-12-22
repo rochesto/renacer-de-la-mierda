@@ -42,7 +42,7 @@ aire. Al probarlo resultó muy difícil de manejar.
 |---|---|
 | Tamaños | Meteoritos grandes (3), medianos (2) y pequeños (1). |
 | Romper | Grande → 3 medianos. Mediano → 2–3 pequeños. Pequeño → 1–2 granos de material. |
-| Cadena | Un trozo recién roto queda "armado" 2 s y rompe cualquier meteorito que toque. Cada eslabón suma uno al contador **CADENA xN**. |
+| Cadena | Un trozo recién roto queda "armado" 0,7 s y rompe cualquier meteorito que toque. Cada eslabón suma uno al contador **CADENA xN**. |
 | Escudo | Rompe trozos y los lanza con fuerza hacia arriba, en la dirección del impacto (sirve para apuntar cadenas). Los trozos rebotan en los bordes de la pantalla casi sin perder velocidad. |
 | Aplastar | Al tocar el suelo, el grande destruye el material a 26 px a cada lado; el mediano, a 8 px; el pequeño, nada. Una franja roja en el suelo avisa de dónde caerá un grande. |
 | Suelo | El trozo que cae sin rematar no deja material. Además daña el pueblo según su tamaño (ver §3.4). |
@@ -62,7 +62,7 @@ aire. Al probarlo resultó muy difícil de manejar.
 
 Si el sistema pide menos movimiento, no hay destellos, congelación ni temblor.
 
-**Medición (12 lluvias de un bot por fila, sin mejoras):**
+**Medición anterior al cambio de estilo (12 lluvias de un bot por fila, sin mejoras; la actual está en el apartado 5):**
 
 | Atmósfera | Reacción | Recogido | Aplastado | Duración |
 |---|---|---|---|---|
@@ -208,12 +208,40 @@ lluvia, más o menos. La quinta queda para después del tutorial. El Laboratorio
 
 En el desierto cae además **arenisca**, que deja arena.
 
-## 5. Estilo
+## 5. Estilo ← *jugable en el prototipo*
 
-Pixel art 2D a 180 px de ancho lógico, escalado sin suavizado. El color cuenta la
-historia: el cielo pasa de negro a azul con la atmósfera (ya funciona en el prototipo con
-el deslizador del Laboratorio) y la ciudad pasa de gris y cúbica a llena de murales y
-plantas. Al final los humanos pintan dibujos en la chapa de los robots.
+Pixel art de 16 bits con píxel fino: el mundo mide 180 px lógicos de ancho y cada uno se
+dibuja con 2×2 píxeles reales, escalado sin suavizado. Todo está en `js/style.js`.
+
+**El mundo cambia con la partida.** Un solo valor, el *aspecto*, va de 0 a 1 y mueve todo a la vez:
+
+| | Óxido (0) | A mitad | Limpio (1) |
+|---|---|---|---|
+| Cielo | Marrón, con polvo y humo | Atardecer dorado | Azul |
+| Dibujo | Tramado | Menos tramado | Colores planos |
+| Sol | Bajo y velado | Sube | Alto |
+| Ciudad del fondo | En ruinas, con una grúa | Cada edificio se levanta en su momento | Entera, con colinas verdes |
+| Suelo | Escombro y chapas | Losas sueltas y manchas de hierba | Losas y hierba con flores |
+| Robot | Con óxido | Menos óxido | Reluciente |
+
+- El aspecto es lo que vaya por delante entre las misiones cumplidas de la ciudad y su atmósfera.
+  Al empezar una lluvia se ve el cambio desde la anterior.
+- Cada ciudad empieza en óxido. El desierto tiene su cielo, dunas y losas de arenisca.
+- El Laboratorio permite fijarlo a mano.
+- **Pendiente:** el Taller y los menús siguen con el estilo anterior, y los edificios de la
+  Ciudad solo se han afinado, no rediseñado.
+- **Idea:** al final los humanos pintan dibujos en la chapa del robot.
+
+**Medición tras agrandar robot, escudo (radio 12 → 18) y meteoritos (16 lluvias de un bot por
+fila, u/min):** para que no fuera más fácil, caen algo menos seguidos y los trozos rompen en
+cadena durante 0,7 s en vez de 2.
+
+| Atmósfera | Reacción | Antes | Ahora |
+|---|---|---|---|
+| 0% | 0,1 s | 70 | 80 |
+| 0% | 0,6 s | 47 | 49 |
+| 100% | 0,1 s | 57 | 58 |
+| 100% | 0,6 s | 36 | 41 |
 
 ## 6. Ciudades
 

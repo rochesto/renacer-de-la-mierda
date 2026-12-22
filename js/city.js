@@ -22,12 +22,12 @@
   R.CITIES = {
     piedra: {
       name: 'Ciudad de piedra', short: 'Piedra', next: 'desierto', meteors: [['rock', 50], ['metal', 25], ['ice', 15], ['gas', 10]],
-      tile: [70, 68, 76], side: ['#1f1a18', '#2b2522'], soil: '#221d1b',
+      tile: [70, 68, 76], side: ['#1f1a18', '#2b2522'],
       ending: 'Los humanos han vuelto a encender las ventanas. Uno de ellos ha pintado un sol en la chapa del robot.',
     },
     desierto: {
       name: 'Ciudad del desierto', short: 'Desierto', after: 'piedra', wind: true, extra: { vivienda: { vidrio: 3 } }, meteors: [['sand', 35], ['rock', 25], ['metal', 20], ['ice', 10], ['gas', 10]],
-      tile: [150, 116, 72], side: ['#5e4226', '#7a5833'], soil: '#5a4026',
+      tile: [150, 116, 72], side: ['#5e4226', '#7a5833'],
       ending: 'Bajo las cúpulas hay sombra, agua y música. Los humanos han dibujado olas en la arena: dicen que echan de menos el mar.',
     },
   };
@@ -226,23 +226,40 @@
   // ---------- sprites ----------
   // caja isométrica: (cx, by) es la esquina de abajo, hw la media anchura y h la altura
   function box(x, cx, by, hw, h, top, left, right) {
-    for (let dx = -hw; dx < hw; dx++) {
-      const e = Math.floor((dx < 0 ? -dx - 1 : dx) / 2);
+    for (let dx = -hw; dx < hw; dx += 0.5) {
+      const e = Math.floor(dx < 0 ? -dx - 0.5 : dx) / 2;
       x.fillStyle = dx < 0 ? left : right;
-      x.fillRect(cx + dx, by - e - h, 1, h);
+      x.fillRect(cx + dx, by - e - h, 0.5, h);
       x.fillStyle = top;
-      x.fillRect(cx + dx, by - hw + e - h, 1, hw - 2 * e);
+      x.fillRect(cx + dx, by - hw + e - h, 0.5, hw - 2 * e);
     }
   }
   function dot(x, col, a, b, w = 1, h = 1) { x.fillStyle = col; x.fillRect(a, b, w, h); }
+
+  // lienzo con el doble de píxeles que se dibuja en unidades lógicas
+  function fine(w, h) {
+    const cv = document.createElement('canvas');
+    cv.width = w * R.PX; cv.height = h * R.PX;
+    const x = cv.getContext('2d');
+    x.scale(R.PX, R.PX); x.imageSmoothingEnabled = false;
+    return cv;
+  }
+  // el mismo dibujo con un contorno oscuro de un píxel
+  function outlined(cv) {
+    const dark = fine(SW, SH), d = dark.getContext('2d'), out = fine(SW, SH), o = out.getContext('2d');
+    R.blit(d, cv, 0, 0);
+    d.globalCompositeOperation = 'source-in';
+    dot(d, '#1a1420', 0, 0, SW, SH);
+    for (const [a, b] of [[-0.5, 0], [0.5, 0], [0, -0.5], [0, 0.5]]) R.blit(o, dark, a, b);
+    R.blit(o, cv, 0, 0);
+    return out;
+  }
 
   const cache = {};
   function sprite(type, state, painted) {
     const key = type + state + (painted ? 1 : 0);
     if (cache[key]) return cache[key];
-    const cv = document.createElement('canvas');
-    cv.width = SW; cv.height = SH;
-    const x = cv.getContext('2d');
+    const cv = fine(SW, SH), x = cv.getContext('2d');
     const cx = SW / 2, by = SH - 2;
     if (state === RUIN) {
       box(x, cx, by, 10, 1, '#4a4038', '#2f2824', '#3a312c');
@@ -298,12 +315,14 @@
       for (const [a, b] of [[-3, -12], [-2, -11], [-2, -10], [-3, -9], [-4, -8], [4, -9], [5, -8], [4, -7]]) dot(x, '#ff8a4d', cx + a, by + b);
       x.globalCompositeOperation = 'source-over';
     }
-    return (cache[key] = cv);
+    return (cache[key] = outlined(cv));
   }
 
   R.drawBuildingIcon = function (c, type) {
+    c.setTransform(R.PX, 0, 0, R.PX, 0, 0);
+    c.imageSmoothingEnabled = false;
     c.clearRect(0, 0, SW, 32);
-    c.drawImage(sprite(type, OK, false), 0, 32 - SH);
+    R.blit(c, sprite(type, OK, false), 0, 32 - SH);
   };
 
   const byDepth = (a, b) => a.c + a.r - b.c - b.r;
@@ -311,29 +330,28 @@
   // El pueblo visto durante la lluvia: las mismas columnas que en la cuadrícula, a ras de suelo.
   R.TOWN_H = SH + 8;
   R.drawTownLayer = function (city, W) {
-    const cv = document.createElement('canvas');
-    cv.width = W; cv.height = R.TOWN_H;
-    const x = cv.getContext('2d');
+    const cv = fine(W, R.TOWN_H), x = cv.getContext('2d');
     if (!city.d.buildings.length) return cv;
-    dot(x, city.def.soil, 0, R.TOWN_H - 5, W, 5);
+    dot(x, R.soil[city.id], 0, R.TOWN_H - 5, W, 5);
     for (const b of [...city.d.buildings].sort(byDepth)) {
       const rise = Math.floor((2 * N - 2 - b.c - b.r) / 2);
-      x.drawImage(sprite(b.type, b.state, city.painted(b)), 90 + (b.c - b.r) * (TW / 2) - SW / 2, R.TOWN_H - SH - rise + 1);
+      R.blit(x, sprite(b.type, b.state, city.painted(b)), 90 + (b.c - b.r) * (TW / 2) - SW / 2, R.TOWN_H - SH - rise + 1);
     }
-    // más oscuro, para que los meteoritos y el robot se lean bien
+    // algo fundido con el aire, para que los meteoritos y el robot se lean bien
     x.globalCompositeOperation = 'source-atop';
-    dot(x, 'rgba(8,9,18,0.45)', 0, 0, W, R.TOWN_H);
+    x.globalAlpha = 0.35;
+    dot(x, R.haze, 0, 0, W, R.TOWN_H);
     return cv;
   };
 
   // ---------- vista ----------
   class CityView {
-    constructor(city, W, H, atm) {
+    constructor(city, W, H, atm, look) {
       this.city = city; this.W = W; this.H = H;
       this.oy = Math.round(H * 0.53) - N * TH - 8;
       this.sel = null; this.t = 0;
-      this.bg = R.makeBackground(W, H, this.oy + 24, atm, city.id);
-      this.atm = atm;
+      this.bg = R.makeBackground(W, H, this.oy + 24, look, city.id);
+      this.atm = atm; this.look = look || 0;
     }
     pos(c, r) { return { x: 90 + (c - r) * (TW / 2), y: this.oy + (c + r) * (TH / 2) }; }
     tileAt(x, y) {
@@ -357,19 +375,20 @@
     diamond(ctx, c, r, col) {
       const p = this.pos(c, r);
       ctx.fillStyle = col;
-      for (let dx = -TW / 2; dx < TW / 2; dx++) {
-        const e = Math.floor((dx < 0 ? -dx - 1 : dx) / 2);
-        ctx.fillRect(p.x + dx, p.y + e, 1, TH - 2 * e);
+      for (let dx = -TW / 2; dx < TW / 2; dx += 0.5) {
+        const e = Math.floor(dx < 0 ? -dx - 0.5 : dx) / 2;
+        ctx.fillRect(p.x + dx, p.y + e, 0.5, TH - 2 * e);
       }
     }
 
     draw(ctx) {
       const city = this.city;
-      ctx.drawImage(this.bg, 0, 0);
+      R.blit(ctx, this.bg, 0, 0);
       // borde de la plataforma
       const s = this.pos(N, N);
       box(ctx, 90, s.y + 6, (N * TW) / 2, 6, '#1a1614', ...city.def.side);
-      const base = city.def.tile;
+      // el suelo se aclara y el verde se aviva según se limpia el mundo
+      const L = this.look, base = city.def.tile.map((v, i) => v + ([168, 164, 160][i] - v) * L * 0.6), green = [62 + 40 * L, 124 + 66 * L, 66 + 14 * L];
       const orch = city.list('huerto').filter((b) => b.state === OK);
       for (let r = 0; r < N; r++)
         for (let c = 0; c < N; c++) {
@@ -379,7 +398,7 @@
           g = Math.min(1, g);
           const l = (c + r) % 2 ? 0 : 7;
           const m = (a, b) => Math.round(a + (b - a) * g) + l;
-          this.diamond(ctx, c, r, `rgb(${m(base[0], 62)},${m(base[1], 124)},${m(base[2], 66)})`);
+          this.diamond(ctx, c, r, `rgb(${m(base[0], green[0])},${m(base[1], green[1])},${m(base[2], green[2])})`);
         }
       if (this.sel) this.diamond(ctx, this.sel.c, this.sel.r, Math.sin(this.t * 6) > 0 ? '#ffd24d' : '#c79a2e');
 
@@ -396,7 +415,7 @@
           continue;
         }
         const b = it.b, p = this.pos(b.c, b.r);
-        ctx.drawImage(sprite(b.type, b.state, city.painted(b)), p.x - SW / 2, p.y + TH - SH + 1);
+        R.blit(ctx, sprite(b.type, b.state, city.painted(b)), p.x - SW / 2, p.y + TH - SH + 1);
         const puff = (col, px, py, sp) => {
           for (let i = 0; i < 3; i++) {
             const k = (this.t * sp + i / 3) % 1;

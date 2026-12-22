@@ -22,7 +22,8 @@ Prototipo jugable de las fases de **Lluvia**, **Taller** y **Ciudad**, sin motor
 - **Ciudad de piedra**: 11 misiones que enseñan el juego, con una primera lluvia guiada y un final.
 - **Ciudad del desierto**: arena, horno de vidrio, cúpulas que protegen y viento que arrastra el material.
 - **Mejoras del robot**: cinco, que se abren al crecer la población y se pagan en el Taller.
-- **Laboratorio** en el menú: deslizador de atmósfera extra y mejoras del robot, para probar el
+- **Aspecto que cambia**: el mundo pasa de ruinas oxidadas a una ciudad limpia y verde según avanzas.
+- **Laboratorio** en el menú: deslizadores de atmósfera extra y de aspecto, y mejoras del robot, para probar el
   riesgo principal del diseño. Cada partida guarda sus unidades por minuto.
 
 ## Cómo jugarlo
@@ -43,7 +44,8 @@ y abre la dirección desde el móvil. En el ordenador se juega con el ratón.
 ```
 index.html      pantallas y carga de scripts
 css/style.css   estilos de menús
-js/pixel.js     fuente 3x5, sprites, meteoritos y fondo procedurales
+js/pixel.js     azar con semilla y fuente 3x5
+js/style.js     el aspecto: fondo, meteoritos, robot y escudo, del óxido al mundo limpio
 js/audio.js     efectos sintetizados con WebAudio
 js/fx.js        efectos de romper y recoger (solo dibujo y sonido)
 js/rain.js      la fase de Lluvia (reglas, física, dibujo)

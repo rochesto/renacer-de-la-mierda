@@ -18,7 +18,7 @@
   function rand(a, b) { return a + Math.random() * (b - a); }
 
   // silueta blanca y lista de píxeles de cada sprite, calculadas una sola vez
-  const cache = new Map();
+  const cache = new WeakMap();
   function pieces(spr) {
     let p = cache.get(spr);
     if (p) return p;
@@ -32,7 +32,7 @@
       for (let i = 0; i < w; i++) {
         const k = (j * w + i) * 4;
         // el borde casi negro no se vería contra el cielo
-        if (d[k + 3] && d[k] + d[k + 1] + d[k + 2] > 170) px.push({ dx: i - (w >> 1), dy: j - (h >> 1), c: `rgb(${d[k]},${d[k + 1]},${d[k + 2]})` });
+        if (d[k + 3] && d[k] + d[k + 1] + d[k + 2] > 170) px.push({ dx: (i - (w >> 1)) / R.PX, dy: (j - (h >> 1)) / R.PX, c: `rgb(${d[k]},${d[k + 1]},${d[k + 2]})` });
       }
     x.globalCompositeOperation = 'source-in';
     x.fillStyle = '#ffffff';
@@ -43,16 +43,17 @@
   }
 
   function circle(ctx, cx, cy, r) {
-    const n = Math.max(8, Math.ceil(r * 6.3));
+    const n = Math.max(8, Math.ceil(r * 12.6));
     for (let i = 0; i < n; i++) {
       const a = (i / n) * Math.PI * 2;
-      ctx.fillRect(Math.round(cx + Math.cos(a) * r), Math.round(cy + Math.sin(a) * r), 1, 1);
+      ctx.fillRect(R.snap(cx + Math.cos(a) * r), R.snap(cy + Math.sin(a) * r), 0.5, 0.5);
     }
   }
   function disc(ctx, cx, cy, r) {
-    for (let dy = -r; dy <= r; dy++) {
-      const w = Math.floor(Math.sqrt(r * r - dy * dy));
-      ctx.fillRect(Math.round(cx) - w, Math.round(cy) + dy, w * 2 + 1, 1);
+    cx = R.snap(cx); cy = R.snap(cy);
+    for (let dy = -r; dy < r; dy += 0.5) {
+      const w = R.snap(Math.sqrt(r * r - dy * dy));
+      ctx.fillRect(cx - w, cy + dy, w * 2, 0.5);
     }
   }
 
@@ -76,11 +77,11 @@
       const p = pieces(R.meteorSprites[b.type][b.size][b.spr]);
       const col = R.METEOR_COLORS[b.type];
       const hot = chain >= 2;
-      if (!this.calm) this.flashes.push({ img: p.white, x: b.x - b.r, y: b.y - b.r, life: 0.06 });
+      if (!this.calm) this.flashes.push({ img: p.white, x: b.x, y: b.y, life: 0.06 });
       this.rings.push({ x: b.x, y: b.y, r0: b.r, r1: b.r + 5 + b.size * 4 + Math.min(chain, 5) * 2, life: 0.28, max: 0.28, c: hot ? '#ffd24d' : k.ring });
 
       // el meteorito se deshace en sus propios píxeles
-      const n = [0, 7, 14, 26][b.size];
+      const n = [0, 9, 20, 40][b.size];
       for (let i = 0; i < n && this.shards.length < MAX_SHARDS; i++) {
         const q = p.px[Math.floor(Math.random() * p.px.length)];
         const a = Math.atan2(q.dy, q.dx) + rand(-0.4, 0.4), s = k.spd * rand(0.35, 1.1);
@@ -88,7 +89,7 @@
         this.shards.push({
           x: b.x + q.dx, y: b.y + q.dy, c: q.c, k, life, max: life,
           vx: Math.cos(a) * s + nx * 30, vy: Math.sin(a) * s + ny * 30,
-          s: b.size > 1 && b.type !== 'sand' && Math.random() < 0.4 ? 2 : 1,
+          s: b.type === 'sand' ? 1 : [0.5, 1, 1, 1.5, 2][Math.floor(Math.random() * (b.size + 2))],
         });
       }
       if (k.sparks) for (let i = 0; i < 3 + b.size * 2; i++) {
@@ -161,7 +162,7 @@
         R.audio.play('collect', this.streak++);
         const c = R.MAT_INFO[f.mat].color;
         if (this.shards.length < MAX_SHARDS && Math.random() < 0.5) {
-          this.shards.push({ x: robotX + rand(-5, 5), y: gy - 22, vx: rand(-25, 25), vy: rand(-55, -25), c: Math.random() < 0.4 ? '#ffffff' : c, k: SHATTER.rock, life: 0.3, max: 0.3, s: 1 });
+          this.shards.push({ x: robotX + rand(-5, 5), y: gy - R.ROBOT_H - 8, vx: rand(-25, 25), vy: rand(-55, -25), c: Math.random() < 0.4 ? '#ffffff' : c, k: SHATTER.rock, life: 0.3, max: 0.3, s: 1 });
         }
       }
       this.fly = this.fly.filter((f) => f.t < 1);
@@ -173,14 +174,15 @@
         const t = p.life / p.max;
         ctx.globalAlpha = 0.35 * t;
         ctx.fillStyle = p.c;
-        disc(ctx, p.x, p.y, Math.round(p.r * (1.6 - 0.6 * t)));
+        disc(ctx, p.x, p.y, R.snap(p.r * (1.6 - 0.6 * t)));
       }
       for (const r of this.rings) {
         const t = 1 - r.life / r.max, rr = r.r0 + (r.r1 - r.r0) * (1 - (1 - t) * (1 - t));
         ctx.globalAlpha = 0.85 * (1 - t);
         ctx.fillStyle = r.c;
         circle(ctx, r.x, r.y, rr);
-        if (t < 0.4) circle(ctx, r.x, r.y, rr - 1);
+        if (t < 0.6) circle(ctx, r.x, r.y, rr - 0.5);
+        if (t < 0.3) circle(ctx, r.x, r.y, rr - 1);
       }
       ctx.globalAlpha = 1;
       for (const l of this.links) {
@@ -194,17 +196,17 @@
       for (const s of this.shards) {
         ctx.globalAlpha = Math.min(1, (s.life / s.max) * 2);
         ctx.fillStyle = s.k.twinkle && Math.random() < 0.2 ? '#ffffff' : s.c;
-        const x = Math.round(s.x), y = Math.round(s.y);
+        const x = R.snap(s.x), y = R.snap(s.y);
         ctx.fillRect(x, y, s.s, s.s);
         if (s.streak) for (let i = 1; i <= 3; i++) ctx.fillRect(Math.round(s.x - s.vx * i * 0.007), Math.round(s.y - s.vy * i * 0.007), 1, 1);
       }
       ctx.globalAlpha = 1;
-      for (const f of this.flashes) ctx.drawImage(f.img, Math.round(f.x), Math.round(f.y));
+      for (const f of this.flashes) R.blit(ctx, f.img, R.snap(f.x) - f.img.width / R.PX / 2, R.snap(f.y) - f.img.height / R.PX / 2);
 
       // granos camino de la tolva: arrancan despacio y aceleran, como aspirados
       const at = (f, t) => {
         const e = t * t, arc = Math.sin(t * Math.PI);
-        return [f.x + (robotX - f.x) * e + f.side * arc, f.y + (this.groundY - 22 - f.y) * e - 9 * arc];
+        return [f.x + (robotX - f.x) * e + f.side * arc, f.y + (this.groundY - R.ROBOT_H - 7 - f.y) * e - 9 * arc];
       };
       for (const f of this.fly) {
         const t = Math.max(0, f.t);
@@ -212,11 +214,11 @@
         if (t > 0.1) {
           const [tx, ty] = at(f, t - 0.1);
           ctx.globalAlpha = 0.4;
-          ctx.fillRect(Math.round(tx), Math.round(ty), 1, 1);
+          ctx.fillRect(R.snap(tx), R.snap(ty), 1, 1);
           ctx.globalAlpha = 1;
         }
         const [x, y] = at(f, t);
-        ctx.fillRect(Math.round(x) - 1, Math.round(y) - 1, 2, 2);
+        ctx.fillRect(R.snap(x) - 1, R.snap(y) - 1, 2, 2);
       }
     }
 
@@ -229,7 +231,7 @@
         const a = this.shieldA + (i / 24) * (0.35 + t * 1.6);
         if (Math.sin(a) > 0) continue;
         ctx.globalAlpha = (1 - t) * (1 - Math.abs(i) / 30);
-        for (const o of [0, 1 + Math.round(t * 3)]) ctx.fillRect(Math.round(rx + Math.cos(a) * (r + o)), Math.round(cy + Math.sin(a) * (r + o)), 1, 1);
+        for (const o of [0, 1 + Math.round(t * 3)]) ctx.fillRect(R.snap(rx + Math.cos(a) * (r + o)) - 0.5, R.snap(cy + Math.sin(a) * (r + o)) - 0.5, 1, 1);
       }
       ctx.globalAlpha = 1;
     }
@@ -239,7 +241,7 @@
       if (!y) return;
       const w = y.list.reduce((n, e) => n + R.textWidth(e.text) + 9, -4);
       let x = Math.max(4, Math.min(W - w - 4, y.x - w / 2));
-      const top = this.groundY - 28;
+      const top = this.groundY - 38;
       ctx.globalAlpha = Math.min(1, y.life * 2);
       for (const e of y.list) {
         ctx.fillStyle = '#14161f'; ctx.fillRect(Math.round(x), top + 1, 3, 4);

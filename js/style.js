@@ -1,0 +1,428 @@
+// El aspecto del juego: pixel art fino (2 píxeles reales por cada píxel lógico) que va
+// del ÓXIDO (look = 0: polvo, humo, ruinas, colores apagados y tramado) al mundo LIMPIO
+// (look = 1: cielo azul, hierba, colores planos y vivos). Todo se genera con código.
+(function () {
+  const R = (window.R = window.R || {});
+  const K = (R.PX = 2); // píxeles reales por píxel lógico
+
+  // ---------- utilidades ----------
+  const clamp = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
+  const hex = (s) => parseInt(s.slice(1), 16);
+  function mix(a, b, t) {
+    const f = (s) => { const p = (a >> s) & 255; return Math.round(p + (((b >> s) & 255) - p) * t) << s; };
+    return f(16) | f(8) | f(0);
+  }
+  const css = (n) => '#' + n.toString(16).padStart(6, '0');
+  // color o rampa a lo largo de la partida: óxido → atardecer dorado → limpio
+  function key(t, a, b, c) {
+    if (Array.isArray(a)) return a.map((v, i) => key(t, v, b[i], c[i]));
+    return t < 0.5 ? mix(hex(a), hex(b), t * 2) : mix(hex(b), hex(c), t * 2 - 1);
+  }
+  const pal = (list) => list.split(' ').map((s) => '#' + s);
+  const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => v / 16 + 1 / 32);
+
+  // ruido suave de 0 a 1
+  const tables = {};
+  function noise(x, y, sc, seed) {
+    let tb = tables[seed];
+    if (!tb) { const r = R.rng(seed * 7919 + 11); tb = tables[seed] = Float32Array.from({ length: 4096 }, r); }
+    x /= sc; y /= sc;
+    const xi = Math.floor(x), yi = Math.floor(y);
+    let fx = x - xi, fy = y - yi;
+    fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
+    const g = (a, b) => tb[((b & 63) << 6) | (a & 63)];
+    const p = g(xi, yi), q = g(xi, yi + 1);
+    return (p + (g(xi + 1, yi) - p) * fx) * (1 - fy) + (q + (g(xi + 1, yi + 1) - q) * fx) * fy;
+  }
+
+  // Lienzo en coordenadas lógicas. `on` dice si un punto pertenece a la forma y `col` da su
+  // color (número 0xRRGGBB, o -1 para no pintar). `b` es el umbral de tramado del píxel.
+  class Px {
+    constructor(w, h, ox = 0, oy = 0) {
+      this.w = Math.ceil(w * K); this.h = Math.ceil(h * K); this.ox = ox; this.oy = oy;
+      this.d = new Uint8ClampedArray(this.w * this.h * 4);
+    }
+    put(i, c, al) {
+      const d = this.d; i *= 4;
+      if (al >= 1 || !d[i + 3]) { d[i] = c >> 16; d[i + 1] = (c >> 8) & 255; d[i + 2] = c & 255; d[i + 3] = Math.max(d[i + 3], Math.min(255, al * 255)); return; }
+      d[i] += ((c >> 16) - d[i]) * al; d[i + 1] += (((c >> 8) & 255) - d[i + 1]) * al; d[i + 2] += ((c & 255) - d[i + 2]) * al;
+    }
+    // caja [x0, y0, x1, y1] en píxeles lógicos
+    draw(x0, y0, x1, y1, on, col, al = 1) {
+      const i0 = Math.max(0, Math.floor((x0 + this.ox) * K)), i1 = Math.min(this.w - 1, Math.ceil((x1 + this.ox) * K));
+      const j0 = Math.max(0, Math.floor((y0 + this.oy) * K)), j1 = Math.min(this.h - 1, Math.ceil((y1 + this.oy) * K));
+      const fn = typeof col === 'function';
+      for (let j = j0; j <= j1; j++)
+        for (let i = i0; i <= i1; i++) {
+          const x = (i + 0.5) / K - this.ox, y = (j + 0.5) / K - this.oy;
+          if (on && !on(x, y)) continue;
+          const c = fn ? col(x, y, BAYER[((j & 3) << 2) | (i & 3)]) : col;
+          if (c >= 0) this.put(j * this.w + i, c, al);
+        }
+    }
+    rect(x, y, w, h, col, al) { this.draw(x, y, x + w, y + h, (a, b) => a >= x && a < x + w && b >= y && b < y + h, col, al); }
+    // forma con contorno de un píxel real
+    shape(x0, y0, x1, y1, on, col, out) {
+      const e = 1 / K;
+      if (out !== undefined) this.draw(x0 - 1, y0 - 1, x1 + 1, y1 + 1, (x, y) => on(x, y) || on(x - e, y) || on(x + e, y) || on(x, y - e) || on(x, y + e), out);
+      this.draw(x0, y0, x1, y1, on, col);
+    }
+    ball(x, y, rx, ry, ramp, k, out) {
+      this.shape(x - rx, y - ry, x + rx, y + ry, (a, b) => ((a - x) / rx) ** 2 + ((b - y) / ry) ** 2 <= 1,
+        typeof ramp === 'number' ? ramp : (a, b, d) => step(0.62 - ((a - x) / rx) * 0.32 - ((b - y) / ry) * 0.36, ramp, k, d), out);
+    }
+    // rectángulo con las esquinas quitadas
+    plate(x, y, w, h, ramp, k, out, c = 1) {
+      this.shape(x, y, x + w, y + h, (a, b) => a >= x && a < x + w && b >= y && b < y + h && Math.min(a - x, x + w - a) + Math.min(b - y, y + h - b) >= c,
+        typeof ramp === 'number' ? ramp : (a, b, d) => step(0.95 - ((a - x) / w) * 0.45 - ((b - y) / h) * 0.45, ramp, k, d), out);
+    }
+    canvas() {
+      const c = document.createElement('canvas');
+      c.width = this.w; c.height = this.h;
+      c.getContext('2d').putImageData(new ImageData(this.d, this.w, this.h), 0, 0);
+      return c;
+    }
+  }
+  // valor 0..1 → color de la rampa; k: cantidad de tramado
+  function step(v, ramp, k, b) {
+    const n = ramp.length;
+    return ramp[clamp(Math.floor(v * n + (b - 0.5) * k), 0, n - 1)];
+  }
+
+  // dibuja un lienzo fino en un contexto que trabaja en píxeles lógicos
+  R.blit = (ctx, img, x, y) => ctx.drawImage(img, x, y, img.width / K, img.height / K);
+  R.snap = (v) => Math.round(v * K) / K;
+
+  // ---------- paletas ----------
+  const RAMPS = {
+    rock: ['1a0f0e 432419 754224 a86c38 d8a05c ffe0a0', '1a1018 58301c 94582c c88a48 eeb86c ffecb4', '0e0f1f 7a341c b8602c e8984a ffc87a fff0c0'],
+    metal: ['14181c 34424a 5c7278 90a8a4 ccd8c4 ffffff', '12162c 344668 5c7ca4 94b8d0 d4e8e4 ffffff', '0e0f1f 34489a 5c80d8 98c0f8 d8f0ff ffffff'],
+    ice: ['0f2c34 1c5c68 34949c 70c8c4 b8f0e0 ffffff', '0f2440 18629c 30a0c8 70d4e4 c0f8f0 ffffff', '0e0f1f 1468c8 28a8f0 70e0ff c8fbff ffffff'],
+    sand: ['24140c 6e4420 a87034 d8a454 f4d088 fff0c4', '24161c 8c5828 c88c3c f0bc5c ffe098 fff6d0', '0e0f1f a8642c e09c40 ffcc64 ffe8a0 fffbe0'],
+    gas: ['2c1030 5c2050 983c70 d06c88 f4a8a0 ffe0c8', '28103c 74207c b43ca4 e874c0 ffb4cc fff0e0', '0e0f1f 8a1ca0 d03cd0 ff78e8 ffb8f4 ffffff'],
+  };
+  const rampAt = (t, list) => key(t, ...list.map(pal));
+
+  // ---------- meteoritos ----------
+  R.RADIUS = [1, 3, 6, 11];
+  const smooth = (t) => clamp(1.1 - 1.1 * t); // el tramado desaparece al limpiarse el mundo
+
+  function makeMeteor(type, r, seed, t) {
+    const rnd = R.rng(seed), p = new Px(2 * r + 4, 2 * r + 4, r + 2, r + 2);
+    const C = rampAt(t, RAMPS[type]), out = C[0], ramp = C.slice(1), k = 0.6 * smooth(t);
+    const all = (on, light) => p.shape(-r - 1, -r - 1, r + 1, r + 1, on, (x, y, b) => step(light(x, y), ramp, k, b), out);
+    if (type === 'rock' || type === 'sand') {
+      const a = rnd() * 6.3, c = rnd() * 6.3, holes = [];
+      if (type === 'rock') for (let i = 0; i < Math.max(1, r / 2.4); i++) {
+        const an = rnd() * 6.3, q = rnd() * 0.6 * r;
+        holes.push([Math.cos(an) * q, Math.sin(an) * q, Math.max(0.8, r * (0.12 + 0.15 * rnd()))]);
+      }
+      const R0 = (x, y) => { const h = Math.atan2(y, x); return r * (0.93 + 0.07 * Math.sin(3 * h + a) + 0.05 * Math.sin(5 * h + c)); };
+      all((x, y) => Math.hypot(x, y) <= R0(x, y), (x, y) => {
+        const d = Math.hypot(x, y) / (r + 0.4);
+        let L = (-0.55 * x - 0.6 * y) / r * 0.62 + Math.sqrt(Math.max(0, 1 - d * d)) * 0.5 + 0.07 + (noise(x + 40, y + 40, Math.max(1.5, r / 4), seed) - 0.5) * 0.26;
+        if (type === 'sand') L += Math.sin((y + x * 0.25 + noise(x + 40, y + 40, r / 2, seed) * 2) * (r > 4 ? 1.7 : 2.4)) * 0.11;
+        for (const [hx, hy, hr] of holes) {
+          const e = Math.hypot(x - hx, y - hy), s = x - hx + y - hy;
+          if (e < hr) L += -0.24 + (s / hr) * 0.13; else if (e < hr + 0.6 && s > 0) L += 0.16;
+        }
+        return L;
+      });
+    } else if (type === 'gas') {
+      const blobs = [];
+      for (let i = 0; i < 7; i++) {
+        const an = (i * 6.283) / 6 + rnd() * 0.4, q = i < 6 ? r * 0.52 : 0;
+        blobs.push([Math.cos(an) * q, Math.sin(an) * q * 0.85, r * (0.38 + 0.1 * rnd()) + (i === 6 ? r * 0.15 : 0)]);
+      }
+      all((x, y) => blobs.some(([a, b, c]) => Math.hypot(x - a, y - b) <= c), (x, y) => {
+        let L = -9;
+        for (const [a, b, c] of blobs) if (Math.hypot(x - a, y - b) <= c) L = Math.max(L, 0.64 - ((x - a + y - b) / c) * 0.26 - (b / r) * 0.2);
+        return L;
+      });
+    } else {
+      // metal y hielo: gema de caras planas alrededor de una mesa central
+      const n = type === 'ice' ? 6 : 8, a0 = rnd() * 6.3, long = type === 'ice' ? 0.72 : 0.94, tilt = rnd() * 3.1;
+      const pts = [], wob = [];
+      for (let i = 0; i < n; i++) {
+        const an = a0 + (i / n) * 6.283 + (rnd() - 0.5) * 0.35, q = r * (0.9 + 0.14 * rnd());
+        const u = Math.cos(an) * q, v = Math.sin(an) * q * long;
+        pts.push([u * Math.cos(tilt) - v * Math.sin(tilt), u * Math.sin(tilt) + v * Math.cos(tilt)]);
+        wob.push((rnd() - 0.5) * 0.16);
+      }
+      // en qué cara cae el punto y a qué fracción del borde
+      const at = (x, y) => {
+        for (let i = 0; i < n; i++) {
+          const [ax, ay] = pts[i], [bx, by] = pts[(i + 1) % n], D = ax * by - ay * bx;
+          const u = (x * by - y * bx) / D, v = (ax * y - ay * x) / D;
+          if (u >= 0 && v >= 0) return [i, u + v];
+        }
+        return [0, 0];
+      };
+      const table = type === 'ice' ? 0.45 : 0.34;
+      all((x, y) => at(x, y)[1] <= 1, (x, y) => {
+        const [i, f] = at(x, y), [ax, ay] = pts[i], [bx, by] = pts[(i + 1) % n];
+        if (f < table && r > 3) return type === 'ice' ? 0.82 - ((x + y) / r) * 0.25 : 0.7;
+        return 0.5 - ((ax + bx + (ay + by) * 1.2) / (4.4 * r)) * 0.95 + wob[i];
+      });
+    }
+    return p.canvas();
+  }
+
+  // estela: fuego con humo en el óxido, llama limpia de color plano al final
+  function makeTrail(type, r, frame, t) {
+    const len = r * 3.4 + 5, w = r * 1.2 + 2, p = new Px(w * 2, len, w, len);
+    const F = type === 'ice' ? ['ffffff b8f0e0 50b8c0 1c5c68', 'ffffff a8f8ff 40c0e8 1c6cb0', 'ffffff a0f4ff 38b8ff 2464e0'] : ['fff8c0 ffc040 f07020 a83418', 'fffbd0 ffd048 fc8024 c43c28', 'fff890 ffe03c ff8c1c e8303c'];
+    const cols = rampAt(t, F), smoke = key(t, '#6e4a3c', '#a08870', '#ffffff'), S = smooth(t), seed = 60 + r;
+    p.draw(-w, -len, w, 0, null, (x, y, b) => {
+      const v = -y / len, n = noise(x + 50, y + 50 + frame * 7, 1.6 + r * 0.14, seed), tongue = noise(x + 50, frame * 5, 0.8 + r * 0.12, seed + 1);
+      const half = r * 0.95 * (1 - v) * (0.6 + 0.65 * n), reach = 0.55 + 0.6 * tongue;
+      if (Math.abs(x) > half) return S > 0.15 && Math.abs(x) < half * 1.35 + 0.4 && b < S * (0.7 - v * 0.5) ? smoke : -1;
+      const q = v / reach + (Math.abs(x) / r) * 0.45 + (n - 0.5) * 0.35;
+      if (q >= 1) return S > 0.15 && b < S * (1 - v) * 0.8 ? smoke : -1;
+      return b < v * 1.3 * S - 0.1 ? -1 : cols[Math.floor(q * cols.length)];
+    });
+    return p.canvas();
+  }
+
+  // ---------- robot ----------
+  R.ROBOT_H = 24; // altura lógica sin antena
+  const ROBOT_OX = 15, ROBOT_OY = 31;
+  R.drawRobot = (ctx, img, x, y) => R.blit(ctx, img, x - ROBOT_OX, y - ROBOT_OY);
+
+  // o: { stun, blink, antenna, look: -1|0|1, tread: 0|1 }
+  function makeRobot(t, o) {
+    const p = new Px(30, 32, ROBOT_OX, ROBOT_OY), out = key(t, '#140c0e', '#161020', '#0e0f1f'), k = 0.5;
+    const M = rampAt(t, ['3c4040 5c6460 7c8880 a0aa9c c4c8b4 e4e4d0', '34466c 547090 7c9cb8 a4c0d0 cce0e4 f4fbf4', '34509c 5480c8 80acec b0d4fc dcf2ff ffffff']);
+    const O = rampAt(t, ['54200f 7c3418 a44c20 c86c30 e09450', '8a2c28 b04434 d8603c f48848 ffb468', 'a82c34 d44438 f4643c ff9448 ffc478']);
+    const Y = key(t, '#d8a040', '#ffc040', '#ffd03c');
+    const rust = pal('6e2c18 a04c24').map(hex), worn = clamp(0.62 + t * 0.5, 0, 2);
+    // manchas de óxido que se van limpiando
+    const patina = (x0, y0, x1, y1, on) => { if (worn < 1) p.draw(x0, y0, x1, y1, on, (x, y) => { const n = noise(x + 30, y + 60, 2.1, 77); return n > worn ? rust[n > worn + 0.1 ? 0 : 1] : -1; }); };
+    // orugas
+    p.plate(-10, -5.5, 20, 5.5, key(t, '#2c2826', '#28304c', '#24346c'), 0, out, 1.6);
+    for (let q = -9 + (o.tread ? 1 : 0); q < 9.5; q += 2) { p.rect(q, -5.5, 1, 0.5, M[3]); p.rect(q, -0.5, 1, 0.5, M[2]); }
+    for (const q of [-7.2, -2.4, 2.4, 7.2]) {
+      p.ball(q, -2.75, 1.9, 1.9, M, k, out);
+      p.rect(q - 0.5 + (o.tread ? 0.5 : 0), -3 + (o.tread ? 0 : 0.5), 0.5, 0.5, out);
+    }
+    // brazos
+    for (const s of [-1, 1]) {
+      const x = s * 10.75;
+      p.plate(x - 1.75, -12.5, 3.5, 7.5, M.slice(0, 5), k, out);
+      p.ball(x, -12, 2.2, 2, M, k, out);
+      p.rect(x - 1.5, -7.5, 3, 1.5, Y); p.rect(x - 1.5, -7.5, 3, 0.5, mix(Y, 0xffffff, 0.45));
+      p.rect(x - 1.5, -5.5, 1, 1.5, out); p.rect(x + 0.5, -5.5, 1, 1.5, out);
+    }
+    // cuerpo
+    p.plate(-7.5, -12.5, 15, 7, O, k, out);
+    p.rect(-3.5, -11, 7, 4, out); p.rect(-3, -10.5, 6, 3, Y); p.rect(-3, -10.5, 6, 0.5, 0xffffff); p.rect(-1, -9, 2, 1, O[2]);
+    for (const y of [-11, -10, -9]) p.rect(-6.5, y, 1.5, 0.5, out);
+    p.rect(5, -10, 1, 1, o.stun ? 0xff4d4d : 0x5ff4ff);
+    patina(-7, -12, 7, -6, (x, y) => Math.abs(x) > 3.5 && Math.abs(x) < 7);
+    // cabeza
+    p.plate(-9.5, -24, 19, 11.5, M, k, out, 1.5);
+    patina(-9, -23.5, 9, -13, (x, y) => (Math.abs(x) > 7.5 || y < -22 || y > -14) && Math.abs(x) < 9);
+    for (const [x, y] of [[-8.5, -23], [7.5, -23], [-8.5, -14], [7.5, -14]]) { p.rect(x, y, 1, 1, M[0]); p.rect(x, y, 0.5, 0.5, 0xffffff); }
+    p.plate(-7.5, -21.5, 15, 7.5, out, 0, out, 1.5);
+    p.plate(-7, -21, 14, 6.5, pal('0c2440 13385a 1f5a7c').map(hex), 0.6, undefined, 1.5);
+    const eye = o.stun ? 0xff5a4d : 0x5ff4ff, dim = o.stun ? 0x8a2430 : 0x2a8aa8, dx = (o.look || 0) * 0.5;
+    for (const x of [-5 + dx, 2 + dx]) {
+      if (o.stun) for (let i = 0; i < 3; i += 0.5) { p.rect(x + i, -19.5 + i, 0.5, 0.5, eye); p.rect(x + i, -17 - i, 0.5, 0.5, eye); }
+      else if (o.blink) p.rect(x, -17.5, 3, 0.5, eye);
+      else { p.plate(x - 0.5, -20, 4, 4.5, dim, 0, undefined, 1); p.plate(x, -19.5, 3, 3.5, eye, 0, undefined, 0.5); p.rect(x + 0.5, -19, 1, 1, 0xffffff); }
+    }
+    p.rect(-1 + dx, -15.5, 2, 0.5, eye);
+    p.draw(-4, -21, 6, -15, (x, y) => Math.abs(x + (y + 18) * 0.7 - 1) < 0.75, 0xffffff, 0.16);
+    // antena
+    if (o.antenna) { p.rect(-1, -27, 1.5, 3, out); p.rect(-0.5, -27.5, 0.5, 3.5, M[4]); p.ball(-0.25, -28.5, 1.5, 1.5, [0xb02430, 0xff5a4d, 0xffd0b0], k, out); }
+    return p.canvas();
+  }
+
+  // ---------- escudo ----------
+  function makeShield(r, t) {
+    const p = new Px(r * 2 + 4, r + 3, r + 2, r + 2), col = key(t, '#ffd860', '#9cf0c0', '#3cf0ff'), fill = key(t, '#ffb040', '#70d8b0', '#3cc8ff');
+    const inside = (x, y) => y <= 0 && Math.hypot(x, y) <= r;
+    p.draw(-r, -r, r, 0, inside, fill, 0.16);
+    p.draw(-r, -r, r, 0, inside, (x, y, b) => {
+      const d = Math.hypot(x, y), f = (v) => Math.abs((((v % 6) + 6) % 6) - 3);
+      const net = Math.min(f(x + y * 0.58), f(x - y * 0.58), f(y * 1.16)) < 0.3;
+      return net && b < (d / r - 0.45) * 1.5 ? col : -1;
+    }, 0.6);
+    p.draw(-r - 1, -r - 1, r + 1, 0, (x, y) => y <= 0 && Math.abs(Math.hypot(x, y) - r) < 0.55, (x) => (x > -r * 0.75 && x < r * 0.15 ? 0xffffff : col));
+    return p.canvas();
+  }
+
+  // ---------- fondo ----------
+  const SKY = {
+    piedra: ['1c0f12 38181a 5e2a20 8c4526 bb6a30 e09a48 f3c87c', '2f6a86 4f8c94 86ac94 c4c88a f0d98a ffd27a ffb765', '1d49c8 2f78ea 4298f8 62b8ff 8cd4ff b8eaff e4faff'],
+    desierto: ['1a1014 38201c 684024 98642c c88c3c e8b458 f8d88c', '3c5c94 6c84a0 a49ca0 dcb48c fcc878 ffb860 ff9c58', '1c62c4 2c8ce4 50b4f0 88d4f4 c4eee8 fcecb8 ffdc88'],
+  };
+  function cloud(p, x, y, s, ramp, k) {
+    const B = [[-20, 3, 6], [-12, -2, 9], [-2, -8, 12], [9, -3, 10], [19, 2, 7], [4, 2, 8]];
+    const inB = (a, b, [dx, dy, r]) => Math.hypot(a - x - dx * s, b - y - dy * s) <= r * s;
+    p.draw(x - 27 * s, y - 21 * s, x + 27 * s, y + 6 * s, (a, b) => b < y + 5 * s && B.some((q) => inB(a, b, q)), (a, b, d) => {
+      let L = -9;
+      for (const q of B) if (inB(a, b, q)) L = Math.max(L, 0.68 - ((a - x - q[0] * s) * 0.3 + (b - y - q[1] * s) * 0.42) / (q[2] * s) - (b - y) / (60 * s));
+      return step(L, ramp, k, d);
+    });
+  }
+
+  R.makeBackground = function (W, H, gy, t, theme) {
+    t = clamp(t);
+    const p = new Px(W, H), desert = theme === 'desierto', S = smooth(t), rnd = R.rng(4);
+    const all = (y0, y1, on, col, al) => p.draw(0, y0, W, y1, on, col, al);
+
+    // cielo
+    const sky = rampAt(t, desert ? SKY.desierto : SKY.piedra);
+    all(0, gy, null, (x, y, b) => step(y / gy + (noise(x, y, 26, 3) - 0.5) * 0.12 * S + (0.02 * Math.sin(x / 16) + 0.01 * Math.sin(x / 5)) * t, sky, S, b));
+    if (t < 0.45) for (let i = 0; i < 60; i++) p.rect(R.snap(rnd() * W), R.snap(rnd() * gy * 0.45), 0.5, 0.5, i % 3 ? 0xb88870 : 0xffe8c8, (0.45 - t) * 2);
+
+    // sol: bajo y velado entre el polvo, alto y limpio al final
+    const sx = 128 + 18 * t, sy = gy - 66 - (gy - 66 - 58) * t * t, sr = 21 - 7 * t, sun = key(t, '#f8d890', '#fff0b8', '#ffe03c');
+    p.ball(sx, sy, sr + 3, sr + 3, mix(sun, 0xffffff, 0.35), 0);
+    p.ball(sx, sy, sr, sr, sun, 0);
+    p.draw(sx - sr, sy, sx + sr, sy + sr, (x, y) => Math.hypot(x - sx, y - sy) < sr, (x, y, b) => (b < (S * (y - sy)) / sr * 0.7 ? sky[5] : -1));
+
+    const CL = key(t, pal('4a221e 6e3422 9a502a'), pal('d98a5c f3bb7c ffe6b0'), pal('8cc4f4 c8e8ff ffffff'));
+    if (!desert || t < 0.4) for (const [x, y, s] of [[26, 0.42, 1.3], [150, 0.33, 1.1], [80, 0.6, 0.8], [8, 0.2, 0.8]]) cloud(p, x, gy * y, s, CL, S);
+    else cloud(p, 30, gy * 0.3, 0.7, CL, S);
+
+    // columnas de humo que se apagan
+    if (t < 0.5 && !desert) for (const [x0, h] of [[30, 44], [156, 50]]) for (let i = 0; i < 26; i++) {
+      const q = i / 26, x = x0 + q * 34 + Math.sin(i) * 3, y = gy - h - i * 4, r = 4 + q * 9, a = (0.75 - q * 0.7) * (1 - 2 * t);
+      p.draw(x - r, y - r, x + r, y + r, (u, v) => Math.hypot(u - x, v - y) < r, (u, v, b) => (b < a ? (Math.hypot(u - x + 2, v - y + 2) < 2 + q * 6 ? 0x6e3422 : 0x2c1614) : -1));
+    }
+
+    const dune = (base, amp, k, ph, col, hi) => {
+      const top = (x) => gy - base - amp * Math.sin(x * k + ph) - amp * 0.35 * Math.sin(x * k * 2.3 + ph * 2);
+      all(gy - base - amp * 1.4, gy, (x, y) => y > top(x), (x, y, b) => { const d = y - top(x); return d < 1.5 || b < S * (0.6 - d / 14) ? hi : col; });
+    };
+    if (desert) dune(30, 8, 0.035, 1, key(t, '#7c4028', '#d09860', '#f0b860'), key(t, '#a05a34', '#e8b878', '#ffdc90'));
+
+    // Edificios: cada uno está en ruinas hasta que la partida llega a su momento.
+    const city = (seed, C, mn, mx, near) => {
+      const r = R.rng(seed), [col, hi, lo, win] = C;
+      for (let x = -6; x < W;) {
+        const w = 13 + Math.floor(r() * 13), tall = r(), h = Math.round((mn + tall * (mx - mn)) * (x + w / 2 > 62 && x + w / 2 < 118 ? 0.7 : 1));
+        const when = 0.12 + r() * 0.7, ok = t >= when, top = gy - h, x0 = x, gone = (desert && r() < 0.5) || (near && ok), sd = Math.floor(x + 40), lit = R.rng(sd * 31 + seed);
+        x += w + Math.floor(r() * 8) - 2;
+        if (gone) continue; // lo ruinoso de delante se retira
+        const on = (a, b) => a >= x0 && a < x0 + w && (ok ? b >= top || (b >= top - 3 && a > x0 + 3 && a < x0 + w - 3) || (b >= top - 9 && a >= x0 + (w >> 1) - 0.5 && a < x0 + (w >> 1) + 0.5) : b > top + noise(a, b, 4, sd) * 18);
+        p.draw(x0, top - 9, x0 + w, gy, on, (a, b) => (a < x0 + 1.5 || !on(a, b - 0.5) ? hi : a > x0 + w * 0.7 ? lo : col));
+        // hierros retorcidos en lo roto
+        if (!ok && h > 24) for (let i = 0; i < 3; i++) { const a = x0 + 3 + i * (w / 3), s = lit() - 0.5; for (let q = 0; q < 9; q += 0.5) p.rect(R.snap(a + s * q * 0.7), top + 3 + q, 0.5, 0.5, hi); }
+        for (let yy = top + 7; yy < gy - 4; yy += 6)
+          for (let xx = x0 + 3; xx < x0 + w - 3; xx += 4) {
+            const l = lit() < (ok ? 0.5 : 0.07);
+            p.draw(xx, yy, xx + 2, yy + 3, (a, b) => a >= xx && a < xx + 2 && b >= yy && b < yy + 3 && on(a, b), l ? win : hi);
+          }
+      }
+    };
+    city(5, [key(t, '#7c4028', '#a8988c', '#5c9fe0'), key(t, '#a05a34', '#d0bc9c', '#8cc8f4'), key(t, '#663020', '#8c8080', '#4684c8'), key(t, '#f3b45c', '#fff0b8', '#fff6b0')], 40, 92);
+
+    // la grúa trabaja mientras queda ciudad por levantar
+    if (t < 0.85 && !desert) {
+      const c = key(t, '#40201a', '#6a5a50', '#4870b0'), l = key(t, '#5e2a20', '#8a7a68', '#80b0e0');
+      p.rect(118, gy - 96, 4, 96, c); p.rect(84, gy - 96, 58, 3, c); p.rect(136, gy - 93, 6, 6, c); p.rect(119, gy - 106, 2, 10, c);
+      p.draw(84, gy - 107, 142, gy - 95, (x, y) => Math.abs(y - (gy - 106 + Math.abs(x - 120) * (x < 120 ? 0.29 : 0.5))) < 0.5 && y < gy - 95, c);
+      p.draw(118, gy - 93, 122, gy, (x, y) => Math.abs(((y - x * 1.7) % 7 + 7) % 7) < 0.6, l);
+      p.rect(90, gy - 93, 0.5, 18, c); p.rect(87, gy - 75, 7, 4, c); p.rect(87, gy - 75, 7, 0.5, l);
+    }
+    if (t < 0.85) city(9, [key(t, '#34191a', '#6e6a58', '#5c9fe0'), key(t, '#54281f', '#98906e', '#8cc8f4'), key(t, '#281214', '#565648', '#4684c8'), key(t, '#ff8c3c', '#ffd27a', '#fff6b0')], 14, 40, true);
+
+    // colinas que reverdecen
+    if (desert) dune(13, 6, 0.05, 4, key(t, '#5e3020', '#c08848', '#f0a848'), key(t, '#8c5030', '#e0b068', '#ffd078'));
+    else if (t > 0.25) {
+      const g = clamp((t - 0.25) / 0.5);
+      dune(20 * g - 6, 7, 0.07, 1, key(t, '#54281f', '#8c9850', '#3aa85a'), key(t, '#54281f', '#b4b860', '#7fdc5a'));
+      dune(10 * g - 5, 5, 0.11, 3, key(t, '#34191a', '#6c7c40', '#1f7f58'), key(t, '#34191a', '#98a450', '#3fb868'));
+    }
+
+    // Suelo: escombro que se va cubriendo de bloques nuevos (aquí va el dedo)
+    const D = key(t, pal('1f1210 3c211a 613825 8c5730 b88246'), pal('2a1c14 4c3420 76552c a07c3c c8a656'), pal('4a2418 6e3820 96562c c07c3c e0a050'));
+    all(gy, H, null, (x, y, b) => step(0.9 - ((y - gy) / Math.max(58, (H - gy) * 0.8)) * 0.9 + (noise(x, y, 7, 2) - 0.5) * 0.35 + (noise(x, y, 2, 6) - 0.5) * 0.28, D, 0.8, b));
+    for (let i = 0; i < 34; i++) {
+      const x = Math.floor(rnd() * W), y = gy + 5 + Math.floor(rnd() * (H - gy - 8)), w = 2 + rnd() * 5, c = D[3 + (i % 2)];
+      p.plate(x, y, w, Math.max(1.5, w * 0.45), [mix(c, 0, 0.35), c, mix(c, 0xffffff, 0.3)], 0.3, D[0], 0.5);
+    }
+    if (t < 0.6) for (const [x, w] of [[20, 30], [120, 36]]) {
+      p.plate(x, gy + 35, w, 8, 0x7a5a48, 0, D[0], 0.5);
+      p.draw(x, gy + 35, x + w, gy + 43, (a, b) => a > x + 0.5 && a < x + w - 0.5 && noise(a, b, 2.5, 31) > 0.6, 0xb0522a);
+      p.rect(x + 1, gy + 35, w - 2, 0.5, 0xb89070);
+      for (let q = x + 3; q < x + w - 2; q += 6) p.rect(q, gy + 38.5, 1, 1, 0x2a1814);
+    }
+    const T = desert ? pal('8a5424 d89848 f4c070 ffe4a0').map(hex) : pal('5a2c1c a0582c d98a3c ffc46a').map(hex);
+    const B = T.map((c, i) => key(t, css(mix(D[Math.min(4, i + 1)], c, 0.4)), css(mix(D[Math.min(4, i + 1)], c, 0.7)), css(c)));
+    for (let j = 0; gy + j * 13 < H; j++)
+      for (let i = -1; i < 13; i++) {
+        if (rnd() > (t - 0.3) * 1.55) continue; // cada losa se coloca en su momento
+        const x = i * 16 + (j % 2) * 8, y = gy + j * 13;
+        p.rect(x, y, 16, 13, B[0]); p.rect(x, y, 15.5, 12, B[1]); p.rect(x + 0.5, y, 14.5, 11, j < 3 ? B[2] : mix(B[1], B[2], 0.4));
+        p.rect(x + 0.5, y, 14.5, 1, j < 3 ? B[3] : B[2]); p.rect(x + 0.5, y, 0.5, 11, j < 3 ? B[3] : B[2]);
+        p.rect(x + 10, y + 6, 2, 1.5, B[1]); p.rect(x + 3, y + 4, 2.5, 0.5, j < 3 ? B[3] : B[2]); p.rect(x + 6, y + 8.5, 1, 1, B[1]);
+      }
+    p.rect(0, gy, W, 0.5, key(t, '#e8b468', '#dcd070', '#ffe4a0'));
+
+    // la hierba (o los brotes, en el desierto) avanza a manchas
+    const cover = clamp((t - 0.12) * 1.5), G = desert ? pal('a07838 d8b058 f0d880') : pal('1f6a38 2fa83c 7fe83c d0ff7a');
+    const gc = G.map((c, i) => key(t, ['#4c5c28', '#6c7c30', '#94a83c', '#c8c860'][i], ['#4c6c30', '#6c9038', '#9cc048', '#dcdc70'][i], c));
+    if (!desert && cover > 0) {
+      const has = (x) => noise(x, 9, 9, 14) < cover * 1.05;
+      all(gy, gy + 9, (x, y) => has(x) && y < gy + 5 + noise(x, 1, 1.4, 3) * 3.4, (x, y) => { const d = y - gy; return d < 0.5 ? gc[3] : d < 2.5 ? gc[2] : d < 4 + noise(x, 4, 1.2, 5) * 2 ? gc[1] : gc[0]; });
+      for (let x = 0; x < W; x += 0.5) if (has(x) && rnd() < 0.7) { const h = R.snap(rnd() * 2.4); p.rect(x, gy - h, 0.5, h, gc[1 + Math.floor(rnd() * 3)]); }
+      if (t > 0.55) for (let i = 0; i < 26 * (t - 0.4); i++) {
+        const x = Math.floor(rnd() * W), y = gy + 1.5 + Math.floor(rnd() * 3), c = [0xffffff, 0xffd03c, 0xff6a8c][i % 3];
+        p.rect(x - 0.5, y, 1.5, 0.5, c); p.rect(x, y - 0.5, 0.5, 1.5, c); p.rect(x, y, 0.5, 0.5, 0xfff0a0);
+      }
+    } else if (desert) for (let i = 0; i < 9 * cover; i++) {
+      const x = 6 + Math.floor(rnd() * (W - 12)), h = 3 + rnd() * 3;
+      for (const [d, q] of [[-1.5, 0.6], [0, 1], [1.5, 0.7]]) for (let v = 0; v < h * q; v += 0.5) p.rect(R.snap(x + (d * v) / h), R.snap(gy - v), 0.5, 0.5, v > h * q - 1 ? 0xb8e05c : 0x4c9848);
+    }
+    return p.canvas();
+  };
+
+  // cráter que se queda marcado en el suelo
+  R.stampCrater = function (bg, x, gy, r) {
+    const c = bg.getContext('2d');
+    c.setTransform(K, 0, 0, K, 0, 0);
+    x = Math.round(x);
+    for (let d = 0; d < 3; d += 0.5) {
+      const w = R.snap((r * 2 + 1) * Math.sqrt(1 - (d / 3) ** 2));
+      c.fillStyle = d < 1 ? '#1a100e' : '#3a2218';
+      c.fillRect(x - w, gy + d, w * 2, 0.5);
+    }
+    c.fillStyle = '#c89058';
+    c.fillRect(x - r * 2 - 2, gy - 0.5, 1.5, 0.5); c.fillRect(x + r * 2 + 1, gy - 0.5, 1.5, 0.5);
+  };
+
+  // ---------- aplicar un aspecto ----------
+  const TYPES = Object.keys(RAMPS);
+  let current = -1;
+  R.TRAIL_FRAMES = 4;
+  R.setLook = function (t) {
+    t = Math.round(clamp(t) * 50) / 50; // no se rehacen los sprites por cambios que no se ven
+    if (t === current) return;
+    current = R.look = t;
+    R.meteorSprites = {}; R.trailSprites = {}; R.METEOR_COLORS = {};
+    TYPES.forEach((type, n) => {
+      const c = rampAt(t, RAMPS[type]).map(css);
+      R.METEOR_COLORS[type] = { out: c[0], dark: c[1], base: c[3], light: c[4] };
+      R.meteorSprites[type] = []; R.trailSprites[type] = [];
+      for (let s = 1; s <= 3; s++) {
+        R.meteorSprites[type][s] = [0, 1, 2].map((v) => makeMeteor(type, R.RADIUS[s], s * 97 + v * 13 + n * 7 + 1, t));
+        R.trailSprites[type][s] = type === 'gas' ? null : [0, 1, 2, 3].map((f) => makeTrail(type, R.RADIUS[s], f, t));
+      }
+    });
+    const rb = (o) => [0, 1].map((tread) => makeRobot(t, Object.assign({ tread }, o)));
+    R.robot = {
+      idle: rb({ antenna: true }), blink: rb({ antenna: true, blink: true }), stun: rb({ antenna: true, stun: true }),
+      left: rb({ antenna: true, look: -1 }), right: rb({ antenna: true, look: 1 }), hopper: rb({}),
+    };
+    R.shieldSprites = {};
+    // lo que está lejos se funde con el aire de cada momento
+    R.haze = css(key(t, '#5e2a20', '#d8b078', '#9cd0f4'));
+    R.soil = { piedra: css(key(t, '#3c211a', '#76702c', '#2f9a4c')), desierto: css(key(t, '#54301c', '#c08848', '#f0a848')) };
+    R.shieldColor = css(key(t, '#ffd860', '#9cf0c0', '#3cf0ff'));
+  };
+  R.shieldSprite = (r) => R.shieldSprites[r] || (R.shieldSprites[r] = makeShield(r, current));
+})();

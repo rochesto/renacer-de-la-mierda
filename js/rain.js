@@ -10,16 +10,16 @@
   const CRUSH = [0, 0, 8, 26]; // radio en el que cada tamaño aplasta el material del suelo
   const CW = 3;              // tamaño de un grano en el suelo (y ancho de su columna)
   const COLLECT_SPEED = 85;  // velocidad del robot al recoger
-  const ARMED_TIME = 2.0;    // segundos en los que un trozo rompe lo que toca
+  const ARMED_TIME = 0.7;    // segundos en los que un trozo rompe lo que toca
 
   R.MATS = ['grava', 'hierro', 'niquel', 'agua', 'gas', 'arena'];
   R.MAT_INFO = {
-    grava: { name: 'Grava', color: '#a8957f' },
-    hierro: { name: 'Hierro', color: '#c3d1e2' },
-    niquel: { name: 'Níquel', color: '#d9c27a' },
-    agua: { name: 'Hielo', color: '#8fd3e8' },
-    gas: { name: 'Gas', color: '#c79bf0' },
-    arena: { name: 'Arena', color: '#e8c078' },
+    grava: { name: 'Grava', color: '#c98a4c' },
+    hierro: { name: 'Hierro', color: '#b8d0ea' },
+    niquel: { name: 'Níquel', color: '#f0c83c' },
+    agua: { name: 'Hielo', color: '#5cd6f0' },
+    gas: { name: 'Gas', color: '#e08cf0' },
+    arena: { name: 'Arena', color: '#ffe0a0' },
   };
 
   // pop: humanos que hacen falta para que sepan construirla; cost: lo que se paga una vez
@@ -48,7 +48,7 @@
       this.atm = cfg.atm || 0;
       const up = (this.up = cfg.upgrades || {});
       this.capacity = up.bodega ? 180 : 120;
-      this.shieldR = up.escudo ? 17 : 12;
+      this.shieldR = up.escudo ? 24 : 18;
       this.speed = up.motor ? 240 : 150;
       this.city = cfg.city || null;
       this.def = this.city ? this.city.def : R.CITIES.piedra;
@@ -73,7 +73,12 @@
       this.fx = new R.Fx(this.groundY, this.demo);
       this.shake = 0; this.ended = false; this.endT = 0; this.endReason = '';
       this.pointerActive = false; this.hintT = 0; this.everTouched = false;
-      this.bg = R.makeBackground(W, H, this.groundY, this.atm, this.city && this.city.id);
+      // el aspecto del mundo: si ha cambiado desde la última lluvia, se ve cómo cambia
+      this.look = cfg.look || 0;
+      const draw = (look) => R.makeBackground(W, H, this.groundY, look, this.city && this.city.id);
+      R.setLook(this.look);
+      this.bg = draw(this.look);
+      this.oldBg = cfg.lookFrom !== undefined && Math.abs(cfg.lookFrom - this.look) > 0.01 ? draw(cfg.lookFrom) : null;
     }
 
     get shieldCY() { return this.groundY - 8; }
@@ -240,10 +245,10 @@
       const d = (behind ? start : this.sweep > 0 ? hi : lo) - rb.x;
       const step = (behind ? this.speed : COLLECT_SPEED) * dt;
       rb.x += Math.abs(d) <= step ? d : Math.sign(d) * step;
-      rb.x = Math.max(8, Math.min(this.W - 8, rb.x));
+      rb.x = Math.max(11, Math.min(this.W - 11, rb.x));
       rb.walk += dt;
       const h = {}; // altura de cada grano en su columna
-      for (const g of this.takeGround((gx) => Math.abs(gx - rb.x) <= 8)) {
+      for (const g of this.takeGround((gx) => Math.abs(gx - rb.x) <= 11)) {
         const k = (h[g.c] = (h[g.c] || 0) + 1), x = g.c * CW + 1;
         if (this.add(g.mat, 1)) { this.got[g.mat]++; this.fx.suck(g.mat, x, k, CW); }
         else this.fx.spill(g.mat, x, this.groundY - k * CW);
@@ -265,7 +270,7 @@
     bump(b) {
       this.robot.stun = 0.8;
       this.breakBody(b, 0, 0, -1, 70);
-      this.popup(this.robot.x, this.groundY - 35, 'GOLPE!', '#ff6b6b', 2);
+      this.popup(this.robot.x, this.groundY - 44, 'GOLPE!', '#ff6b6b', 2);
       this.shake = 3;
       R.audio.play('stun');
       if (navigator.vibrate) navigator.vibrate(60);
@@ -364,7 +369,7 @@
       // aparición de meteoritos
       const rate = 0.9 + 1.3 * Math.min(1, (this.wave + this.waveT / this.waveLen) / this.waves);
       if (falling) this.spawnT -= dt;
-      if (this.spawnT <= 0) { this.spawnMeteor(); this.spawnT = rand(0.6, 1.4) / rate; }
+      if (this.spawnT <= 0) { this.spawnMeteor(); this.spawnT = rand(0.75, 1.75) / rate; }
       if (falling) this.burstT -= dt;
       if (this.burstT <= 0 && !this.demo && !this.lesson) {
         this.burstLeft = 6; this.burstT = rand(18, 26);
@@ -386,12 +391,12 @@
       // robot: solo se mueve con el escudo
       if (rb.stun > 0) {
         rb.stun -= dt;
-        if (Math.random() < 0.3) this.particles(rb.x + rand(-5, 5), this.groundY - 12, 1, ['#ffd24d', '#ffffff'], 30, 0.3);
+        if (Math.random() < 0.3) this.particles(rb.x + rand(-5, 5), this.groundY - 22, 1, ['#ffd24d', '#ffffff'], 30, 0.3);
       }
       if (rb.shield && rb.stun <= 0) {
         const d = rb.targetX - rb.x, step = this.speed * dt;
         rb.x += Math.abs(d) <= step ? d : Math.sign(d) * step;
-        rb.x = Math.max(8, Math.min(this.W - 8, rb.x));
+        rb.x = Math.max(11, Math.min(this.W - 11, rb.x));
         if (Math.abs(d) > 1) rb.walk += dt;
       }
 
@@ -411,9 +416,9 @@
         if (b.x < b.r) { b.x = b.r; b.vx = Math.abs(b.vx) * 0.9; }
         if (b.x > this.W - b.r) { b.x = this.W - b.r; b.vx = -Math.abs(b.vx) * 0.9; }
 
-        if (b.kind === 'chunk' && b.chain === 0 && b.type !== 'gas' && Math.random() < 0.6) {
-          const hot = this.atm > 0.15;
-          this.parts.push({ x: b.x + rand(-1, 1), y: b.y - b.r, vx: 0, vy: -5, life: 0.35, max: 0.35, g: 0, c: hot ? (Math.random() < 0.5 ? '#ffb347' : '#ff6b3d') : '#6b6f80' });
+        // chispas que suelta la estela
+        if (b.kind === 'chunk' && b.gen === 0 && b.type !== 'gas' && Math.random() < 0.15) {
+          this.parts.push({ x: b.x + rand(-b.r, b.r) * 0.6, y: b.y - b.r * rand(1, 2.5), vx: rand(-8, 8), vy: -5, life: 0.4, max: 0.4, g: 0, c: Math.random() < 0.5 ? '#ffd048' : '#fc8024' });
         }
         if (b.burnY && b.y > b.burnY) {
           b.dead = true; this.stats.burned++;
@@ -427,7 +432,7 @@
             const dx = b.x - rb.x, dy = b.y - scy, dist = Math.hypot(dx, dy);
             if (dy < 3 && dist < this.shieldR + b.r) { this.hitShield(b, dx, dy, dist); continue; }
           } else if (b.kind === 'chunk' && b.size >= 2 && b.type !== 'gas' && !this.demo && rb.stun <= 0 &&
-            Math.abs(b.x - rb.x) < 5 + b.r && b.y + b.r >= this.groundY - 14) { this.bump(b); continue; }
+            Math.abs(b.x - rb.x) < 7 + b.r && b.y + b.r >= this.groundY - R.ROBOT_H + 2) { this.bump(b); continue; }
         }
         if (b.y + b.r >= this.groundY) this.hitGround(b);
       }
@@ -495,7 +500,7 @@
       if (this.demo) { this.cargo = emptyCargo(); this.load = 0; }
       const got = this.gotTotal();
       if (got) {
-        this.popup(this.gotX(), this.groundY - 41, '+' + got, '#3ddc84', 2);
+        this.popup(this.gotX(), this.groundY - 51, '+' + got, '#3ddc84', 2);
         this.fx.showTally(this.got, this.robot.x);
         R.audio.play('catch');
       }
@@ -544,10 +549,14 @@
       const W = this.W, gy = this.groundY, rb = this.robot;
       ctx.save();
       if (this.shake > 0.2) ctx.translate(Math.round(rand(-1, 1) * this.shake), Math.round(rand(-1, 1) * this.shake));
-      ctx.drawImage(this.bg, 0, 0);
+      R.blit(ctx, this.bg, 0, 0);
+      if (this.oldBg) {
+        const a = 1 - Math.max(0, this.time - 0.6) / 2;
+        if (a > 0) { ctx.globalAlpha = a; R.blit(ctx, this.oldBg, 0, 0); ctx.globalAlpha = 1; } else this.oldBg = null;
+      }
       if (this.city) {
         if (this.townVersion !== this.city.version) { this.town = R.drawTownLayer(this.city, W); this.townVersion = this.city.version; }
-        ctx.drawImage(this.town, 0, gy - R.TOWN_H);
+        R.blit(ctx, this.town, 0, gy - R.TOWN_H);
       }
 
       // franja táctil
@@ -556,7 +565,7 @@
         if (!this.everTouched || this.hintT > 0) {
           R.drawText(ctx, 'MANTEN EL DEDO AQUI', W / 2, gy + 22, this.hintT > 0 ? '#ffd24d' : `rgba(255,255,255,${0.35 + 0.5 * pulse})`, 'center');
         }
-        ctx.fillStyle = rb.shield ? 'rgba(95,244,255,0.10)' : 'rgba(242,193,78,0.06)';
+        ctx.fillStyle = rb.shield ? 'rgba(255,255,255,0.10)' : 'rgba(0,0,0,0.12)';
         ctx.fillRect(0, gy + 2, W, this.H - gy - 2);
       }
 
@@ -567,10 +576,15 @@
         // los montones tiemblan cuando la tolva se acerca; el grano recién caído brilla
         const near = this.phase === 'recoge' && this.phaseT > 0.6 && Math.abs(g.c * CW + 1 - rb.x) < 20;
         const gx = g.c * CW + (near && !this.fx.calm ? Math.round(rand(-0.8, 0.8)) : 0);
-        ctx.fillStyle = '#14161f';
-        ctx.fillRect(gx, gy - k * CW, CW, CW);
+        const y = gy - k * CW;
+        ctx.fillStyle = '#1a1018';
+        ctx.fillRect(gx, y, CW, CW);
         ctx.fillStyle = this.time - g.t < 0.08 ? '#ffffff' : R.MAT_INFO[g.mat].color;
-        ctx.fillRect(gx, gy - k * CW, CW, CW - 1);
+        ctx.fillRect(gx, y, CW - 0.5, CW - 0.5);
+        ctx.fillStyle = 'rgba(0,0,0,0.25)';
+        ctx.fillRect(gx + 1.5, y + 1.5, 1, 1);
+        ctx.fillStyle = 'rgba(255,255,255,0.6)';
+        ctx.fillRect(gx, y, CW - 0.5, 0.5); ctx.fillRect(gx, y, 0.5, 1.5);
       }
       // aviso: dónde va a aplastar algo grande
       if (!this.demo) for (const b of this.bodies) {
@@ -583,11 +597,18 @@
       // cuerpos
       for (const b of this.bodies) {
         if (b.kind === 'grain') {
-          ctx.fillStyle = R.MAT_INFO[b.mat].color;
-          ctx.fillRect(Math.round(b.x) - 1, Math.round(b.y) - 1, 2, 2);
+          const x = R.snap(b.x) - 1, y = R.snap(b.y) - 1;
+          ctx.fillStyle = '#1a1018'; ctx.fillRect(x - 0.5, y - 0.5, 3, 3);
+          ctx.fillStyle = R.MAT_INFO[b.mat].color; ctx.fillRect(x, y, 2, 2);
+          ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.fillRect(x, y, 1, 0.5);
         } else {
-          const s = R.meteorSprites[b.type][b.size][b.spr];
-          ctx.drawImage(s, Math.round(b.x - b.r), Math.round(b.y - b.r));
+          const s = R.meteorSprites[b.type][b.size][b.spr], tr = R.trailSprites[b.type][b.size];
+          // la estela, solo en lo que cae del cielo
+          if (tr && b.gen === 0) {
+            const f = tr[Math.floor(this.time * 11 + b.spr) % R.TRAIL_FRAMES];
+            R.blit(ctx, f, R.snap(b.x) - f.width / R.PX / 2, R.snap(b.y - b.r * 0.2) - f.height / R.PX);
+          }
+          R.blit(ctx, s, R.snap(b.x) - s.width / R.PX / 2, R.snap(b.y) - s.height / R.PX / 2);
           if (b.armed > 0 && b.chain >= 1) {
             ctx.fillStyle = 'rgba(255,230,150,0.9)';
             ctx.fillRect(Math.round(b.x), Math.round(b.y - b.r - 1), 1, 1);
@@ -596,54 +617,45 @@
       }
 
       // robot
-      const rx = Math.round(rb.x);
+      const rx = R.snap(rb.x), top = gy - R.ROBOT_H;
       const stunned = rb.stun > 0;
-      const bob = (rb.shield || this.phase === 'recoge') && Math.floor(rb.walk * 10) % 2 ? 1 : 0;
+      const tread = Math.floor(rb.walk * 14) % 2;
+      const bob = (rb.shield || this.phase === 'recoge') && tread ? 0.5 : 0;
       const jit = stunned ? Math.round(rand(-1, 1)) : 0;
-      ctx.drawImage(stunned ? R.robotStunSprite : R.robotSprite, rx - 7 + jit, gy - 14 + bob);
+      const going = rb.shield ? rb.targetX - rb.x : 0;
+      const pose = stunned ? 'stun' : this.phase === 'recoge' ? 'hopper' : going > 2 ? 'right' : going < -2 ? 'left' : this.time % 3.4 < 0.12 ? 'blink' : 'idle';
+      R.drawRobot(ctx, R.robot[pose][tread], rx + jit, gy - bob);
 
       if (rb.shield && !stunned) {
         const cy = this.shieldCY, Rr = this.shieldR;
-        ctx.fillStyle = 'rgba(95,244,255,0.13)';
-        for (let dx = -Rr; dx <= Rr; dx++) {
-          const h = Math.floor(Math.sqrt(Rr * Rr - dx * dx));
-          ctx.fillRect(rx + dx, cy - h, 1, h);
-        }
-        const flick = Math.random() < 0.1 ? '#ffffff' : '#5ff4ff';
-        ctx.fillStyle = flick;
-        let py = null;
-        for (let dx = -Rr; dx <= Rr; dx++) {
-          const y = Math.round(cy - Math.sqrt(Math.max(0, Rr * Rr - dx * dx)));
-          // une los saltos verticales para que el arco no tenga huecos
-          const y0 = py === null ? y : Math.min(y, py + (py < y ? 1 : 0));
-          const y1 = py === null ? y : Math.max(y, py - (py > y ? 1 : 0));
-          ctx.fillRect(rx + dx, y0, 1, y1 - y0 + 1);
-          py = y;
-        }
+        const sh = R.shieldSprite(Rr);
+        ctx.globalAlpha = Math.random() < 0.1 ? 0.8 : 1;
+        R.blit(ctx, sh, rx - Rr - 2, cy - Rr - 2);
+        ctx.globalAlpha = 1;
         this.fx.drawShield(ctx, rx, cy, Rr);
       } else if (this.phase === 'recoge') {
         // la tolva se despliega al empezar y se ensancha con cada grano que traga
-        const bw = this.fx.gulp > 0 ? 9 : 8;
+        const bw = this.fx.gulp > 0 ? 11 : 10;
         const rows = Math.min(7, Math.floor(this.phaseT / 0.05));
         const wall = (color, w) => {
           ctx.fillStyle = color;
           for (let i = 0; i <= rows; i++) {
-            const hx = Math.round(4 + (bw - 4) * (i / 7));
-            ctx.fillRect(rx - hx - (w - 1), gy - 14 - i, w, 1);
-            ctx.fillRect(rx + hx, gy - 14 - i, w, 1);
+            const hx = Math.round(5 + (bw - 5) * (i / 7));
+            ctx.fillRect(rx - hx - (w - 1), top - i, w, 1);
+            ctx.fillRect(rx + hx, top - i, w, 1);
           }
         };
         wall('#14161f', 2);
         wall(this.fx.gulp > 0 ? '#ffe9a8' : '#f2c14e', 1);
-        ctx.fillRect(rx - 4, gy - 14, 9, 1);
+        ctx.fillRect(rx - 5, top, 11, 1);
         // contenido de la cesta
         const fill = Math.min(5, rows, Math.ceil(((this.load - this.fx.inAir()) / this.capacity) * 5));
         const present = R.MATS.filter((mt) => this.cargo[mt] > 0);
         for (let row = 0; row < fill && present.length; row++) {
-          const hx = Math.round(4 + (bw - 4) * ((row + 1) / 7)) - 1;
+          const hx = Math.round(5 + (bw - 5) * ((row + 1) / 7)) - 1;
           for (let xx = -hx; xx <= hx; xx++) {
             ctx.fillStyle = R.MAT_INFO[present[Math.abs(xx * 7 + row * 3) % present.length]].color;
-            ctx.fillRect(rx + xx, gy - 15 - row, 1, 1);
+            ctx.fillRect(rx + xx, top - 1 - row, 1, 1);
           }
         }
       }
@@ -659,19 +671,20 @@
       for (const p of this.parts) {
         ctx.globalAlpha = Math.max(0, Math.min(1, p.life / p.max));
         ctx.fillStyle = p.c;
-        ctx.fillRect(Math.round(p.x), Math.round(p.y), 1, 1);
+        ctx.fillRect(R.snap(p.x), R.snap(p.y), 1, 1);
       }
       ctx.globalAlpha = 1;
 
       for (const p of this.popups) {
-        ctx.globalAlpha = Math.min(1, p.life * 2);
-        R.drawText(ctx, p.text, p.x, p.y, p.color, 'center', p.s);
+        ctx.globalAlpha = Math.min(1, p.life * 4);
+        const half = R.textWidth(p.text, p.s) / 2 + 3; // que no se corte en los bordes
+        R.drawText(ctx, p.text, Math.max(half, Math.min(W - half, p.x)), p.y, p.color, 'center', p.s);
       }
       ctx.globalAlpha = 1;
       // cuenta en directo de lo recogido
       if (this.phase === 'recoge' && !this.ended) {
         const n = this.gotTotal() - this.fx.inAir();
-        if (n > 0) R.drawText(ctx, '+' + n, this.gotX(), gy - 41 - (this.fx.gulp > 0.04 ? 1 : 0), '#3ddc84', 'center', 2);
+        if (n > 0) R.drawText(ctx, '+' + n, this.gotX(), gy - 51 - (this.fx.gulp > 0.04 ? 1 : 0), '#3ddc84', 'center', 2);
       }
       this.fx.drawTally(ctx, W);
       ctx.restore();
@@ -692,15 +705,17 @@
 
       // bodega segmentada por material
       const bw = 70, bx = W - bw - 5, by = 5;
-      ctx.fillStyle = this.fx.gulp > 0 ? '#ffffff' : '#0a0b10'; ctx.fillRect(bx - 1, by - 1, bw + 2, 8);
-      ctx.fillStyle = '#262a38'; ctx.fillRect(bx, by, bw, 6);
+      ctx.fillStyle = this.fx.gulp > 0 ? '#ffffff' : '#14101c'; ctx.fillRect(bx - 1, by - 1, bw + 2, 8);
+      ctx.fillStyle = '#3a3444'; ctx.fillRect(bx, by, bw, 6);
       let x = bx;
       for (const mt of R.MATS) {
         const w = Math.round(((this.cargo[mt] - this.fx.inAir(mt)) / this.capacity) * bw);
         if (w > 0) { ctx.fillStyle = R.MAT_INFO[mt].color; ctx.fillRect(x, by, w, 6); x += w; }
       }
+      ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.fillRect(bx, by, x - bx, 1);
+      ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.fillRect(bx, by + 5, x - bx, 1);
       R.drawText(ctx, 'BODEGA ' + (this.load - this.fx.inAir()) + '/' + this.capacity, W - 5, by + 10, '#ffffff', 'right');
-      R.drawText(ctx, 'ATM ' + Math.round(this.atm * 100) + '%', 5, 19, 'rgba(160,200,255,0.9)');
+      R.drawText(ctx, 'ATM ' + Math.round(this.atm * 100) + '%', 5, 19, '#d8ecff');
 
       if (this.lesson && !this.ended) this.drawLesson(ctx);
       if (this.ended && !this.reported) {

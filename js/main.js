@@ -30,8 +30,17 @@
   // la atmósfera sale de la ciudad; el Laboratorio puede sumar un extra para probar
   const totalAtm = () => Math.min(100, city.atm + save.settings.atm) / 100;
 
+  // El aspecto va del óxido (0) al mundo limpio (1) con las misiones de la ciudad o con su
+  // atmósfera, lo que vaya por delante. El Laboratorio puede fijarlo para verlo.
+  function lookNow() {
+    if (save.settings.look >= 0) return save.settings.look / 100;
+    return Math.max(totalAtm(), Math.min(1, story.d.step / story.missions.length));
+  }
+
   // ---------- tamaño ----------
   let H = 320;
+  // el lienzo tiene R.PX píxeles reales por cada píxel lógico
+  function sizeCanvas() { canvas.width = W * R.PX; canvas.height = H * R.PX; }
   function computeH() {
     const r = app.getBoundingClientRect();
     return Math.max(300, Math.min(420, Math.round((W * r.height) / r.width)));
@@ -39,8 +48,8 @@
   function resize() {
     const nh = computeH();
     if (state === 'rain' && game) return; // no cambiar el mundo a mitad de partida
-    if (nh !== H || canvas.height !== nh) {
-      H = nh; canvas.width = W; canvas.height = H;
+    if (nh !== H || canvas.height !== nh * R.PX) {
+      H = nh; sizeCanvas();
       if (state === 'ciudad') openView(view && view.sel);
       if (state !== 'rain') startDemo();
     }
@@ -59,7 +68,7 @@
   function showOnly(id) { for (const sc of SCREENS) $(sc).classList.toggle('hidden', sc !== id); }
 
   function startDemo() {
-    game = new R.Rain(W, H, { demo: true, atm: totalAtm(), upgrades: {}, city });
+    game = new R.Rain(W, H, { demo: true, atm: totalAtm(), look: lookNow(), upgrades: {}, city });
     game.time = 0;
   }
 
@@ -109,9 +118,10 @@
     save.story.seen = true; persist();
     showOnly('final');
     const cv = $('f-canvas'), c = cv.getContext('2d');
-    const v = new R.CityView(city, W, 300, totalAtm());
+    const v = new R.CityView(city, W, 300, totalAtm(), lookNow());
     city.updateWalkers(0);
-    c.drawImage(v.bg, 0, 0);
+    c.setTransform(R.PX, 0, 0, R.PX, 0, 0);
+    c.imageSmoothingEnabled = false;
     v.draw(c);
     $('f-title').textContent = city.def.name.toUpperCase();
     $('f-text').textContent = city.def.ending;
@@ -139,11 +149,13 @@
     R.audio.init();
     if (finalPending()) return showFinal();
     markCycle(); justDone = [];
-    H = computeH(); canvas.width = W; canvas.height = H;
+    H = computeH(); sizeCanvas();
     state = 'rain';
     showOnly(null);
+    const look = lookNow(), lookFrom = save.story.look;
+    save.story.look = look; persist();
     game = new R.Rain(W, H, {
-      atm: totalAtm(), city, lesson: story.firstRain, townMax: city.id === 'piedra' && !story.finished ? 1 : 0,
+      atm: totalAtm(), look, lookFrom, city, lesson: story.firstRain, townMax: city.id === 'piedra' && !story.finished ? 1 : 0,
       upgrades: activeUpgrades(),
       onEnd: showResults,
     });
@@ -223,7 +235,7 @@
   }
 
   function openView(sel) {
-    view = new R.CityView(city, W, H, totalAtm());
+    view = new R.CityView(city, W, H, totalAtm(), lookNow());
     view.sel = sel || null;
     cityKey = '';
   }
@@ -232,7 +244,7 @@
     R.audio.init();
     if (finalPending()) return showFinal();
     state = 'ciudad';
-    H = computeH(); canvas.width = W; canvas.height = H;
+    H = computeH(); sizeCanvas();
     openView();
     showOnly('ciudad');
     refreshCity();
@@ -263,7 +275,7 @@
       for (const [type, d] of Object.entries(R.BUILDINGS)) {
         if (d.needs && !R.cityVisited(save, d.needs)) continue;
         const el = document.createElement('button');
-        el.innerHTML = `<canvas width="28" height="32"></canvas><b>${d.short}</b><span class="cost">${costHtml(city.cost(type))}</span>`;
+        el.innerHTML = `<canvas width="56" height="64"></canvas><b>${d.short}</b><span class="cost">${costHtml(city.cost(type))}</span>`;
         el.title = d.desc;
         el.disabled = !city.canPay(city.cost(type));
         R.drawBuildingIcon(el.querySelector('canvas').getContext('2d'), type);
@@ -368,6 +380,12 @@
     persist();
     startDemo();
   });
+
+  const look = $('look');
+  const lookText = () => { $('look-val').textContent = look.value < 0 ? 'auto' : look.value + '%'; };
+  look.value = save.settings.look >= 0 ? save.settings.look : -5;
+  lookText();
+  look.addEventListener('input', () => { save.settings.look = +look.value; lookText(); persist(); startDemo(); });
 
   const upBox = $('upgrades');
   for (const [k, u] of Object.entries(R.UPGRADES)) {
@@ -561,10 +579,11 @@
     if (saveT > 2) { saveT = 0; if (workshop.jobs()) persist(); }
     if (game && state !== 'taller' && state !== 'gesture' && state !== 'ciudad' && state !== 'final') {
       if (state !== 'results') game.update(dt);
+      ctx.setTransform(R.PX, 0, 0, R.PX, 0, 0);
       ctx.imageSmoothingEnabled = false;
-      game.draw(ctx);
+      R.outlineText = true; game.draw(ctx); R.outlineText = false;
     }
-    if (state === 'ciudad') { view.update(dt); ctx.imageSmoothingEnabled = false; view.draw(ctx); refreshCity(); }
+    if (state === 'ciudad') { view.update(dt); ctx.setTransform(R.PX, 0, 0, R.PX, 0, 0); ctx.imageSmoothingEnabled = false; view.draw(ctx); refreshCity(); }
     if (state === 'taller') updateTaller(now / 1000);
     if (state === 'gesture') updateGesture(dt);
     if (cycleT >= 0) cycleT += dt;
@@ -574,7 +593,7 @@
   }
 
   window.addEventListener('resize', resize);
-  canvas.width = W; canvas.height = H;
+  sizeCanvas();
   resize();
   if (!game) startDemo();
   refreshStock();
