@@ -20,7 +20,7 @@ material para volver a hacer habitable el mundo y convencer a los humanos de que
 
 1. **Lluvia** (acción, 2–3 min). ← *jugable en el prototipo*
 2. **Taller**: las máquinas transforman lo recogido. ← *jugable en el prototipo*
-3. **Ciudad**: cuadrícula isométrica donde construyes y llegan humanos.
+3. **Ciudad**: cuadrícula isométrica donde construyes y llegan humanos. ← *jugable en el prototipo*
 
 ### 3.1 Lluvia
 
@@ -40,7 +40,7 @@ material para volver a hacer habitable el mundo y convencer a los humanos de que
 | Escudo | Rompe trozos y los lanza con fuerza hacia arriba, en la dirección del impacto (sirve para apuntar cadenas). Los trozos rebotan en los bordes de la pantalla casi sin perder velocidad. **Los granos lo atraviesan**, para que puedas ponerte debajo antes de soltar. |
 | Cesta | Recoge granos (1 u), trozos pequeños enteros (3 u) y gas entero (3 u por tamaño). |
 | Algo grande en la cesta | **Golpe**: aturdido 0,8 s, el trozo se rompe y saltan 4 u de la bodega (se pueden volver a coger). |
-| Suelo | Lo que toca el suelo se pierde y deja cráter. **Plan:** además daña el pueblo según su tamaño (ver §3.4). |
+| Suelo | Lo que toca el suelo se pierde y deja cráter. Además daña el pueblo según su tamaño (ver §3.4). |
 | Bodega | 120 u (180 con mejora). |
 | Ritmo | De ~0,9 a ~2,2 meteoritos/s a lo largo de la lluvia, más ráfagas de "LLUVIA FUERTE" cada ~20 s. |
 
@@ -76,32 +76,63 @@ detiene mientras lo haces):
 - Medición con un control automático del horno: con reacción de 0,1 s sale perfecto;
   con 0,25–0,4 s sale bien.
 
-### 3.3 Ciudad (pendiente)
+### 3.3 Ciudad ← *jugable en el prototipo*
 
-- Cuadrícula isométrica: atmósfera, viviendas, naturaleza, servicios y arte.
-- Los humanos llegan si hay aire, agua y vivienda libre.
-- Tipos: ingenieros, artistas, agricultores. Más población → máquinas nuevas y mejoras del robot.
+- Cuadrícula isométrica de 6×6. Toca una casilla para construir, reparar o quitar
+  (quitar devuelve la mitad).
+- La ciudad avanza **un turno al acabar cada lluvia**, sin esperas de tiempo real: primero
+  producen los huertos, luego las plantas gastan gas y por último llegan humanos.
 
-### 3.4 Daño al pueblo (plan)
+**Edificios [prototipo]:**
 
-Durante la lluvia el pueblo está debajo, detrás del robot. Lo que llega al suelo lo
-golpea, y **el daño depende del tamaño**:
+| Edificio | Coste | Qué hace en cada turno |
+|---|---|---|
+| Planta de atmósfera | 3 bloques + 3 acero | Gasta hasta 6 gas y da hasta +3% de atmósfera, para siempre |
+| Vivienda | 4 bloques + 1 acero | Sitio para 4 humanos |
+| Huerto | 2 bloques + 4 agua | +2 agua y +1 oxígeno |
+| Mural | 3 bloques + 4 níquel | Puede llegar un humano más |
+
+**Humanos:** llega 1 por turno (más 1 por mural) si hay vivienda libre, 2 de agua y
+1 de oxígeno. Con 50% de atmósfera el aire se respira y ya no hace falta oxígeno.
+Nunca se van. Viene el oficio que más piden los edificios:
+
+- **Ingenieros** (plantas): las máquinas del taller van un 5% más rápido por cada uno, hasta el doble.
+- **Agricultores** (huertos): +1 agua por turno cada uno, hasta 2 por huerto.
+- **Artistas** (murales): cada uno pinta una vivienda.
+
+La atmósfera real es la de la ciudad; el Laboratorio suma un extra para probar.
+**Pendiente:** servicios, y que más población traiga máquinas nuevas y mejoras del robot.
+
+### 3.4 Daño al pueblo ← *jugable en el prototipo*
+
+Durante la lluvia el pueblo se ve detrás del robot, en las mismas columnas que en la
+cuadrícula. Lo que llega al suelo golpea el edificio que tiene debajo:
 
 | Lo que cae | Daño |
 |---|---|
-| Meteorito grande | Destruye el edificio donde cae. |
-| Mediano | Daña el edificio (deja de funcionar hasta repararlo). |
-| Pequeño | Rasguño: daño leve que se acumula si caen muchos. |
+| Meteorito grande | Destruye el edificio. Repararlo cuesta la mitad. |
+| Mediano | Desgaste 30. |
+| Pequeño | Desgaste 1. |
 | Granos, gas | Ninguno. |
 
-- Los edificios dañados o destruidos se reparan en la **Ciudad** con materiales, así que
-  dejar caer algo grande cuesta material además de no ganarlo.
-- Da una razón para usar el escudo aunque no quieras recoger: proteger lo construido.
-- Ayuda con el riesgo principal (§7): con más atmósfera caen trozos más pequeños, así
-  que **el pueblo sufre menos**. La atmósfera trae una ventaja que se nota, no solo una pérdida.
-- Hay que equilibrarlo para que una mala lluvia no borre el progreso de varias sesiones:
-  por ejemplo, que los edificios de "arte" y las viviendas ocupadas nunca se destruyan
-  del todo y solo queden dañados.
+- Con **60 de desgaste** en una misma lluvia, el edificio queda con averías: no funciona
+  hasta repararlo, por un cuarto de su coste. El desgaste se borra al acabar la lluvia.
+- El edificio de delante protege a los que tiene detrás en su columna.
+- **Topes para que una mala lluvia no borre el progreso:** como máximo un tercio de los
+  edificios dañados y solo uno destruido por lluvia. Los murales y las viviendas ocupadas
+  nunca se destruyen, y con menos de 4 edificios no se destruye ninguno.
+
+**Medición (12 edificios, tope de 4 dañados, 20 lluvias por fila):**
+
+| Atmósfera | Quien juega | Dañados | Lluvias con uno destruido |
+|---|---|---|---|
+| 0% | Nadie (robot quieto) | 4,0 | 100% |
+| 0% | Bot que para lo grande | 2,9 | 45% |
+| 100% | Nadie | 4,0 | 65% |
+| 100% | Bot que para lo grande | 0,2 | 5% |
+
+Lectura: usar el escudo protege el pueblo, y la atmósfera lo protege mucho más. Sin
+atmósfera el daño sigue siendo alto; hay que probar con personas si molesta.
 
 ## 4. Materiales
 
@@ -174,7 +205,7 @@ cadenas más cortas y menos meteoritos grandes. El riesgo real puede ser más de
 1. ✅ Prototipo de Lluvia con Laboratorio de atmósfera y mejoras.
 2. Probar con personas y ajustar números (bodega, ritmo, tamaño de escudo y cesta).
 3. ✅ Taller: prensa, horno y fusor con colas de 5 y gestos de horno y prensa.
-4. Ciudad mínima: cuadrícula isométrica, 4 edificios, llegada de humanos.
+4. ✅ Ciudad mínima: cuadrícula isométrica, 4 edificios, llegada de humanos.
    Daño al pueblo durante la lluvia según el tamaño del meteorito, y reparación en la Ciudad.
 5. Ciclo completo de 5 minutos y ciudad de piedra (tutorial).
 6. Empaquetado con Capacitor y pruebas en dispositivos reales.

@@ -62,7 +62,7 @@
         const q = this.q(m.id);
         if (!q.length || this.hold === m.id) continue;
         const j = q[0];
-        j.t += dt;
+        j.t += dt * (this.speed || 1); // los ingenieros de la ciudad aceleran las máquinas
         if (j.t >= m.time) {
           q.shift();
           const outs = Object.entries(m.out);

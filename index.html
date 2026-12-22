@@ -18,7 +18,10 @@
       <h1>RENACER</h1>
       <p class="lore">Las máquinas ganaron la guerra. Ahora quieren que los humanos vuelvan.</p>
       <button id="btn-play" class="big">Empezar lluvia</button>
-      <button id="btn-taller" class="ghost">Taller <span id="badge"></span></button>
+      <div class="actions">
+        <button id="btn-taller" class="ghost">Taller <span id="badge"></span></button>
+        <button id="btn-ciudad" class="ghost">Ciudad</button>
+      </div>
       <div class="howto">
         <p><b class="c-shield">Dedo abajo</b> = escudo. Te mueves y rompes meteoritos. Los trozos rompen lo que tocan.</p>
         <p><b class="c-basket">Suelta</b> = cesta. Te quedas quieto y guardas lo que cae encima.</p>
@@ -28,7 +31,7 @@
 
       <details id="lab">
         <summary>Laboratorio (pruebas de diseño)</summary>
-        <label class="row">Atmósfera <input id="atm" type="range" min="0" max="100" step="5" value="0"> <span id="atm-val">0%</span></label>
+        <label class="row">Atmósfera extra <input id="atm" type="range" min="0" max="100" step="5" value="0"> <span id="atm-val">0%</span></label>
         <div id="upgrades"></div>
         <label class="row"><input id="mute" type="checkbox"> Silenciar</label>
         <p class="small">Sube la atmósfera para ver el riesgo principal: trozos más pequeños y menos material. Activa mejoras para ver si lo compensan. Los resultados guardan unidades por minuto de cada prueba.</p>
@@ -39,10 +42,12 @@
     <section id="results" class="screen hidden">
       <h2 id="res-reason">FIN DE LA LLUVIA</h2>
       <div id="res-list"></div>
+      <p id="res-city" class="news hidden"></p>
       <div id="res-stats" class="small"></div>
       <div id="res-history" class="small"></div>
       <button id="btn-to-taller" class="big">Ir al taller</button>
       <div class="actions">
+        <button id="btn-to-ciudad" class="ghost">Ciudad</button>
         <button id="btn-again" class="ghost">Otra lluvia</button>
         <button id="btn-menu" class="ghost">Menú</button>
       </div>
@@ -58,8 +63,25 @@
         <button id="t-rain" class="big">Otra lluvia</button>
       </div>
       <div class="actions">
-        <button class="ghost" disabled>Ciudad (pronto)</button>
+        <button id="t-ciudad" class="ghost">Ciudad</button>
         <button id="t-menu" class="ghost">Menú</button>
+      </div>
+    </section>
+
+    <section id="ciudad" class="hidden">
+      <header class="c-head">
+        <div class="t-head"><h2>CIUDAD</h2><span id="c-pop"></span></div>
+        <div class="c-atm"><span id="c-atm-bar"></span></div>
+        <span id="c-atm-text" class="small"></span>
+      </header>
+      <div class="c-panel">
+        <div id="c-stock" class="stock"></div>
+        <div id="c-info"></div>
+        <div class="actions">
+          <button id="c-rain">Otra lluvia</button>
+          <button id="c-taller" class="ghost">Taller</button>
+          <button id="c-menu" class="ghost">Menú</button>
+        </div>
       </div>
     </section>
 
@@ -76,6 +98,7 @@
   <script src="js/audio.js"></script>
   <script src="js/rain.js"></script>
   <script src="js/workshop.js"></script>
+  <script src="js/city.js"></script>
   <script src="js/main.js"></script>
 </body>
 </html>

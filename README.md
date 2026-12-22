@@ -7,7 +7,7 @@ Diseño completo: [docs/GDD.md](docs/GDD.md).
 
 ## Estado
 
-Prototipo jugable de las fases de **Lluvia** y **Taller**, sin motor gráfico (HTML5 Canvas + JS puro):
+Prototipo jugable de las fases de **Lluvia**, **Taller** y **Ciudad**, sin motor gráfico (HTML5 Canvas + JS puro):
 
 - Dedo en la franja de abajo → **escudo**: te mueves y rompes; los trozos rompen en cadena.
 - Suelta → **cesta**: quieto, recoges lo que cae encima.
@@ -15,7 +15,10 @@ Prototipo jugable de las fases de **Lluvia** y **Taller**, sin motor gráfico (H
 - **Taller**: prensa (grava → bloques), horno (hierro + níquel → acero) y fusor
   (hielo → agua + oxígeno), con colas de 5 trabajos que avanzan mientras juegas y
   gestos opcionales en horno y prensa que dan extra.
-- **Laboratorio** en el menú: deslizador de atmósfera y mejoras del robot, para probar el
+- **Ciudad**: cuadrícula isométrica con planta de atmósfera, vivienda, huerto y mural.
+  Avanza un turno al acabar cada lluvia: produce, sube la atmósfera y llegan humanos.
+  Lo que cae al suelo durante la lluvia avería o destruye edificios, que se reparan aquí.
+- **Laboratorio** en el menú: deslizador de atmósfera extra y mejoras del robot, para probar el
   riesgo principal del diseño. Cada partida guarda sus unidades por minuto.
 
 ## Cómo jugarlo
@@ -40,6 +43,7 @@ js/pixel.js     fuente 3x5, sprites, meteoritos y fondo procedurales
 js/audio.js     efectos sintetizados con WebAudio
 js/rain.js      la fase de Lluvia (reglas, física, dibujo)
 js/workshop.js  el Taller: máquinas, colas, iconos y gestos
+js/city.js      la Ciudad: edificios, turnos, daño, sprites y vista isométrica
 js/main.js      pantallas, guardado, entrada y bucle
 docs/GDD.md     documento de diseño
 ```

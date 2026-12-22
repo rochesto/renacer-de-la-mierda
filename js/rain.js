@@ -45,6 +45,8 @@
       this.shieldR = up.escudo ? 17 : 12;
       this.basketW = up.cesta ? 24 : 15;
       this.speed = up.motor ? 240 : 150;
+      this.city = cfg.city || null;
+      this.town = null; this.townVersion = -1; this.townRun = R.newTownRun();
       this.onEnd = cfg.onEnd || (() => {});
 
       this.robot = { x: W / 2, targetX: W / 2, shield: false, stun: 0, walk: 0 };
@@ -240,12 +242,27 @@
       const col = R.METEOR_COLORS[b.type];
       if (b.type === 'gas') { this.particles(b.x, this.groundY - 2, 10, [col.light, col.base], 30, 0.7, -10); this.stats.lostGas++; return; }
       this.stats.lostGround++;
+      if (this.city && !this.demo) this.hitTown(b);
       this.particles(b.x, this.groundY - 1, 4 + b.size * 4, ['#5a4d44', '#4a3f37', col.base], 50, 0.5);
       if (b.size >= 2) {
         R.stampCrater(this.bg, b.x, this.groundY, b.size);
         R.audio.play('thud');
         this.shake = Math.max(this.shake, b.size);
       }
+    }
+
+    // lo que llega al suelo golpea el pueblo según su tamaño
+    hitTown(b) {
+      const h = this.city.hit(b.x, b.size, this.townRun);
+      if (!h) return;
+      const ruin = h.state === R.CITY_RULES.RUIN;
+      const text = ruin ? 'DESTRUIDO!' : 'AVERIA!';
+      const half = R.textWidth(text, 2) / 2 + 3;
+      this.popup(Math.max(half, Math.min(this.W - half, b.x)), this.groundY - 40, text, ruin ? '#ff6b6b' : '#ffb347', 2);
+      this.particles(b.x, this.groundY - 10, 16, ['#ffb347', '#ff6b3d', '#5a5560'], 60, 0.7);
+      this.shake = Math.max(this.shake, ruin ? 4 : 2.5);
+      R.audio.play('big');
+      if (navigator.vibrate) navigator.vibrate(ruin ? 90 : 40);
     }
 
     end(reason) {
@@ -259,7 +276,7 @@
       return {
         cargo: Object.assign({}, this.cargo), load: this.load, capacity: this.capacity,
         time: this.time, reason: this.endReason, bestChain: this.bestChain,
-        stats: Object.assign({}, this.stats), atm: this.atm,
+        stats: Object.assign({}, this.stats), atm: this.atm, town: this.townRun,
       };
     }
 
@@ -389,6 +406,10 @@
       ctx.save();
       if (this.shake > 0.2) ctx.translate(Math.round(rand(-1, 1) * this.shake), Math.round(rand(-1, 1) * this.shake));
       ctx.drawImage(this.bg, 0, 0);
+      if (this.city) {
+        if (this.townVersion !== this.city.version) { this.town = R.drawTownLayer(this.city, W); this.townVersion = this.city.version; }
+        ctx.drawImage(this.town, 0, gy - R.TOWN_H);
+      }
 
       // franja táctil
       if (!this.demo) {

@@ -21,6 +21,9 @@
   function fixSave() { for (const m of ALL_MATS) if (typeof save.stock[m] !== 'number') save.stock[m] = 0; }
   fixSave();
   let workshop = new R.Workshop(save);
+  let city = new R.City(save);
+  // la atmósfera sale de la ciudad; el Laboratorio puede sumar un extra para probar
+  const totalAtm = () => Math.min(100, city.atm + save.settings.atm) / 100;
 
   // ---------- tamaño ----------
   let H = 320;
@@ -33,6 +36,7 @@
     if (state === 'rain' && game) return; // no cambiar el mundo a mitad de partida
     if (nh !== H || canvas.height !== nh) {
       H = nh; canvas.width = W; canvas.height = H;
+      if (state === 'ciudad') openView(view && view.sel);
       if (state !== 'rain') startDemo();
     }
   }
@@ -40,11 +44,11 @@
   // ---------- estado ----------
   let state = 'title';
   let game = null;
-  const SCREENS = ['title', 'results', 'taller', 'gesture'];
+  const SCREENS = ['title', 'results', 'taller', 'gesture', 'ciudad'];
   function showOnly(id) { for (const sc of SCREENS) $(sc).classList.toggle('hidden', sc !== id); }
 
   function startDemo() {
-    game = new R.Rain(W, H, { demo: true, atm: save.settings.atm / 100, upgrades: {} });
+    game = new R.Rain(W, H, { demo: true, atm: totalAtm(), upgrades: {}, city });
     game.time = 0;
   }
 
@@ -54,7 +58,7 @@
     state = 'rain';
     showOnly(null);
     game = new R.Rain(W, H, {
-      atm: save.settings.atm / 100,
+      atm: totalAtm(), city,
       upgrades: Object.assign({}, save.settings.upgrades),
       onEnd: showResults,
     });
@@ -81,7 +85,9 @@
     const perMin = res.time > 0 ? Math.round((res.load / res.time) * 60) : 0;
     save.history.unshift({ atm: Math.round(res.atm * 100), ups: ups.join(','), load: res.load, perMin, chain: res.bestChain });
     save.history = save.history.slice(0, 8);
+    const turn = city.turn();
     persist();
+    showCityReport(turn, res.town);
 
     $('res-reason').textContent = res.reason;
     const list = $('res-list');
@@ -108,6 +114,97 @@
     showOnly('results');
   }
 
+  // ---------- ciudad ----------
+  let view = null, cityKey = '';
+  const matLabel = (k, v) => ((v === 1 && R.MAT_INFO[k].one) || (R.MAT_INFO[k].short || R.MAT_INFO[k].name).toLowerCase());
+  const costHtml = (cost) => Object.entries(cost)
+    .map(([k, v]) => `<span class="${save.stock[k] >= v ? '' : 'no'}">${v} ${matLabel(k, v)}</span>`).join(' · ');
+  const costText = (cost) => Object.entries(cost).filter(([, v]) => v > 0).map(([k, v]) => `${v} ${matLabel(k, v)}`).join(' · ');
+
+  function showCityReport(t, town) {
+    const out = [];
+    const broken = [...town.hit].filter((b) => b !== town.ruined).length;
+    if (town.ruined) out.push(`Destruido: ${R.BUILDINGS[town.ruined.type].short.toLowerCase()}.`);
+    if (broken) out.push(`${broken} edificio${broken > 1 ? 's' : ''} con averías.`);
+    if (t.atm) out.push(`Atmósfera +${t.atm}% (−${t.gas} gas).`);
+    if (t.agua) out.push(`Huertos: +${t.agua} agua, +${t.oxigeno} oxígeno.`);
+    if (t.arrivals.length) out.push(`¡Llegan humanos! ${t.arrivals.map((k) => '+1 ' + R.HUMANS[k].one).join(', ')}.`);
+    $('res-city').textContent = 'Ciudad: ' + out.join(' ');
+    $('res-city').classList.toggle('hidden', !out.length);
+  }
+
+  function openView(sel) {
+    view = new R.CityView(city, W, H, totalAtm());
+    view.sel = sel || null;
+    cityKey = '';
+  }
+
+  function showCity() {
+    R.audio.init();
+    state = 'ciudad';
+    H = computeH(); canvas.width = W; canvas.height = H;
+    openView();
+    showOnly('ciudad');
+    refreshCity();
+  }
+
+  const CITY_MATS = ['bloque', 'acero', 'aguaL', 'oxigeno', 'gas', 'niquel'];
+  function refreshCity() {
+    const sel = view.sel;
+    const key = [city.version, sel ? sel.c + ':' + sel.r : '-', CITY_MATS.map((m) => save.stock[m])].join('|');
+    if (key === cityKey) return;
+    cityKey = key;
+    const h = city.d.humans, rules = R.CITY_RULES;
+    const extra = Math.round(totalAtm() * 100) - city.atm;
+    $('c-pop').textContent = `Humanos ${city.pop}/${city.list('vivienda').length * rules.HOUSE}`;
+    $('c-atm-bar').style.width = Math.round(totalAtm() * 100) + '%';
+    $('c-atm-text').textContent = `Atmósfera ${city.atm}%` + (extra ? ` (+${extra}% del Laboratorio)` : '');
+    $('c-stock').innerHTML = CITY_MATS.map((m) =>
+      `<div><i style="background:${R.MAT_INFO[m].color}"></i><span>${R.MAT_INFO[m].short || R.MAT_INFO[m].name}</span><b>${save.stock[m]}</b></div>`).join('');
+
+    const box = $('c-info');
+    const b = sel && city.at(sel.c, sel.r);
+    const act = (fn, snd) => () => { if (fn()) { R.audio.play(snd); persist(); refreshCity(); } };
+    if (sel && !b) {
+      box.innerHTML = '<div class="build"></div>';
+      for (const [type, d] of Object.entries(R.BUILDINGS)) {
+        const el = document.createElement('button');
+        el.innerHTML = `<canvas width="28" height="32"></canvas><b>${d.short}</b><span class="cost">${costHtml(d.cost)}</span>`;
+        el.title = d.desc;
+        el.disabled = !city.canPay(d.cost);
+        R.drawBuildingIcon(el.querySelector('canvas').getContext('2d'), type);
+        el.addEventListener('click', act(() => city.build(type, sel.c, sel.r), 'thud'));
+        box.firstChild.appendChild(el);
+      }
+    } else if (b) {
+      const d = R.BUILDINGS[b.type];
+      box.innerHTML = `<div><b>${d.name}</b>${b.state === rules.OK ? '' : ` <span class="no">${b.state === rules.RUIN ? 'en ruinas' : 'con averías'}: no funciona</span>`}</div><div class="small">${d.desc}</div><div class="actions"></div>`;
+      const row = box.lastChild;
+      const add = (cls, text, on, fn, snd) => {
+        const el = document.createElement('button');
+        el.className = cls; el.textContent = text; el.disabled = !on;
+        el.addEventListener('click', act(fn, snd));
+        row.appendChild(el);
+      };
+      if (b.state !== rules.OK) {
+        const cost = city.repairCost(b);
+        add('mini', `Reparar: ${costText(cost)}`, city.canPay(cost), () => city.repair(b), 'catch');
+      }
+      const back = costText(city.refund(b));
+      if (city.canRemove(b)) add('ghost mini', 'Quitar' + (back ? `: +${back}` : ''), true, () => city.remove(b), 'break');
+    } else {
+      const n = city.arrivalNeeds();
+      const li = (ok, text) => `<li class="${ok ? 'yes' : 'no'}">${ok ? '✓' : '✗'} ${text}</li>`;
+      const kinds = Object.entries(R.HUMANS).filter(([k]) => h[k]);
+      box.innerHTML = '<div><b>Toca una casilla</b> para construir, reparar o quitar.</div>' +
+        '<div class="small">Al acabar cada lluvia llegan humanos si hay:</div><ul class="check">' +
+        li(n.casa, `Vivienda libre (${city.free} plazas)`) +
+        li(n.agua, `${rules.WATER} agua por humano`) +
+        li(n.aire, city.atm >= rules.BREATHABLE ? 'Aire respirable' : `1 oxígeno por humano (o ${rules.BREATHABLE}% de atmósfera)`) + '</ul>' +
+        kinds.map(([k, i]) => `<div class="small"><b style="color:${i.color}">${i.name} ${h[k]}</b>: ${i.desc}.</div>`).join('');
+    }
+  }
+
   // ---------- entrada ----------
   let activePointer = null;
   function toLogical(e) {
@@ -115,6 +212,14 @@
     return { x: ((e.clientX - r.left) / r.width) * W, y: ((e.clientY - r.top) / r.height) * H };
   }
   canvas.addEventListener('pointerdown', (e) => {
+    if (state === 'ciudad') {
+      const p = toLogical(e);
+      view.tap(p.x, p.y);
+      R.audio.play('shield');
+      refreshCity();
+      e.preventDefault();
+      return;
+    }
     if (state !== 'rain' || activePointer !== null) return;
     R.audio.init();
     const p = toLogical(e);
@@ -145,6 +250,10 @@
   $('btn-to-taller').addEventListener('click', showTaller);
   $('t-rain').addEventListener('click', startRain);
   $('t-menu').addEventListener('click', showTitle);
+  for (const id of ['btn-ciudad', 'btn-to-ciudad', 't-ciudad']) $(id).addEventListener('click', showCity);
+  $('c-rain').addEventListener('click', startRain);
+  $('c-taller').addEventListener('click', showTaller);
+  $('c-menu').addEventListener('click', showTitle);
 
   const atm = $('atm');
   atm.value = save.settings.atm;
@@ -172,8 +281,8 @@
 
   $('btn-reset').addEventListener('click', () => {
     const keep = save.settings;
-    save = freshSave(); save.settings = keep; fixSave(); workshop = new R.Workshop(save);
-    buildTaller(); persist(); refreshStock();
+    save = freshSave(); save.settings = keep; fixSave(); workshop = new R.Workshop(save); city = new R.City(save);
+    buildTaller(); persist(); refreshStock(); startDemo();
   });
 
 
@@ -307,14 +416,16 @@
     const dt = Math.min(0.05, (now - lastT) / 1000);
     lastT = now;
     // el taller trabaja en todas las pantallas
+    workshop.speed = city.machineSpeed;
     if (workshop.update(dt)) { R.audio.play('chain', 2); persist(); }
     saveT += dt;
     if (saveT > 2) { saveT = 0; if (workshop.jobs()) persist(); }
-    if (game && state !== 'taller' && state !== 'gesture') {
+    if (game && state !== 'taller' && state !== 'gesture' && state !== 'ciudad') {
       if (state !== 'results') game.update(dt);
       ctx.imageSmoothingEnabled = false;
       game.draw(ctx);
     }
+    if (state === 'ciudad') { view.update(dt); ctx.imageSmoothingEnabled = false; view.draw(ctx); refreshCity(); }
     if (state === 'taller') updateTaller(now / 1000);
     if (state === 'gesture') updateGesture(dt);
     uiT += dt;
@@ -330,5 +441,5 @@
   requestAnimationFrame(frame);
 
   // acceso para pruebas automáticas
-  R._debug = { get game() { return game; }, get state() { return state; }, get workshop() { return workshop; }, get save() { return save; }, startRain, showTaller };
+  R._debug = { get game() { return game; }, get state() { return state; }, get workshop() { return workshop; }, get save() { return save; }, get city() { return city; }, get view() { return view; }, startRain, showTaller, showCity };
 })();
