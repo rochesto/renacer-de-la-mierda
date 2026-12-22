@@ -37,6 +37,7 @@
     ' ': ['000', '000', '000', '000', '000'], '+': ['000', '010', '111', '010', '000'],
     '-': ['000', '000', '111', '000', '000'], ':': ['000', '010', '000', '010', '000'],
     '!': ['010', '010', '010', '000', '010'], '.': ['000', '000', '000', '000', '010'],
+    '>': ['100', '010', '001', '010', '100'], '<': ['001', '010', '100', '010', '001'],
     '/': ['001', '001', '010', '100', '100'], '%': ['101', '001', '010', '100', '101'],
   };
 
@@ -109,6 +110,7 @@
     rock: { base: '#7a6a5c', light: '#a8957f', dark: '#4a3f37', out: '#1f1a17' },
     metal: { base: '#6f7f94', light: '#c3d1e2', dark: '#3f4a5a', out: '#161b24' },
     ice: { base: '#8fd3e8', light: '#e8f9ff', dark: '#4f9bbd', out: '#183447' },
+    sand: { base: '#d9a85c', light: '#f5dc9a', dark: '#9c6f35', out: '#4a3216' },
     gas: { base: 'rgba(170,110,220,0.70)', light: 'rgba(235,200,255,0.85)', dark: 'rgba(110,60,170,0.60)', out: 'rgba(70,25,110,0.75)' },
   };
 
@@ -143,7 +145,7 @@
   }
 
   R.meteorSprites = {};
-  for (const t of ['rock', 'metal', 'ice', 'gas']) {
+  for (const t of ['rock', 'metal', 'ice', 'gas', 'sand']) {
     R.meteorSprites[t] = [];
     for (let s = 1; s <= 3; s++) {
       R.meteorSprites[t][s] = [0, 1, 2].map((v) => makeMeteor(t, R.RADIUS[s], s * 97 + v * 13 + t.length * 7));
@@ -164,13 +166,14 @@
     };
   };
 
-  R.makeBackground = function (W, H, groundY, atm) {
+  R.makeBackground = function (W, H, groundY, atm, theme) {
+    const desert = theme === 'desierto';
     const c = document.createElement('canvas');
     c.width = W; c.height = H;
     const x = c.getContext('2d');
     const rnd = R.rng(1234);
     const top = [lerp(4, 40, atm), lerp(5, 104, atm), lerp(12, 200, atm)];
-    const bot = [lerp(20, 150, atm), lerp(24, 205, atm), lerp(40, 240, atm)];
+    const bot = desert ? [lerp(74, 244, atm), lerp(42, 208, atm), lerp(44, 160, atm)] : [lerp(20, 150, atm), lerp(24, 205, atm), lerp(40, 240, atm)];
     // cielo en bandas (degradado "pixelado")
     const bands = 10;
     for (let b = 0; b < bands; b++) {
@@ -200,10 +203,24 @@
           if (dx * dx + dy * dy <= 36 && dx + dy < -3) x.fillRect(140 + dx, 40 + dy, 1, 1);
       x.globalAlpha = 1;
     }
+    if (desert) {
+      // dunas, y las torres de las máquinas medio enterradas
+      const dune = (col, base, amp, k, ph) => {
+        x.fillStyle = col;
+        for (let dx = 0; dx < W; dx++) {
+          const h = Math.round(base + amp * Math.sin(dx * k + ph) + amp * 0.4 * Math.sin(dx * k * 2.3 + ph * 2));
+          x.fillRect(dx, groundY - h, 1, h);
+        }
+      };
+      dune(mix([62, 40, 42], [214, 160, 104], atm), 26, 8, 0.035, 1);
+      x.fillStyle = mix([38, 34, 46], [120, 104, 104], atm);
+      for (const [tx, tw, th] of [[24, 9, 34], [70, 7, 22], [118, 11, 40], [150, 6, 26]]) x.fillRect(tx, groundY - th, tw, th);
+      dune(mix([84, 56, 44], [232, 184, 118], atm), 13, 6, 0.05, 4);
+    }
     // ciudad de máquinas: gris y cúbica
     const city = mix([38, 42, 56], [92, 110, 130], atm);
     const win = mix([70, 78, 100], [210, 225, 160], atm);
-    let cx = -4;
+    let cx = desert ? W : -4;
     while (cx < W) {
       const bw = 8 + Math.floor(rnd() * 14);
       const bh = 10 + Math.floor(rnd() * 34);
@@ -216,14 +233,15 @@
       cx += bw + Math.floor(rnd() * 4);
     }
     // suelo (aquí va el dedo)
-    x.fillStyle = '#2b2522';
+    const g = desert ? ['#6b4c2c', '#c79a5b', '#8a6538', '#5e4226', '#7a5833'] : ['#2b2522', '#4a3f37', '#3a312c', '#231e1b', '#352d29'];
+    x.fillStyle = g[0];
     x.fillRect(0, groundY, W, H - groundY);
-    x.fillStyle = '#4a3f37';
+    x.fillStyle = g[1];
     x.fillRect(0, groundY, W, 1);
-    x.fillStyle = '#3a312c';
+    x.fillStyle = g[2];
     x.fillRect(0, groundY + 1, W, 1);
     for (let i = 0; i < 260; i++) {
-      x.fillStyle = rnd() < 0.5 ? '#231e1b' : '#352d29';
+      x.fillStyle = rnd() < 0.5 ? g[3] : g[4];
       x.fillRect(Math.floor(rnd() * W), groundY + 2 + Math.floor(rnd() * (H - groundY - 2)), 1 + Math.floor(rnd() * 2), 1);
     }
     return c;

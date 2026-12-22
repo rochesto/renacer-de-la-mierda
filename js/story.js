@@ -1,4 +1,4 @@
-// CIUDAD DE PIEDRA: la cadena de misiones que enseña el juego y lleva hasta su final.
+// Las misiones de cada ciudad, que llevan hasta su final. Las de piedra enseñan el juego.
 // Solo hay una misión activa. Una misión cumplida queda cumplida para siempre.
 (function () {
   const R = (window.R = window.R || {});
@@ -7,7 +7,7 @@
   const has = (type) => (s) => s.city.list(type).length >= 1;
 
   // where: pantalla donde se hace. val/max: progreso que se enseña (opcional).
-  R.MISSIONS = [
+  R.MISSIONS = { piedra: [
     { id: 'grava', where: 'lluvia', text: 'Recoge 25 de grava en la lluvia', max: 25, val: (s) => s.made('grava') },
     { id: 'bloque', where: 'taller', text: 'Prensa la grava: haz 4 bloques', max: 4, val: (s) => s.made('bloque') },
     { id: 'acero', where: 'taller', text: 'Funde hierro y níquel: haz 1 acero', max: 1, val: (s) => s.made('acero') },
@@ -19,7 +19,15 @@
     { id: 'mural', where: 'ciudad', text: 'Construye un mural: las máquinas no saben imaginar', done: has('mural') },
     { id: 'atm', where: 'lluvia', text: `Sube la atmósfera al ${GOAL_ATM}%`, max: GOAL_ATM, val: (s) => s.city.atm },
     { id: 'pop', where: 'lluvia', text: `Que vivan ${GOAL_POP} humanos en la ciudad`, max: GOAL_POP, val: (s) => s.city.pop },
-  ];
+  ], desierto: [
+    { id: 'arena', where: 'lluvia', text: 'Recoge 40 de arena. Ojo: el viento arrastra los montones', max: 40, val: (s) => s.made('arena') },
+    { id: 'vidrio', where: 'taller', text: 'Enciende el horno de vidrio: haz 4 de vidrio', max: 4, val: (s) => s.made('vidrio') },
+    { id: 'cupula', where: 'ciudad', text: 'Construye una cúpula: protege lo que tiene alrededor', done: has('cupula') },
+    { id: 'abrigo', where: 'ciudad', text: 'Ten 2 viviendas bajo una cúpula', max: 2, val: (s) => s.city.list('vivienda').filter((b) => s.city.covered(b)).length },
+    { id: 'huertos', where: 'ciudad', text: 'Aquí cae poco hielo: construye 2 huertos', max: 2, val: (s) => s.city.list('huerto').length },
+    { id: 'atm', where: 'lluvia', text: 'Sube la atmósfera del desierto al 25%', max: 25, val: (s) => s.city.atm },
+    { id: 'pop', where: 'lluvia', text: 'Que vivan 12 humanos en el desierto', max: 12, val: (s) => s.city.pop },
+  ] };
 
   class Story {
     constructor(save, city) {
@@ -37,10 +45,11 @@
       }
     }
     get d() { return this.save.story; }
-    get mission() { return R.MISSIONS[this.d.step] || null; }
-    get finished() { return this.d.step >= R.MISSIONS.length; }
+    get missions() { return R.MISSIONS[this.city.id]; }
+    get mission() { return this.missions[this.d.step] || null; }
+    get finished() { return this.d.step >= this.missions.length; }
     // la primera lluvia es una lección; se repite hasta cumplir la primera misión
-    get firstRain() { return this.d.step === 0; }
+    get firstRain() { return this.city.id === 'piedra' && this.d.step === 0; }
     made(k) { return this.d.made[k] || 0; }
     add(k, v) { this.d.made[k] = this.made(k) + v; }
     isDone(m) { return m.done ? m.done(this) : m.val(this) >= m.max; }

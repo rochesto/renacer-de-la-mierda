@@ -11,15 +11,15 @@
   const CW = 3;              // tamaño de un grano en el suelo (y ancho de su columna)
   const COLLECT_SPEED = 85;  // velocidad del robot al recoger
   const ARMED_TIME = 2.0;    // segundos en los que un trozo rompe lo que toca
-  const TYPES = [['rock', 50], ['metal', 25], ['ice', 15], ['gas', 10]];
 
-  R.MATS = ['grava', 'hierro', 'niquel', 'agua', 'gas'];
+  R.MATS = ['grava', 'hierro', 'niquel', 'agua', 'gas', 'arena'];
   R.MAT_INFO = {
     grava: { name: 'Grava', color: '#a8957f' },
     hierro: { name: 'Hierro', color: '#c3d1e2' },
     niquel: { name: 'Níquel', color: '#d9c27a' },
     agua: { name: 'Hielo', color: '#8fd3e8' },
     gas: { name: 'Gas', color: '#c79bf0' },
+    arena: { name: 'Arena', color: '#e8c078' },
   };
 
   // pop: humanos que hacen falta para que sepan construirla; cost: lo que se paga una vez
@@ -51,6 +51,8 @@
       this.shieldR = up.escudo ? 17 : 12;
       this.speed = up.motor ? 240 : 150;
       this.city = cfg.city || null;
+      this.def = this.city ? this.city.def : R.CITIES.piedra;
+      this.wind = 0; this.windDir = 1; this.windT = rand(7, 11); // tormentas de arena
       // primera lluvia: más corta, sin ráfagas y con instrucciones paso a paso
       this.lesson = cfg.lesson ? { step: 0, t: 0 } : null;
       this.waves = this.lesson ? 2 : WAVES;
@@ -70,7 +72,7 @@
       this.stats = { meteors: 0, broken: 0, lostGround: 0, crushed: 0, burned: 0, spawnedMass: 0 };
       this.shake = 0; this.ended = false; this.endT = 0; this.endReason = '';
       this.pointerActive = false; this.hintT = 0; this.everTouched = false;
-      this.bg = R.makeBackground(W, H, this.groundY, this.atm);
+      this.bg = R.makeBackground(W, H, this.groundY, this.atm, this.city && this.city.id);
     }
 
     get shieldCY() { return this.groundY - 8; }
@@ -96,7 +98,7 @@
     spawnMeteor() {
       const a = this.atm;
       const easy = this.lesson && this.lesson.step < 2; // al aprender, solo roca y cerca del robot
-      const type = easy ? 'rock' : pick(TYPES);
+      const type = easy ? 'rock' : pick(this.def.meteors);
       // RIESGO: con más atmósfera llegan trozos más pequeños
       let size = pick([[3, 0.38 * (1 - a) + 0.03], [2, 0.42 - 0.12 * a], [1, 0.2 + 0.6 * a]]);
       if (type === 'gas') size = Math.max(2, size);
@@ -184,6 +186,7 @@
     matOf(type) {
       if (type === 'rock') return 'grava';
       if (type === 'ice') return 'agua';
+      if (type === 'sand') return 'arena';
       return Math.random() < 0.7 ? 'hierro' : 'niquel';
     }
 
@@ -385,12 +388,14 @@
       const shieldOn = rb.shield && rb.stun <= 0;
       const scy = this.shieldCY;
       if (this.up.iman) this.pullGround(dt);
+      if (this.def.wind && !this.demo) this.updateWind(dt, falling);
 
       const n = this.bodies.length;
       for (let i = 0; i < n; i++) {
         const b = this.bodies[i];
         if (b.dead) continue;
         b.vy += (b.kind === 'grain' ? GRAV : b.g) * dt;
+        if (this.wind > 0) b.vx += this.windDir * (b.kind === 'grain' ? 90 : 60 / b.size) * dt;
         b.x += b.vx * dt; b.y += b.vy * dt;
         if (b.armed > 0) b.armed -= dt;
         if (b.x < b.r) { b.x = b.r; b.vx = Math.abs(b.vx) * 0.9; }
@@ -443,14 +448,33 @@
       this.pullT = (this.pullT || 0) + dt;
       if (this.pullT < 0.12) return;
       this.pullT = 0;
-      const rc = Math.floor(this.robot.x / CW), p = this.piles;
+      const rc = Math.floor(this.robot.x / CW);
+      this.slide((c) => (Math.abs(rc - c) < 3 || Math.abs(rc - c) > 15 ? 0 : Math.sign(rc - c)));
+    }
+    // mueve el material una columna; dir(c) dice hacia dónde
+    slide(dir) {
+      const p = this.piles;
       for (const g of this.ground) {
-        const d = rc - g.c;
-        if (Math.abs(d) < 3 || Math.abs(d) > 15) continue;
-        const to = g.c + Math.sign(d);
-        if (p[to] > p[g.c]) continue; // no trepa por encima de un montón más alto
+        const d = dir(g.c), to = g.c + d;
+        if (!d || to < 0 || to >= p.length || p[to] > p[g.c]) continue; // no trepa por montones más altos
         p[g.c]--; p[to]++; g.c = to;
       }
+    }
+
+    // tormenta de arena: durante 5 s el viento empuja lo que cae y arrastra los montones
+    updateWind(dt, falling) {
+      if (this.wind <= 0) {
+        if (falling) this.windT -= dt;
+        if (this.windT > 0) return;
+        this.wind = 5; this.windT = rand(9, 14); this.windDir = Math.random() < 0.5 ? -1 : 1; this.blowT = 0;
+        this.popup(this.W / 2, 74, this.windDir > 0 ? 'VIENTO >>>' : '<<< VIENTO', '#f5dc9a', 2);
+        R.audio.play('steam');
+        return;
+      }
+      this.wind -= dt;
+      this.blowT += dt;
+      if (this.blowT > 0.3) { this.blowT = 0; this.slide(() => this.windDir); }
+      for (let i = 0; i < 2; i++) this.parts.push({ x: this.windDir > 0 ? -2 : this.W + 2, y: rand(20, this.groundY), vx: this.windDir * rand(140, 240), vy: rand(-4, 8), life: 1.2, max: 1.2, g: 0, c: Math.random() < 0.5 ? '#f5dc9a' : '#c79a5b' });
     }
 
     endWave() {
@@ -599,6 +623,11 @@
             ctx.fillRect(rx + xx, gy - 15 - row, 1, 1);
           }
         }
+      }
+
+      if (this.wind > 0) {
+        ctx.fillStyle = `rgba(217,168,92,${(0.16 * Math.min(1, this.wind, 5.5 - this.wind)).toFixed(3)})`;
+        ctx.fillRect(0, 0, W, gy);
       }
 
       // partículas

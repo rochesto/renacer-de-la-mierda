@@ -18,10 +18,25 @@
 
   const OK = 'ok', BROKEN = 'averiado', RUIN = 'destruido';
 
+  // cada ciudad tiene su atmósfera, sus edificios y su lluvia; el almacén viaja con el robot
+  R.CITIES = {
+    piedra: {
+      name: 'Ciudad de piedra', short: 'Piedra', next: 'desierto', meteors: [['rock', 50], ['metal', 25], ['ice', 15], ['gas', 10]],
+      tile: [70, 68, 76], side: ['#1f1a18', '#2b2522'], soil: '#221d1b',
+      ending: 'Los humanos han vuelto a encender las ventanas. Uno de ellos ha pintado un sol en la chapa del robot.',
+    },
+    desierto: {
+      name: 'Ciudad del desierto', short: 'Desierto', after: 'piedra', wind: true, extra: { vivienda: { vidrio: 3 } }, meteors: [['sand', 35], ['rock', 25], ['metal', 20], ['ice', 10], ['gas', 10]],
+      tile: [150, 116, 72], side: ['#5e4226', '#7a5833'], soil: '#5a4026',
+      ending: 'Bajo las cúpulas hay sombra, agua y música. Los humanos han dibujado olas en la arena: dicen que echan de menos el mar.',
+    },
+  };
+  R.cityVisited = (save, id) => save.at === id || !!(save.cities && save.cities[id]);
   R.BUILDINGS = {
     planta: { name: 'Planta de atmósfera', short: 'Planta', cost: { bloque: 3, acero: 3 }, desc: `Cada lluvia da +${PLANT_BASE}% de atmósfera, y +1% más por cada ${GAS_PER} gas (gasta hasta ${PLANT_GAS}).` },
     vivienda: { name: 'Vivienda', short: 'Vivienda', cost: { bloque: 4, acero: 1 }, desc: `Casa para ${HOUSE} humanos.` },
     huerto: { name: 'Huerto', short: 'Huerto', cost: { bloque: 2, aguaL: 4 }, desc: 'Cada lluvia da 2 agua y 1 oxígeno. Los agricultores lo mejoran.' },
+    cupula: { name: 'Cúpula de cristal', short: 'Cúpula', needs: 'desierto', cost: { vidrio: 6, acero: 2 }, desc: 'Protege de los meteoritos las 8 casillas de alrededor. Ella sí se puede romper.' },
     mural: { name: 'Mural', short: 'Mural', cost: { bloque: 3, niquel: 4 }, desc: 'Atrae a un humano más por lluvia.' },
   };
   R.HUMANS = {
@@ -34,6 +49,8 @@
   class City {
     constructor(save) {
       this.save = save;
+      if (!R.CITIES[save.at]) save.at = 'piedra';
+      if (!save.cities || typeof save.cities !== 'object') save.cities = {};
       const d = save.city && typeof save.city === 'object' ? save.city : (save.city = {});
       if (!Array.isArray(d.buildings)) d.buildings = [];
       d.buildings = d.buildings.filter((b) => b && R.BUILDINGS[b.type] && b.c >= 0 && b.c < N && b.r >= 0 && b.r < N);
@@ -44,22 +61,33 @@
       this.version = 0; // cambia cada vez que hay que volver a dibujar
     }
     get d() { return this.save.city; }
+    get id() { return this.save.at; }
+    get def() { return R.CITIES[this.id]; }
     get atm() { return this.d.atm; }
+    // humanos de las otras ciudades: también inventan y trabajan
+    others(kind) {
+      let n = 0;
+      for (const c of Object.values(this.save.cities)) for (const k in R.HUMANS) if (!kind || k === kind) n += (c.city && c.city.humans && c.city.humans[k]) || 0;
+      return n;
+    }
+    get totalPop() { return this.pop + this.others(); }
     get pop() { return Object.values(this.d.humans).reduce((a, b) => a + b, 0); }
     at(c, r) { return this.d.buildings.find((b) => b.c === c && b.r === r) || null; }
     list(type) { return this.d.buildings.filter((b) => b.type === type); }
     working(type) { return this.list(type).filter((b) => b.state === OK).length; }
     get free() { return Math.max(0, this.working('vivienda') * HOUSE - this.pop); }
-    get machineSpeed() { return Math.min(2, 1 + 0.05 * this.d.humans.ingeniero); }
+    get machineSpeed() { return Math.min(2, 1 + 0.05 * (this.d.humans.ingeniero + this.others('ingeniero'))); }
     // los humanos ocupan las viviendas en el orden en que se construyeron
     occupied(b) { return b.type === 'vivienda' && this.list('vivienda').indexOf(b) * HOUSE < this.pop; }
     painted(b) { return b.type === 'vivienda' && this.list('vivienda').indexOf(b) < this.d.humans.artista; }
 
+    // coste en esta ciudad: algunas piden un material de más
+    cost(type) { return Object.assign({}, R.BUILDINGS[type].cost, (this.def.extra || {})[type]); }
     canPay(cost) { return Object.entries(cost).every(([k, v]) => (this.save.stock[k] || 0) >= v); }
     pay(cost) { for (const [k, v] of Object.entries(cost)) this.save.stock[k] -= v; }
 
     build(type, c, r) {
-      const cost = R.BUILDINGS[type].cost;
+      const cost = this.cost(type);
       if (this.at(c, r) || !this.canPay(cost)) return false;
       this.pay(cost);
       this.d.buildings.push({ type, c, r, state: OK });
@@ -69,7 +97,7 @@
     // reparar una avería cuesta un cuarto del edificio; levantarlo de las ruinas, la mitad
     repairCost(b) {
       const f = b.state === RUIN ? 0.5 : 0.25, out = {};
-      for (const [k, v] of Object.entries(R.BUILDINGS[b.type].cost)) out[k] = Math.ceil(v * f);
+      for (const [k, v] of Object.entries(this.cost(b.type))) out[k] = Math.ceil(v * f);
       return out;
     }
     repair(b) {
@@ -83,7 +111,7 @@
     canRemove(b) { return b.type !== 'vivienda' || (this.list('vivienda').length - 1) * HOUSE >= this.pop; }
     refund(b) {
       const out = {};
-      if (b.state !== RUIN) for (const [k, v] of Object.entries(R.BUILDINGS[b.type].cost)) out[k] = Math.floor(v / 2);
+      if (b.state !== RUIN) for (const [k, v] of Object.entries(this.cost(b.type))) out[k] = Math.floor(v / 2);
       return out;
     }
     remove(b) {
@@ -94,6 +122,10 @@
       return true;
     }
 
+    covered(b) {
+      return b.type !== 'cupula' && this.list('cupula').some((d) => d.state === OK && Math.abs(d.c - b.c) <= 1 && Math.abs(d.r - b.r) <= 1);
+    }
+
     // Un meteorito toca el suelo en x. `run` lleva la cuenta de los daños de esta lluvia,
     // que tienen un tope para que una mala lluvia no borre el progreso.
     hit(x, size, run) {
@@ -101,7 +133,7 @@
       const b = this.d.buildings
         .filter((o) => o.c - o.r === col && o.state !== RUIN)
         .sort((p, q) => q.c + q.r - p.c - p.r)[0]; // el de delante protege a los de detrás
-      if (!b) return null;
+      if (!b || this.covered(b)) return null;
       if (size < 3) {
         const n = (run.wear.get(b) || 0) + WEAR[size];
         run.wear.set(b, n);
@@ -239,6 +271,16 @@
         dot(x, '#2f8f4a', cx + a - 1, by + b - 2, 3, 3); dot(x, '#5fd97a', cx + a - 1, by + b - 3, 2, 2);
         dot(x, b % 2 ? '#ff6b6b' : '#ffd24d', cx + a + 1, by + b - 2);
       }
+    } else if (type === 'cupula') {
+      box(x, cx, by, 12, 2, '#c3d1e2', '#6f7890', '#8f9ab0');
+      const cy = by - 7;
+      for (let dy = -11; dy <= 0; dy++) {
+        const w = Math.round(Math.sqrt(121 - dy * dy));
+        dot(x, 'rgba(127,224,200,0.38)', cx - w, cy + dy, w * 2, 1);
+        dot(x, '#7fe0c8', cx - w, cy + dy); dot(x, '#7fe0c8', cx + w - 1, cy + dy);
+      }
+      dot(x, '#7fe0c8', cx - 4, cy - 11, 8, 1); dot(x, '#5fbfa8', cx, cy - 10, 1, 11); dot(x, '#5fbfa8', cx - 10, cy - 4, 20, 1);
+      dot(x, '#e8fff8', cx - 6, cy - 8, 2, 3); dot(x, '#3ddc84', cx + 3, cy - 2, 3, 2); dot(x, '#2f8f4a', cx - 5, cy - 1, 4, 2);
     } else {
       box(x, cx, by, 11, 1, '#8f94a0', '#565b68', '#6f7482');
       box(x, cx, by - 4, 8, 16, '#e8ecf5', '#8f94a0', '#c4c8d2');
@@ -273,7 +315,7 @@
     cv.width = W; cv.height = R.TOWN_H;
     const x = cv.getContext('2d');
     if (!city.d.buildings.length) return cv;
-    dot(x, '#221d1b', 0, R.TOWN_H - 5, W, 5);
+    dot(x, city.def.soil, 0, R.TOWN_H - 5, W, 5);
     for (const b of [...city.d.buildings].sort(byDepth)) {
       const rise = Math.floor((2 * N - 2 - b.c - b.r) / 2);
       x.drawImage(sprite(b.type, b.state, city.painted(b)), 90 + (b.c - b.r) * (TW / 2) - SW / 2, R.TOWN_H - SH - rise + 1);
@@ -290,7 +332,7 @@
       this.city = city; this.W = W; this.H = H;
       this.oy = Math.round(H * 0.53) - N * TH - 8;
       this.sel = null; this.t = 0;
-      this.bg = R.makeBackground(W, H, this.oy + 24, atm);
+      this.bg = R.makeBackground(W, H, this.oy + 24, atm, city.id);
       this.atm = atm;
     }
     pos(c, r) { return { x: 90 + (c - r) * (TW / 2), y: this.oy + (c + r) * (TH / 2) }; }
@@ -326,7 +368,8 @@
       ctx.drawImage(this.bg, 0, 0);
       // borde de la plataforma
       const s = this.pos(N, N);
-      box(ctx, 90, s.y + 6, (N * TW) / 2, 6, '#1a1614', '#1f1a18', '#2b2522');
+      box(ctx, 90, s.y + 6, (N * TW) / 2, 6, '#1a1614', ...city.def.side);
+      const base = city.def.tile;
       const orch = city.list('huerto').filter((b) => b.state === OK);
       for (let r = 0; r < N; r++)
         for (let c = 0; c < N; c++) {
@@ -336,7 +379,7 @@
           g = Math.min(1, g);
           const l = (c + r) % 2 ? 0 : 7;
           const m = (a, b) => Math.round(a + (b - a) * g) + l;
-          this.diamond(ctx, c, r, `rgb(${m(70, 62)},${m(68, 124)},${m(76, 66)})`);
+          this.diamond(ctx, c, r, `rgb(${m(base[0], 62)},${m(base[1], 124)},${m(base[2], 66)})`);
         }
       if (this.sel) this.diamond(ctx, this.sel.c, this.sel.r, Math.sin(this.t * 6) > 0 ? '#ffd24d' : '#c79a2e');
 

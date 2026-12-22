@@ -76,7 +76,7 @@ aire. Al probarlo resultó muy difícil de manejar.
 | Prensa | 5 grava → 1 bloque de piedra | 8 s | Prensar |
 | Horno | 3 hierro + 1 níquel → 1 acero | 12 s | Templar |
 | Fusor de hielo | 3 hielo → 2 agua + 1 oxígeno | 10 s | — |
-| Horno de vidrio | arena → vidrio | — | Bloqueado: se abre en el desierto |
+| Horno de vidrio | arena → vidrio | — | — (se abre al llegar al desierto; 10 s, 4 arena → 1 vidrio) |
 
 El gas no pasa por el taller: se guarda para las plantas de atmósfera de la Ciudad.
 
@@ -194,7 +194,7 @@ lluvia, más o menos. La quinta queda para después del tutorial. El Laboratorio
 | Helado | Hielo |
 | Gas | Se condensa a la primera: 2 o 3 cápsulas según el tamaño |
 
-La arena no sale todavía: encaja como meteorito propio de la ciudad del desierto.
+En el desierto cae además **arenisca**, que deja arena.
 
 ## 5. Estilo
 
@@ -205,7 +205,30 @@ plantas. Al final los humanos pintan dibujos en la chapa de los robots.
 
 ## 6. Ciudades
 
-1. Piedra (tutorial) · 2. Desierto · 3. Helada · 4. Costa · 5. Capital de las máquinas (firma de la paz).
+1. ✅ Piedra (tutorial) · 2. ✅ Desierto · 3. Helada · 4. Costa · 5. Capital de las máquinas (firma de la paz).
+
+### 6.1 Reglas comunes ← *jugable en el prototipo*
+
+- Al terminar una ciudad se puede **viajar** a la siguiente, y volver cuando se quiera.
+- El almacén, las máquinas y las mejoras viajan con el robot. Cada ciudad tiene sus
+  edificios, sus humanos, sus misiones y su atmósfera, que **empieza en 0%**.
+- Los humanos de todas las ciudades cuentan para abrir mejoras, y los ingenieros de todas
+  aceleran el taller.
+
+### 6.2 Ciudad del desierto ← *jugable en el prototipo*
+
+- **Lluvia:** arenisca 35%, roca 25%, metal 20%, hielo 10% y gas 10%. El agua escasea.
+- **Tormentas de arena:** cada 9–14 s sopla viento durante 5 s. Desvía lo que cae y arrastra
+  los montones hacia un lado, así que hay que mover la defensa.
+- **Vidrio:** abre el horno de vidrio. Las viviendas de aquí piden 3 de vidrio más.
+- **Cúpula de cristal** (6 vidrio + 2 acero): protege de los meteoritos las 8 casillas de
+  alrededor. Ella sí se puede romper. Una vez abierta, también se construye en Piedra.
+- **7 misiones:** 40 arena → 4 vidrio → cúpula → 2 viviendas protegidas → 2 huertos →
+  25% de atmósfera → 12 humanos.
+- No hay límite de tutorial: cada lluvia puede dañar hasta un tercio de los edificios.
+
+**Medición (8 partidas de un bot que llega con 4 mejoras):** el final llega en la lluvia 9 con
+reacción de 0,1 s y en la 12–13 con 0,6 s.
 
 ## 7. Riesgo principal: la atmósfera castiga el progreso
 
@@ -263,4 +286,6 @@ aplasta mucho menos material (§3.1).
    Daño al pueblo durante la lluvia según el tamaño del meteorito, y reparación en la Ciudad.
 5. ✅ Ciclo completo y ciudad de piedra (tutorial). Falta confirmar los 5 minutos con personas.
 6. ✅ Mejoras del robot ligadas a la población.
-7. Empaquetado con Capacitor y pruebas en dispositivos reales.
+7. ✅ Ciudad del desierto y viaje entre ciudades.
+8. Ciudad helada.
+9. Empaquetado con Capacitor y pruebas en dispositivos reales.

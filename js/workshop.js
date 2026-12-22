@@ -5,12 +5,13 @@
 (function () {
   const R = (window.R = window.R || {});
 
-  R.PRODUCTS = ['bloque', 'acero', 'aguaL', 'oxigeno'];
+  R.PRODUCTS = ['bloque', 'acero', 'aguaL', 'oxigeno', 'vidrio'];
   Object.assign(R.MAT_INFO, {
     bloque: { name: 'Bloques de piedra', short: 'Bloques', one: 'bloque', color: '#b5a593' },
     acero: { name: 'Acero', short: 'Acero', color: '#7fa6d6' },
     aguaL: { name: 'Agua', short: 'Agua', color: '#3fa7e0' },
     oxigeno: { name: 'Oxígeno', short: 'Oxígeno', color: '#e8f4ff' },
+    vidrio: { name: 'Vidrio', short: 'Vidrio', color: '#7fe0c8' },
   });
   R.QUEUE_MAX = 5;
 
@@ -18,7 +19,7 @@
     { id: 'prensa', name: 'Prensa', in: { grava: 5 }, out: { bloque: 1 }, time: 8, gesture: 'press', gestureName: 'Prensar' },
     { id: 'horno', name: 'Horno', in: { hierro: 3, niquel: 1 }, out: { acero: 1 }, time: 12, gesture: 'heat', gestureName: 'Templar' },
     { id: 'fusor', name: 'Fusor de hielo', in: { agua: 3 }, out: { aguaL: 2, oxigeno: 1 }, time: 10 },
-    { id: 'vidrio', name: 'Horno de vidrio', in: { arena: 4 }, out: { vidrio: 1 }, time: 10, locked: 'Arena → vidrio. Se abre en la ciudad del desierto.' },
+    { id: 'vidrio', name: 'Horno de vidrio', in: { arena: 4 }, out: { vidrio: 1 }, time: 10, needs: 'desierto', locked: 'Arena → vidrio. Se abre en la ciudad del desierto.' },
   ];
 
   function matName(k) { return (R.MAT_INFO[k] && (R.MAT_INFO[k].short || R.MAT_INFO[k].name)) || k; }
@@ -26,6 +27,9 @@
     const side = (o) => Object.entries(o).map(([k, v]) => `${v} ${(v === 1 && R.MAT_INFO[k] && R.MAT_INFO[k].one) || matName(k).toLowerCase()}`).join(' + ');
     return `${side(m.in)} → ${side(m.out)}`;
   };
+
+  // una máquina con `needs` se abre al llegar a esa ciudad
+  R.machineLocked = (m, save) => !!m.needs && !R.cityVisited(save, m.needs);
 
   // ---------- modelo ----------
   class Workshop {
@@ -37,7 +41,7 @@
       this.produced = {}; // lo hecho desde la última vez que miraste el taller
     }
     q(id) { return this.save.workshop.queues[id]; }
-    canAfford(m) { return !m.locked && Object.entries(m.in).every(([k, v]) => (this.save.stock[k] || 0) >= v); }
+    canAfford(m) { return !R.machineLocked(m, this.save) && Object.entries(m.in).every(([k, v]) => (this.save.stock[k] || 0) >= v); }
     enqueue(m, n = 1) {
       const q = this.q(m.id);
       let added = 0;
@@ -98,7 +102,7 @@
   // ---------- iconos de máquinas (24x24) ----------
   function px(c, col, x, y, w = 1, h = 1) { c.fillStyle = col; c.fillRect(x, y, w, h); }
 
-  R.drawMachineIcon = function (c, id, t, working, flash) {
+  R.drawMachineIcon = function (c, id, t, working, flash, locked) {
     c.clearRect(0, 0, 24, 24);
     if (id === 'prensa') {
       px(c, '#3c4255', 2, 2, 2, 20); px(c, '#3c4255', 20, 2, 2, 20); px(c, '#6f7890', 2, 2, 20, 3);
@@ -121,6 +125,13 @@
       if (working) for (let i = 0; i < 3; i++) { const by = 19 - Math.floor((t * 10 + i * 4) % lvl); px(c, '#e8f9ff', 9 + i * 3, by, 1, 1); }
       px(c, '#6f7890', 18, 6, 4, 2); px(c, '#6f7890', 2, 14, 4, 2);
       px(c, '#3c4255', 5, 21, 14, 2);
+    } else if (id === 'vidrio' && !locked) {
+      px(c, '#7a5a34', 3, 6, 18, 16); px(c, '#a37f4b', 4, 7, 16, 14);
+      px(c, '#3c4255', 9, 1, 6, 6); px(c, '#6f7890', 10, 1, 4, 5);
+      px(c, '#14161f', 6, 10, 12, 9);
+      px(c, working ? (Math.sin(t * 16) > 0 ? '#ffb347' : '#ff8a4d') : '#2a1a18', 7, 11, 10, 7);
+      const g = working ? 2 + Math.round(1.5 + 1.5 * Math.sin(t * 3)) : 3;
+      px(c, '#7fe0c8', 12 - g, 18 - g, g * 2, g); px(c, '#e8fff8', 12 - g, 18 - g, 1, 1);
     } else {
       px(c, '#2b2e3a', 3, 5, 18, 17); px(c, '#3c4255', 4, 6, 16, 15);
       px(c, '#7d879c', 9, 9, 6, 2); px(c, '#7d879c', 9, 9, 1, 4); px(c, '#7d879c', 14, 9, 1, 4);
