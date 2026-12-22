@@ -13,7 +13,7 @@
     grava: { name: 'Grava', color: '#a8957f' },
     hierro: { name: 'Hierro', color: '#c3d1e2' },
     niquel: { name: 'Níquel', color: '#d9c27a' },
-    agua: { name: 'Hielo (agua)', color: '#8fd3e8' },
+    agua: { name: 'Hielo', color: '#8fd3e8' },
     gas: { name: 'Gas', color: '#c79bf0' },
   };
 

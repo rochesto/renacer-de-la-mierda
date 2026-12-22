@@ -19,7 +19,7 @@ material para volver a hacer habitable el mundo y convencer a los humanos de que
 ## 3. Ciclo de juego (sesión de 5 minutos como máximo)
 
 1. **Lluvia** (acción, 2–3 min). ← *jugable en el prototipo*
-2. **Taller**: las máquinas transforman lo recogido.
+2. **Taller**: las máquinas transforman lo recogido. ← *jugable en el prototipo*
 3. **Ciudad**: cuadrícula isométrica donde construyes y llegan humanos.
 
 ### 3.1 Lluvia
@@ -44,13 +44,37 @@ material para volver a hacer habitable el mundo y convencer a los humanos de que
 | Bodega | 120 u (180 con mejora). |
 | Ritmo | De ~0,9 a ~2,2 meteoritos/s a lo largo de la lluvia, más ráfagas de "LLUVIA FUERTE" cada ~20 s. |
 
-### 3.2 Taller (pendiente)
+### 3.2 Taller ← *jugable en el prototipo*
 
-- Grava → bloques de piedra · hierro + níquel → acero · arena → vidrio · hielo → agua y oxígeno.
-- Cada máquina tiene una cola de 5 trabajos que avanza aunque estés en otra pantalla.
-  Como no hay esperas de tiempo real, la cola **avanza con el juego** (por ejemplo, un
-  trabajo por lluvia o por minuto jugado), no con el reloj del móvil.
-- Horno y prensa: gestos opcionales con extra si se hacen bien.
+- Las máquinas transforman lo recogido. Cada una tiene una **cola de 5 trabajos**.
+- La cola **avanza mientras juegas, en cualquier pantalla** (también durante la lluvia),
+  pero no con el juego cerrado: así no hay esperas de tiempo real. El bucle natural es
+  llenar las colas antes de salir a la lluvia y recoger los productos al volver.
+- Al encolar se paga el material. Tocar un trabajo que aún no ha empezado lo cancela y
+  devuelve el material.
+- Al volver al taller, un aviso dice qué se hizo mientras no mirabas.
+
+**Máquinas [prototipo]:**
+
+| Máquina | Receta | Tiempo | Gesto |
+|---|---|---|---|
+| Prensa | 5 grava → 1 bloque de piedra | 8 s | Prensar |
+| Horno | 3 hierro + 1 níquel → 1 acero | 12 s | Templar |
+| Fusor de hielo | 3 hielo → 2 agua + 1 oxígeno | 10 s | — |
+| Horno de vidrio | arena → vidrio | — | Bloqueado: se abre en el desierto |
+
+El gas no pasa por el taller: se guarda para las plantas de atmósfera de la Ciudad.
+
+**Gestos opcionales** (sobre el trabajo en curso, una vez por trabajo; la máquina se
+detiene mientras lo haces):
+- **Horno, templar:** mantén pulsado para calentar y suelta para enfriar. Hay que
+  mantener la aguja 2,5 s dentro de una franja verde que se mueve, en 8 s.
+- **Prensa, prensar:** el pistón sube y baja cada vez más rápido. Toca cuando llegue
+  abajo, tres veces.
+- Resultado: **perfecto** → +1 producto y el trabajo termina al momento · **bien** → el
+  trabajo avanza la mitad · **fallo** → no pasa nada, nunca se pierde material.
+- Medición con un control automático del horno: con reacción de 0,1 s sale perfecto;
+  con 0,25–0,4 s sale bien.
 
 ### 3.3 Ciudad (pendiente)
 
@@ -135,7 +159,6 @@ cadenas más cortas y menos meteoritos grandes. El riesgo real puede ser más de
 
 - ¿Qué pasa si algo grande cae en la cesta? En el prototipo: golpe y pérdida parcial.
 - ¿Cuánto daño es demasiado? (Ver §3.4: evitar que una mala lluvia borre varias sesiones.)
-- ¿Cómo avanza la cola del taller sin esperas reales? (Propuesta en §3.2.)
 - ¿Hay fallo o derrota? Ahora mismo no: solo rindes más o menos.
 
 ## 9. Técnica
@@ -150,7 +173,7 @@ cadenas más cortas y menos meteoritos grandes. El riesgo real puede ser más de
 
 1. ✅ Prototipo de Lluvia con Laboratorio de atmósfera y mejoras.
 2. Probar con personas y ajustar números (bodega, ritmo, tamaño de escudo y cesta).
-3. Taller mínimo: 2 máquinas, colas de 5, un gesto (horno).
+3. ✅ Taller: prensa, horno y fusor con colas de 5 y gestos de horno y prensa.
 4. Ciudad mínima: cuadrícula isométrica, 4 edificios, llegada de humanos.
    Daño al pueblo durante la lluvia según el tamaño del meteorito, y reparación en la Ciudad.
 5. Ciclo completo de 5 minutos y ciudad de piedra (tutorial).

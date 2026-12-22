@@ -18,6 +18,7 @@
       <h1>RENACER</h1>
       <p class="lore">Las máquinas ganaron la guerra. Ahora quieren que los humanos vuelvan.</p>
       <button id="btn-play" class="big">Empezar lluvia</button>
+      <button id="btn-taller" class="ghost">Taller <span id="badge"></span></button>
       <div class="howto">
         <p><b class="c-shield">Dedo abajo</b> = escudo. Te mueves y rompes meteoritos. Los trozos rompen lo que tocan.</p>
         <p><b class="c-basket">Suelta</b> = cesta. Te quedas quieto y guardas lo que cae encima.</p>
@@ -40,15 +41,41 @@
       <div id="res-list"></div>
       <div id="res-stats" class="small"></div>
       <div id="res-history" class="small"></div>
-      <p class="small next">Siguiente fase: <b>Taller</b> (todavía no está en el prototipo).</p>
-      <button id="btn-again" class="big">Otra lluvia</button>
-      <button id="btn-menu" class="ghost">Menú</button>
+      <button id="btn-to-taller" class="big">Ir al taller</button>
+      <div class="actions">
+        <button id="btn-again" class="ghost">Otra lluvia</button>
+        <button id="btn-menu" class="ghost">Menú</button>
+      </div>
+    </section>
+
+    <section id="taller" class="panel hidden">
+      <header class="t-head"><h2>TALLER</h2><span id="t-jobs" class="small"></span></header>
+      <p id="t-news" class="news hidden"></p>
+      <div id="t-stock" class="stock"></div>
+      <div id="t-machines"></div>
+      <p class="small">Las colas siguen avanzando mientras juegas, también durante la lluvia. Toca un trabajo en espera para cancelarlo y recuperar el material.</p>
+      <div class="actions">
+        <button id="t-rain" class="big">Otra lluvia</button>
+      </div>
+      <div class="actions">
+        <button class="ghost" disabled>Ciudad (pronto)</button>
+        <button id="t-menu" class="ghost">Menú</button>
+      </div>
+    </section>
+
+    <section id="gesture" class="screen hidden">
+      <h2 id="g-title"></h2>
+      <p id="g-help" class="small"></p>
+      <canvas id="g-canvas" width="120" height="144"></canvas>
+      <p id="g-result"></p>
+      <button id="g-close" class="ghost">Volver al taller</button>
     </section>
   </div>
 
   <script src="js/pixel.js"></script>
   <script src="js/audio.js"></script>
   <script src="js/rain.js"></script>
+  <script src="js/workshop.js"></script>
   <script src="js/main.js"></script>
 </body>
 </html>

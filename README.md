@@ -7,11 +7,14 @@ Diseño completo: [docs/GDD.md](docs/GDD.md).
 
 ## Estado
 
-Prototipo jugable de la fase de **Lluvia**, sin motor gráfico (HTML5 Canvas + JS puro):
+Prototipo jugable de las fases de **Lluvia** y **Taller**, sin motor gráfico (HTML5 Canvas + JS puro):
 
 - Dedo en la franja de abajo → **escudo**: te mueves y rompes; los trozos rompen en cadena.
 - Suelta → **cesta**: quieto, recoges lo que cae encima.
 - Materiales: grava, hierro, níquel, hielo y gas, con sus reglas especiales.
+- **Taller**: prensa (grava → bloques), horno (hierro + níquel → acero) y fusor
+  (hielo → agua + oxígeno), con colas de 5 trabajos que avanzan mientras juegas y
+  gestos opcionales en horno y prensa que dan extra.
 - **Laboratorio** en el menú: deslizador de atmósfera y mejoras del robot, para probar el
   riesgo principal del diseño. Cada partida guarda sus unidades por minuto.
 
@@ -36,6 +39,7 @@ css/style.css   estilos de menús
 js/pixel.js     fuente 3x5, sprites, meteoritos y fondo procedurales
 js/audio.js     efectos sintetizados con WebAudio
 js/rain.js      la fase de Lluvia (reglas, física, dibujo)
+js/workshop.js  el Taller: máquinas, colas, iconos y gestos
 js/main.js      pantallas, guardado, entrada y bucle
 docs/GDD.md     documento de diseño
 ```
