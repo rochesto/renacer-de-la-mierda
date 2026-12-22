@@ -169,7 +169,7 @@
     $('res-stats').innerHTML =
       `Bodega ${res.load}/${res.capacity} en ${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')} · <b>${perMin} u/min</b><br>` +
       `Mejor cadena x${res.bestChain} · Meteoritos ${s.meteors} · Roturas ${s.broken}<br>` +
-      `Perdidos: suelo ${s.lostGround} · gas ${s.lostGas} · evaporados ${s.evaporated} · quemados ${s.burned}`;
+      `Material aplastado ${s.crushed} · Meteoritos sin parar ${s.lostGround}`;
     $('res-history').innerHTML =
       '<table><tr><th>Atm</th><th>Mejoras</th><th>u/min</th><th>Cad.</th></tr>' +
       save.history.map((h) => `<tr><td>${h.atm}%</td><td>${h.ups || '—'}</td><td>${h.perMin}</td><td>x${h.chain}</td></tr>`).join('') +

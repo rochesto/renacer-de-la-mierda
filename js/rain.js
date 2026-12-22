@@ -1,10 +1,15 @@
 // Fase 1: LLUVIA.
-// Dedo abajo = escudo (te mueves, rompes). Dedo fuera = cesta (quieto, recoges).
+// Dedo abajo = escudo: te mueves y rompes. El material roto se queda en el suelo y, cuando
+// dejan de caer meteoritos, el robot lo recoge solo. Lo grande que cae aplasta lo que hay debajo.
 (function () {
   const R = (window.R = window.R || {});
 
   const GRAV = 150;          // gravedad de trozos y granos (px/s²)
-  const DURATION = 120;      // la lluvia dura 2 minutos como máximo
+  const WAVES = 3;           // oleadas por lluvia; tras cada una el robot recoge el suelo
+  const WAVE_TIME = 32;      // segundos que caen meteoritos en cada oleada
+  const CRUSH = [0, 0, 8, 26]; // radio en el que cada tamaño aplasta el material del suelo
+  const CW = 3;              // tamaño de un grano en el suelo (y ancho de su columna)
+  const COLLECT_SPEED = 85;  // velocidad del robot al recoger
   const ARMED_TIME = 2.0;    // segundos en los que un trozo rompe lo que toca
   const TYPES = [['rock', 50], ['metal', 25], ['ice', 15], ['gas', 10]];
 
@@ -20,9 +25,9 @@
   // pop: humanos que hacen falta para que sepan construirla; cost: lo que se paga una vez
   R.UPGRADES = {
     motor: { name: 'Motor', desc: 'Te mueves más rápido', pop: 2, cost: { acero: 2 } },
-    cesta: { name: 'Cesta grande', desc: 'Recoge en más anchura', pop: 4, cost: { acero: 3, bloque: 2 } },
+    cesta: { name: 'Red de suelo', desc: 'Los trozos pequeños que se te escapan dejan material', pop: 4, cost: { acero: 3, bloque: 2 } },
     bodega: { name: 'Bodega +50%', desc: 'Más capacidad', pop: 6, cost: { bloque: 8 } },
-    iman: { name: 'Imán', desc: 'La cesta atrae los granos', pop: 8, cost: { acero: 4, niquel: 4 } },
+    iman: { name: 'Imán', desc: 'Arrastra el material del suelo hacia ti', pop: 8, cost: { acero: 4, niquel: 4 } },
     escudo: { name: 'Escudo ancho', desc: 'Más radio de escudo', pop: 12, cost: { acero: 6, oxigeno: 6 } },
   };
 
@@ -44,12 +49,16 @@
       const up = (this.up = cfg.upgrades || {});
       this.capacity = up.bodega ? 180 : 120;
       this.shieldR = up.escudo ? 17 : 12;
-      this.basketW = up.cesta ? 24 : 15;
       this.speed = up.motor ? 240 : 150;
       this.city = cfg.city || null;
       // primera lluvia: más corta, sin ráfagas y con instrucciones paso a paso
       this.lesson = cfg.lesson ? { step: 0, t: 0 } : null;
-      this.duration = this.lesson ? 75 : DURATION;
+      this.waves = this.lesson ? 2 : WAVES;
+      this.waveLen = this.lesson ? 25 : WAVE_TIME;
+      this.wave = 0; this.waveT = 0;
+      this.phase = 'cae'; // 'cae' → 'recoge' → siguiente oleada
+      this.ground = [];   // material en el suelo: { mat, c: columna de CW px }
+      this.piles = new Array(Math.ceil(W / CW)).fill(0);
       this.town = null; this.townVersion = -1; this.townRun = R.newTownRun(cfg.townMax);
       this.onEnd = cfg.onEnd || (() => {});
 
@@ -58,14 +67,13 @@
       this.cargo = emptyCargo(); this.load = 0;
       this.time = 0; this.spawnT = 0.8; this.burstT = rand(16, 22); this.burstLeft = 0; this.burstTick = 0;
       this.gen = 0; this.bestChain = 0;
-      this.stats = { meteors: 0, broken: 0, lostGround: 0, lostGas: 0, evaporated: 0, burned: 0, spawnedMass: 0 };
+      this.stats = { meteors: 0, broken: 0, lostGround: 0, crushed: 0, burned: 0, spawnedMass: 0 };
       this.shake = 0; this.ended = false; this.endT = 0; this.endReason = '';
       this.pointerActive = false; this.hintT = 0; this.everTouched = false;
       this.bg = R.makeBackground(W, H, this.groundY, this.atm);
     }
 
     get shieldCY() { return this.groundY - 8; }
-    get basketTop() { return this.groundY - 21; }
     get stripTop() { return this.groundY - 22; }
 
     // ---------- entrada ----------
@@ -73,7 +81,8 @@
       if (this.ended) return false;
       if (y < this.stripTop) { this.hintT = 1.2; return false; }
       this.pointerActive = true; this.everTouched = true;
-      this.robot.shield = true; this.robot.targetX = x;
+      this.robot.targetX = x;
+      if (this.phase === 'cae') this.robot.shield = true;
       R.audio.play('shield');
       return true;
     }
@@ -81,7 +90,6 @@
     pointerUp() {
       if (!this.pointerActive) return;
       this.pointerActive = false; this.robot.shield = false;
-      R.audio.play('basket');
     }
 
     // ---------- creación ----------
@@ -134,26 +142,17 @@
       const col = R.METEOR_COLORS[b.type];
 
       if (b.type === 'gas') {
-        // el gas solo sirve entero
-        this.stats.lostGas++;
+        // el gas se condensa en cápsulas
+        for (let i = 0; i < b.size; i++) this.grain('gas', b.x + rand(-2, 2), b.y, rand(-40, 40), rand(-50, -10));
         this.particles(b.x, b.y, 14, [col.light, col.base], 40, 0.8, -10);
-        this.popup(b.x, b.y - 6, 'GAS PERDIDO', '#c79bf0');
-        R.audio.play('poof');
-        return;
-      }
-      if (b.size === 1 && b.type === 'ice') {
-        // el trozo pequeño de hielo se evapora si lo rompes
-        this.stats.evaporated++;
-        this.particles(b.x, b.y, 10, ['#e8f9ff', '#bfe7f5'], 30, 0.7, -30);
-        R.audio.play('steam');
+        R.audio.play('gas');
         return;
       }
 
       if (b.size === 1) {
-        const n = 2 + (Math.random() < 0.5 ? 1 : 0);
+        const n = 1 + (Math.random() < 0.35 ? 1 : 0);
         for (let i = 0; i < n; i++) {
-          const mat = b.type === 'rock' ? 'grava' : Math.random() < 0.7 ? 'hierro' : 'niquel';
-          this.grain(mat, b.x + rand(-1, 1), b.y, nx * power * 0.5 + rand(-45, 45), ny * power * 0.5 + rand(-70, -20));
+          this.grain(this.matOf(b.type), b.x + rand(-1, 1), b.y, nx * power * 0.5 + rand(-45, 45), ny * power * 0.5 + rand(-70, -20));
         }
         R.audio.play('break');
       } else {
@@ -182,6 +181,69 @@
       }
     }
 
+    matOf(type) {
+      if (type === 'rock') return 'grava';
+      if (type === 'ice') return 'agua';
+      return Math.random() < 0.7 ? 'hierro' : 'niquel';
+    }
+
+    // ---------- material en el suelo ----------
+    // cae en su columna y resbala hacia la más baja, para formar montones
+    settle(mat, x) {
+      const p = this.piles, last = p.length - 1;
+      let c = Math.max(0, Math.min(last, Math.floor(x / CW)));
+      for (;;) {
+        const l = c > 0 ? p[c - 1] : Infinity, r = c < last ? p[c + 1] : Infinity;
+        if (Math.min(l, r) >= p[c] - 1) break;
+        c += l < r ? -1 : 1;
+      }
+      p[c]++;
+      this.ground.push({ mat, c });
+    }
+    takeGround(test) {
+      const out = [];
+      this.ground = this.ground.filter((g) => {
+        if (!test(g.c * CW + 1)) return true;
+        this.piles[g.c]--; out.push(g);
+        return false;
+      });
+      return out;
+    }
+    crush(x, size) {
+      const lost = this.takeGround((gx) => Math.abs(gx - x) <= CRUSH[size]);
+      if (!lost.length) return;
+      this.stats.crushed += lost.length;
+      this.particles(x, this.groundY - 3, Math.min(30, lost.length * 2), lost.slice(0, 8).map((g) => R.MAT_INFO[g.mat].color), 90, 0.6);
+      this.popup(Math.max(16, Math.min(this.W - 16, x)), this.groundY - 26, '-' + lost.length, '#ff6b6b', 2);
+      R.audio.play('stun');
+      if (navigator.vibrate) navigator.vibrate(50);
+    }
+
+    // el robot va al extremo más cercano y barre hasta el otro
+    collect(dt) {
+      const rb = this.robot;
+      if (!this.ground.length || this.load >= this.capacity) return true;
+      let lo = Infinity, hi = -Infinity;
+      for (const g of this.ground) { lo = Math.min(lo, g.c * CW + 1); hi = Math.max(hi, g.c * CW + 1); }
+      if (!this.sweep) this.sweep = Math.abs(lo - rb.x) <= Math.abs(hi - rb.x) ? 1 : -1;
+      const start = this.sweep > 0 ? lo : hi;
+      const behind = (start - rb.x) * this.sweep < -6;
+      const d = (behind ? start : this.sweep > 0 ? hi : lo) - rb.x;
+      const step = (behind ? this.speed : COLLECT_SPEED) * dt;
+      rb.x += Math.abs(d) <= step ? d : Math.sign(d) * step;
+      rb.x = Math.max(8, Math.min(this.W - 8, rb.x));
+      rb.walk += dt;
+      const got = this.takeGround((gx) => Math.abs(gx - rb.x) <= 8);
+      let n = 0;
+      for (const g of got) n += this.add(g.mat, 1);
+      if (n) {
+        R.audio.play('collect');
+        this.got += n;
+        this.particles(rb.x, this.groundY - 20, 3, got.slice(0, 3).map((g) => R.MAT_INFO[g.mat].color), 30, 0.3);
+      }
+      return false;
+    }
+
     add(mat, n) {
       const room = this.capacity - this.load;
       n = Math.min(n, room);
@@ -190,43 +252,11 @@
       return n;
     }
 
-    catchBody(b) {
-      const rb = this.robot;
-      if (b.kind === 'grain') {
-        b.dead = true;
-        if (this.add(b.mat, 1)) R.audio.play('collect');
-        this.particles(b.x, this.basketTop, 2, [R.MAT_INFO[b.mat].color], 15, 0.25, 0);
-        return;
-      }
-      if (b.type === 'gas') {
-        b.dead = true;
-        const got = this.add('gas', b.size * 3);
-        this.popup(b.x, this.basketTop - 8, '+' + got + ' GAS', '#c79bf0');
-        R.audio.play('gas');
-        return;
-      }
-      if (b.size === 1) {
-        b.dead = true;
-        let got = 0;
-        if (b.type === 'rock') got = this.add('grava', 3);
-        if (b.type === 'ice') got = this.add('agua', 3);
-        if (b.type === 'metal') got = this.add('hierro', 2) + this.add('niquel', 1);
-        this.popup(b.x, this.basketTop - 8, '+' + got, '#ffffff');
-        R.audio.play('catch');
-        return;
-      }
-      // demasiado grande para la cesta: golpe, aturdimiento y se cae parte de la carga
-      rb.stun = 0.8;
+    // algo grande te cae encima sin escudo: golpe y aturdimiento
+    bump(b) {
+      this.robot.stun = 0.8;
       this.breakBody(b, 0, 0, -1, 70);
-      const spill = Math.min(this.load, 4);
-      for (let i = 0; i < spill; i++) {
-        const opts = R.MATS.filter((m) => this.cargo[m] > 0 && m !== 'gas');
-        if (!opts.length) break;
-        const m = opts[Math.floor(Math.random() * opts.length)];
-        this.cargo[m]--; this.load--;
-        this.grain(m, rb.x, this.basketTop - 2, rand(-70, 70), rand(-110, -60));
-      }
-      this.popup(rb.x, this.basketTop - 14, 'GOLPE!', '#ff6b6b', 2);
+      this.popup(this.robot.x, this.groundY - 35, 'GOLPE!', '#ff6b6b', 2);
       this.shake = 3;
       R.audio.play('stun');
       if (navigator.vibrate) navigator.vibrate(60);
@@ -241,11 +271,18 @@
     hitGround(b) {
       b.dead = true;
       if (b.kind === 'grain') {
-        this.particles(b.x, this.groundY - 1, 2, ['#4a3f37'], 15, 0.3);
+        this.settle(b.mat, b.x);
         return;
       }
       const col = R.METEOR_COLORS[b.type];
-      if (b.type === 'gas') { this.particles(b.x, this.groundY - 2, 10, [col.light, col.base], 30, 0.7, -10); this.stats.lostGas++; return; }
+      if (b.type === 'gas') { this.particles(b.x, this.groundY - 2, 10, [col.light, col.base], 30, 0.7, -10); return; }
+      this.crush(b.x, b.size);
+      if (b.size === 1 && b.gen > 0 && this.up.cesta) {
+        // red de suelo: los trozos que has roto dejan material aunque no los remates
+        this.settle(this.matOf(b.type), b.x + rand(-2, 2));
+        this.particles(b.x, this.groundY - 1, 4, [col.light, col.base], 25, 0.3);
+        return;
+      }
       this.stats.lostGround++;
       if (this.city && !this.demo) this.hitTown(b);
       this.particles(b.x, this.groundY - 1, 4 + b.size * 4, ['#5a4d44', '#4a3f37', col.base], 50, 0.5);
@@ -298,11 +335,24 @@
       if (this.hintT > 0) this.hintT -= dt;
       if (this.lesson) this.updateLesson(dt);
 
+      if (this.phase === 'recoge') {
+        this.phaseT += dt;
+        if (this.phaseT > 0.6 && this.collect(dt)) this.endWave();
+        return;
+      }
+      this.waveT += dt;
+      const falling = this.waveT < this.waveLen;
+      if (!falling && !this.bodies.length) {
+        this.phase = 'recoge'; this.phaseT = 0; this.sweep = 0; this.got = 0;
+        rb.shield = false; rb.stun = 0;
+        return;
+      }
+
       // aparición de meteoritos
-      const rate = 0.9 + 1.3 * Math.min(1, this.time / this.duration);
-      this.spawnT -= dt;
+      const rate = 0.9 + 1.3 * Math.min(1, (this.wave + this.waveT / this.waveLen) / this.waves);
+      if (falling) this.spawnT -= dt;
       if (this.spawnT <= 0) { this.spawnMeteor(); this.spawnT = rand(0.6, 1.4) / rate; }
-      this.burstT -= dt;
+      if (falling) this.burstT -= dt;
       if (this.burstT <= 0 && !this.demo && !this.lesson) {
         this.burstLeft = 6; this.burstT = rand(18, 26);
         this.popup(this.W / 2, 60, 'LLUVIA FUERTE', '#ffb347', 2);
@@ -333,16 +383,14 @@
       }
 
       const shieldOn = rb.shield && rb.stun <= 0;
-      const scy = this.shieldCY, bt = this.basketTop;
+      const scy = this.shieldCY;
+      if (this.up.iman) this.pullGround(dt);
 
       const n = this.bodies.length;
       for (let i = 0; i < n; i++) {
         const b = this.bodies[i];
         if (b.dead) continue;
         b.vy += (b.kind === 'grain' ? GRAV : b.g) * dt;
-        if (b.kind === 'grain' && this.up.iman && !rb.shield && b.y > this.groundY - 110 && Math.abs(b.x - rb.x) < 40) {
-          b.vx += (rb.x - b.x) * 5 * dt; b.vx *= 1 - 1.5 * dt;
-        }
         b.x += b.vx * dt; b.y += b.vy * dt;
         if (b.armed > 0) b.armed -= dt;
         if (b.x < b.r) { b.x = b.r; b.vx = Math.abs(b.vx) * 0.9; }
@@ -359,14 +407,12 @@
         }
 
         if (b.vy > 0) {
-          // los granos atraviesan el escudo: así puedes ponerte debajo antes de soltar
-          if (shieldOn && b.kind === 'chunk') {
+          // los granos atraviesan el escudo y se quedan en el suelo
+          if (b.kind === 'chunk' && shieldOn) {
             const dx = b.x - rb.x, dy = b.y - scy, dist = Math.hypot(dx, dy);
             if (dy < 3 && dist < this.shieldR + b.r) { this.hitShield(b, dx, dy, dist); continue; }
-          } else if (rb.stun <= 0) {
-            const reach = this.basketW / 2 + (b.kind === 'grain' ? 1 : b.r * 0.5);
-            if (Math.abs(b.x - rb.x) <= reach && b.y + b.r >= bt && b.y - b.r <= bt + 6) { this.catchBody(b); continue; }
-          }
+          } else if (b.kind === 'chunk' && b.size >= 2 && b.type !== 'gas' && !this.demo && rb.stun <= 0 &&
+            Math.abs(b.x - rb.x) < 5 + b.r && b.y + b.r >= this.groundY - 14) { this.bump(b); continue; }
         }
         if (b.y + b.r >= this.groundY) this.hitGround(b);
       }
@@ -390,32 +436,54 @@
       }
       this.bodies = this.bodies.filter((b) => !b.dead && b.y < this.H + 20);
 
-      if (!this.demo) {
-        if (this.load >= this.capacity) this.end('BODEGA LLENA');
-        else if (this.time >= this.duration) this.end('FIN DE LA LLUVIA');
-      } else if (this.time > 60) {
-        this.time = 0;
+    }
+
+    // imán: el material cercano resbala poco a poco hacia el robot
+    pullGround(dt) {
+      this.pullT = (this.pullT || 0) + dt;
+      if (this.pullT < 0.12) return;
+      this.pullT = 0;
+      const rc = Math.floor(this.robot.x / CW), p = this.piles;
+      for (const g of this.ground) {
+        const d = rc - g.c;
+        if (Math.abs(d) < 3 || Math.abs(d) > 15) continue;
+        const to = g.c + Math.sign(d);
+        if (p[to] > p[g.c]) continue; // no trepa por encima de un montón más alto
+        p[g.c]--; p[to]++; g.c = to;
       }
+    }
+
+    endWave() {
+      if (this.demo) { this.cargo = emptyCargo(); this.load = 0; }
+      if (this.got) this.popup(Math.max(24, Math.min(this.W - 24, this.robot.x)), this.groundY - 32, '+' + this.got, '#3ddc84', 2);
+      if (this.load >= this.capacity) return this.end('BODEGA LLENA');
+      if (++this.wave >= this.waves) {
+        if (!this.demo) return this.end('FIN DE LA LLUVIA');
+        this.wave = 0;
+      }
+      this.phase = 'cae'; this.waveT = 0; this.spawnT = 0.5;
+      this.robot.shield = this.pointerActive; // si no has soltado el dedo, sigues con el escudo
+      if (this.pointerActive) R.audio.play('shield');
     }
 
     // cada paso de la lección se supera haciéndolo
     updateLesson(dt) {
       const l = this.lesson;
       l.t += dt;
-      const ok = [this.stats.broken >= 3, this.load >= 6, this.load >= 25, l.t > 4][l.step];
+      const ok = [this.stats.broken >= 3, this.ground.length >= 12, this.wave >= 1, l.t > 5][l.step];
       if (ok) { l.step++; l.t = 0; if (l.step < 4) R.audio.play('chain', l.step); }
     }
     drawLesson(ctx) {
       const text = [
         ['PON EL DEDO ABAJO Y MUEVETE', 'EL ESCUDO ROMPE LOS METEORITOS'],
-        ['AHORA SUELTA EL DEDO', 'LA CESTA GUARDA LO QUE CAE ENCIMA'],
-        ['ROMPE, PONTE DEBAJO Y SUELTA', 'RECOGE ' + Math.min(25, this.load) + '/25'],
-        ['ASI SE HACE!', 'SIGUE LLENANDO LA BODEGA'],
+        ['EL MATERIAL SE QUEDA EN EL SUELO', 'ROMPE MAS Y HAZ MONTONES'],
+        this.phase === 'recoge' ? ['YA NO CAE NADA', 'EL ROBOT RECOGE LO DEL SUELO'] : ['QUE NO CAIGAN LOS GRANDES!', 'APLASTAN EL MATERIAL QUE HAY DEBAJO'],
+        ['OTRA OLEADA!', 'PROTEGE TUS MONTONES'],
       ][this.lesson.step];
       if (!text) return;
       ctx.fillStyle = 'rgba(5,6,12,0.7)';
       ctx.fillRect(0, 34, this.W, 25);
-      R.drawText(ctx, text[0], this.W / 2, 39, this.lesson.step === 1 ? '#f2c14e' : '#5ff4ff', 'center');
+      R.drawText(ctx, text[0], this.W / 2, 39, this.lesson.step === 2 ? '#f2c14e' : '#5ff4ff', 'center');
       R.drawText(ctx, text[1], this.W / 2, 49, '#ffffff', 'center');
     }
 
@@ -443,10 +511,26 @@
         const pulse = 0.5 + 0.5 * Math.sin(this.time * 4);
         if (!this.everTouched || this.hintT > 0) {
           R.drawText(ctx, 'MANTEN EL DEDO AQUI', W / 2, gy + 22, this.hintT > 0 ? '#ffd24d' : `rgba(255,255,255,${0.35 + 0.5 * pulse})`, 'center');
-          R.drawText(ctx, 'SUELTA PARA RECOGER', W / 2, gy + 32, 'rgba(255,255,255,0.45)', 'center');
         }
         ctx.fillStyle = rb.shield ? 'rgba(95,244,255,0.10)' : 'rgba(242,193,78,0.06)';
         ctx.fillRect(0, gy + 2, W, this.H - gy - 2);
+      }
+
+      // material en el suelo
+      const h = {};
+      for (const g of this.ground) {
+        const k = (h[g.c] = (h[g.c] || 0) + 1);
+        ctx.fillStyle = '#14161f';
+        ctx.fillRect(g.c * CW, gy - k * CW, CW, CW);
+        ctx.fillStyle = R.MAT_INFO[g.mat].color;
+        ctx.fillRect(g.c * CW, gy - k * CW, CW, CW - 1);
+      }
+      // aviso: dónde va a aplastar algo grande
+      if (!this.demo) for (const b of this.bodies) {
+        if (b.kind !== 'chunk' || b.size < 3 || b.type === 'gas' || b.vy <= 0) continue;
+        ctx.fillStyle = Math.floor(this.time * 8) % 2 ? '#ff6b6b' : '#8f2f35';
+        const x0 = Math.max(0, Math.round(b.x) - CRUSH[3]);
+        ctx.fillRect(x0, gy, Math.min(W, Math.round(b.x) + CRUSH[3]) - x0, 2);
       }
 
       // cuerpos
@@ -467,7 +551,7 @@
       // robot
       const rx = Math.round(rb.x);
       const stunned = rb.stun > 0;
-      const bob = rb.shield && Math.floor(rb.walk * 10) % 2 ? 1 : 0;
+      const bob = (rb.shield || this.phase === 'recoge') && Math.floor(rb.walk * 10) % 2 ? 1 : 0;
       const jit = stunned ? Math.round(rand(-1, 1)) : 0;
       ctx.drawImage(stunned ? R.robotStunSprite : R.robotSprite, rx - 7 + jit, gy - 14 + bob);
 
@@ -489,9 +573,9 @@
           ctx.fillRect(rx + dx, y0, 1, y1 - y0 + 1);
           py = y;
         }
-      } else {
-        // cesta (tolva) abierta
-        const bw = Math.floor(this.basketW / 2);
+      } else if (this.phase === 'recoge') {
+        // tolva abierta mientras recoge
+        const bw = 8;
         ctx.fillStyle = '#14161f';
         for (let i = 0; i <= 7; i++) {
           const t = i / 7, hx = Math.round(4 + (bw - 4) * t);
@@ -537,9 +621,14 @@
 
     drawHud(ctx) {
       const W = this.W;
-      const left = Math.max(0, this.duration - this.time);
+      const left = Math.max(0, this.waveLen - this.waveT);
       const m = Math.floor(left / 60), s = Math.floor(left % 60);
-      R.drawText(ctx, m + ':' + String(s).padStart(2, '0'), 5, 5, left < 15 ? '#ff6b6b' : '#ffffff', 'left', 2);
+      R.drawText(ctx, m + ':' + String(s).padStart(2, '0'), 5, 5, left < 6 ? '#ff6b6b' : '#ffffff', 'left', 2);
+
+      if (!this.lesson && !this.ended) {
+        const t = this.phase === 'recoge' ? 'RECOGIENDO...' : `OLEADA ${this.wave + 1}/${this.waves}`;
+        R.drawText(ctx, t, 5, 28, this.phase === 'recoge' ? '#f2c14e' : '#ffffff');
+      }
 
       // bodega segmentada por material
       const bw = 70, bx = W - bw - 5, by = 5;
@@ -564,5 +653,4 @@
   }
 
   R.Rain = Rain;
-  R.RAIN_DURATION = DURATION;
 })();

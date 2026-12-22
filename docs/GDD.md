@@ -26,23 +26,38 @@ material para volver a hacer habitable el mundo y convencer a los humanos de que
 
 - **Dedo en la franja de abajo → escudo.** El robot se mueve hacia el dedo. Lo que cae
   sobre el escudo se rompe en trozos, y esos trozos rompen en cadena lo que tocan.
-- **Dedo fuera → cesta.** El robot se queda quieto y guarda lo que le cae encima.
-- Tensión: solo te mueves con el escudo y solo recoges con la cesta.
-- Termina al llenar la bodega o a los 2 minutos.
+- **El material roto se queda en el suelo**, en montones.
+- **Cuando dejan de caer meteoritos, el robot lo recoge solo**, barriendo el suelo. No hay
+  que hacer nada: es la pausa entre oleadas.
+- **Tensión:** si un meteorito grande llega al suelo, aplasta todo el material que hay
+  debajo. Hay que elegir entre romper más y proteger lo que ya está roto.
+- Son 3 oleadas de 32 s con su recogida (unos 2 minutos). Termina antes si se llena la bodega.
+
+*Cambio:* antes había que soltar el dedo para abrir una cesta y atrapar el material en el
+aire. Al probarlo resultó muy difícil de manejar.
 
 **Reglas concretas del prototipo [prototipo]:**
 
 | Cosa | Regla |
 |---|---|
 | Tamaños | Meteoritos grandes (3), medianos (2) y pequeños (1). |
-| Romper | Grande → 3 medianos. Mediano → 2–3 pequeños. Pequeño → 2–3 granos de material. |
+| Romper | Grande → 3 medianos. Mediano → 2–3 pequeños. Pequeño → 1–2 granos de material. |
 | Cadena | Un trozo recién roto queda "armado" 2 s y rompe cualquier meteorito que toque. Cada eslabón suma uno al contador **CADENA xN**. |
-| Escudo | Rompe trozos y los lanza con fuerza hacia arriba, en la dirección del impacto (sirve para apuntar cadenas). Los trozos rebotan en los bordes de la pantalla casi sin perder velocidad. **Los granos lo atraviesan**, para que puedas ponerte debajo antes de soltar. |
-| Cesta | Recoge granos (1 u), trozos pequeños enteros (3 u) y gas entero (3 u por tamaño). |
-| Algo grande en la cesta | **Golpe**: aturdido 0,8 s, el trozo se rompe y saltan 4 u de la bodega (se pueden volver a coger). |
-| Suelo | Lo que toca el suelo se pierde y deja cráter. Además daña el pueblo según su tamaño (ver §3.4). |
+| Escudo | Rompe trozos y los lanza con fuerza hacia arriba, en la dirección del impacto (sirve para apuntar cadenas). Los trozos rebotan en los bordes de la pantalla casi sin perder velocidad. |
+| Aplastar | Al tocar el suelo, el grande destruye el material a 26 px a cada lado; el mediano, a 8 px; el pequeño, nada. Una franja roja en el suelo avisa de dónde caerá un grande. |
+| Suelo | El trozo que cae sin rematar no deja material. Además daña el pueblo según su tamaño (ver §3.4). |
+| Sin escudo | Si te cae encima algo mediano o grande, quedas aturdido 0,8 s. |
 | Bodega | 120 u (180 con mejora). |
 | Ritmo | De ~0,9 a ~2,2 meteoritos/s a lo largo de la lluvia, más ráfagas de "LLUVIA FUERTE" cada ~20 s. |
+
+**Medición (12 lluvias de un bot por fila, sin mejoras):**
+
+| Atmósfera | Reacción | Recogido | Aplastado | Duración |
+|---|---|---|---|---|
+| 0% | 0,1 s | 120 | 118 | 85 s |
+| 0% | 0,6 s | 120 | 176 | 103 s |
+| 100% | 0,1 s | 120 | 18 | 125 s |
+| 100% | 0,6 s | 104 | 26 | 127 s |
 
 ### 3.2 Taller ← *jugable en el prototipo*
 
@@ -136,8 +151,8 @@ atmósfera el daño sigue siendo alto; hay que probar con personas si molesta.
 
 ### 3.5 Ciudad de piedra: el tutorial ← *jugable en el prototipo*
 
-- **Primera lluvia guiada:** 75 s, sin ráfagas y con cuatro pasos que se superan haciéndolos
-  (romper, soltar, recoger 25, seguir). Al principio solo cae roca cerca del robot. Se
+- **Primera lluvia guiada:** dos oleadas de 25 s, sin ráfagas y con cuatro pasos que se superan haciéndolos
+  (romper, amontonar, ver la recogida, proteger). Al principio solo cae roca cerca del robot. Se
   repite hasta cumplir la primera misión.
 - **11 misiones, una cada vez**, visibles en todas las pantallas: 25 grava → 4 bloques →
   1 acero → vivienda → 2 agua → primer humano → huerto → planta → mural →
@@ -149,7 +164,8 @@ atmósfera el daño sigue siendo alto; hay que probar con personas si molesta.
   objetivo de 5 minutos con personas.
 
 **Medición (18 partidas de un bot con tres niveles de habilidad, 60 s de taller por ciclo):**
-la vivienda cae en las lluvias 1–2, el primer humano en la 2–5 y el final en la **7–12**.
+la vivienda cae en las lluvias 1–2, el primer humano en la 2–5 y el final en la 7–12.
+Con la recogida del suelo (12 partidas) el final llega en la **6–7**.
 Con la primera versión de la planta (hasta +3%, solo con gas) y daño sin límite de
 tutorial hacían falta de 19 a más de 40 lluvias.
 
@@ -161,9 +177,9 @@ se pagan una vez en el Taller y son para siempre.
 | Mejora | Humanos | Coste |
 |---|---|---|
 | Motor | 2 | 2 acero |
-| Cesta grande | 4 | 3 acero + 2 bloques |
+| Red de suelo: los trozos pequeños que se escapan dejan material | 4 | 3 acero + 2 bloques |
 | Bodega +50% | 6 | 8 bloques |
-| Imán | 8 | 4 acero + 4 níquel |
+| Imán: arrastra el material del suelo hacia el robot | 8 | 4 acero + 4 níquel |
 | Escudo ancho | 12 | 6 acero + 6 oxígeno |
 
 Medición (12 partidas de un bot): la primera llega en las lluvias 3–6 y luego cae una por
@@ -171,12 +187,12 @@ lluvia, más o menos. La quinta queda para después del tutorial. El Laboratorio
 
 ## 4. Materiales
 
-| Meteorito | Al romperlo | Entero en la cesta (tamaño pequeño) |
-|---|---|---|
-| Rocoso | Grava | 3 grava |
-| Metálico | Hierro (70%) y níquel (30%) | 2 hierro + 1 níquel |
-| Helado | Mediano/grande → trozos de hielo. **El pequeño se evapora.** | 3 agua |
-| Gas | **Se pierde.** | 3 gas por tamaño (sin golpe aunque sea grande) |
+| Meteorito | Material que deja al romperlo del todo |
+|---|---|
+| Rocoso | Grava |
+| Metálico | Hierro (70%) y níquel (30%) |
+| Helado | Hielo |
+| Gas | Se condensa a la primera: 2 o 3 cápsulas según el tamaño |
 
 La arena no sale todavía: encaja como meteorito propio de la ciudad del desierto.
 
@@ -198,7 +214,7 @@ Con más atmósfera caen trozos más pequeños y la lluvia rinde menos.
 **Cómo lo modela el prototipo:** al subir la atmósfera cambian las probabilidades de
 tamaño (de muchos grandes a muchos pequeños) y algunos pequeños se queman antes de llegar.
 
-**Primera medición (bot automático, 4 partidas por fila):**
+**Primera medición (bot automático, 4 partidas por fila; con la cesta antigua, ya retirada):**
 
 | Atmósfera | Mejoras | u/min | Mejor cadena | Perdidos en el suelo |
 |---|---|---|---|---|
@@ -213,8 +229,11 @@ no cuánto cae. Así que la atmósfera no baja el rendimiento, pero sí **quita 
 cadenas más cortas y menos meteoritos grandes. El riesgo real puede ser más de
 *sensación* que de números. Hay que confirmarlo con personas en el Laboratorio.
 
+Con la recogida del suelo la atmósfera pasa a ser también una ayuda: caen menos grandes y se
+aplasta mucho menos material (§3.1).
+
 **Palancas para compensarlo:**
-- Mejoras del robot (ya en el Laboratorio): escudo ancho, cesta grande, motor, imán, bodega.
+- Mejoras del robot (ya en el Laboratorio): escudo ancho, red de suelo, motor, imán, bodega.
 - Que la atmósfera haga caer las cosas **más despacio**: menos material, pero más fácil de recoger.
 - Mejoras que vuelvan a crear cadenas con trozos pequeños, como un escudo que "explota" al soltarlo.
 - Medir el progreso en **valor** y no en masa: materiales nuevos y mejores en cada ciudad.
@@ -223,7 +242,7 @@ cadenas más cortas y menos meteoritos grandes. El riesgo real puede ser más de
 
 ## 8. Preguntas abiertas
 
-- ¿Qué pasa si algo grande cae en la cesta? En el prototipo: golpe y pérdida parcial.
+- ¿Debe el robot recoger solo, o llevarlo el jugador con el dedo? En el prototipo: solo.
 - ¿Cuánto daño es demasiado? (Ver §3.4: evitar que una mala lluvia borre varias sesiones.)
 - ¿Hay fallo o derrota? Ahora mismo no: solo rindes más o menos.
 
@@ -238,7 +257,7 @@ cadenas más cortas y menos meteoritos grandes. El riesgo real puede ser más de
 ## 10. Hoja de ruta
 
 1. ✅ Prototipo de Lluvia con Laboratorio de atmósfera y mejoras.
-2. Probar con personas y ajustar números (bodega, ritmo, tamaño de escudo y cesta).
+2. Probar con personas y ajustar números (bodega, ritmo, tamaño de escudo y radio de aplastamiento).
 3. ✅ Taller: prensa, horno y fusor con colas de 5 y gestos de horno y prensa.
 4. ✅ Ciudad mínima: cuadrícula isométrica, 4 edificios, llegada de humanos.
    Daño al pueblo durante la lluvia según el tamaño del meteorito, y reparación en la Ciudad.
