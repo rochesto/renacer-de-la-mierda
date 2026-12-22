@@ -46,11 +46,13 @@ index.html      pantallas y carga de scripts
 css/style.css   estilos de menús
 js/pixel.js     azar con semilla y fuente 3x5
 js/style.js     el aspecto: fondo, meteoritos, robot y escudo, del óxido al mundo limpio
+js/buildings.js dibujo de edificios, suelo de la ciudad y habitantes
+js/machines.js  dibujo del Taller, iconos de materiales, gestos y colores de los menús
 js/audio.js     efectos sintetizados con WebAudio
 js/fx.js        efectos de romper y recoger (solo dibujo y sonido)
 js/rain.js      la fase de Lluvia (reglas, física, dibujo)
-js/workshop.js  el Taller: máquinas, colas, iconos y gestos
-js/city.js      la Ciudad: edificios, turnos, daño, sprites y vista isométrica
+js/workshop.js  el Taller: máquinas, colas y reglas de los gestos
+js/city.js      la Ciudad: edificios, turnos, daño y vista isométrica
 js/story.js     las misiones de cada ciudad
 js/main.js      pantallas, guardado, entrada y bucle
 docs/GDD.md     documento de diseño

@@ -211,7 +211,7 @@ En el desierto cae además **arenisca**, que deja arena.
 ## 5. Estilo ← *jugable en el prototipo*
 
 Pixel art de 16 bits con píxel fino: el mundo mide 180 px lógicos de ancho y cada uno se
-dibuja con 2×2 píxeles reales, escalado sin suavizado. Todo está en `js/style.js`.
+dibuja con 2×2 píxeles reales, escalado sin suavizado. Está en `js/style.js`, `js/buildings.js` y `js/machines.js`.
 
 **El mundo cambia con la partida.** Un solo valor, el *aspecto*, va de 0 a 1 y mueve todo a la vez:
 
@@ -223,13 +223,15 @@ dibuja con 2×2 píxeles reales, escalado sin suavizado. Todo está en `js/style
 | Ciudad del fondo | En ruinas, con una grúa | Cada edificio se levanta en su momento | Entera, con colinas verdes |
 | Suelo | Escombro y chapas | Losas sueltas y manchas de hierba | Losas y hierba con flores |
 | Robot | Con óxido | Menos óxido | Reluciente |
+| Viviendas | Chapa oxidada | Ladrillo y teja | Revoque claro, tejado rojo y flores |
+| Taller y menús | Metal oxidado, botones ámbar | Metal limpio | Azul vivo, botones cian; la ventana enseña el mundo de fuera |
 
 - El aspecto es lo que vaya por delante entre las misiones cumplidas de la ciudad y su atmósfera.
   Al empezar una lluvia se ve el cambio desde la anterior.
 - Cada ciudad empieza en óxido. El desierto tiene su cielo, dunas y losas de arenisca.
 - El Laboratorio permite fijarlo a mano.
-- **Pendiente:** el Taller y los menús siguen con el estilo anterior, y los edificios de la
-  Ciudad solo se han afinado, no rediseñado.
+- Los murales y las viviendas pintadas tienen color desde el principio: el color lo traen los humanos.
+- Cada máquina enseña si trabaja (luz verde y animación) y cuánto lleva; el almacén usa un icono por material.
 - **Idea:** al final los humanos pintan dibujos en la chapa del robot.
 
 **Medición tras agrandar robot, escudo (radio 12 → 18) y meteoritos (16 lluvias de un bot por

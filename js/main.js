@@ -65,9 +65,10 @@
     for (const k in R.UPGRADES) if (save.robot[k] || save.settings.upgrades[k]) out[k] = true;
     return out;
   }
-  function showOnly(id) { for (const sc of SCREENS) $(sc).classList.toggle('hidden', sc !== id); }
+  function showOnly(id) { R.applyTheme(app, lookNow()); for (const sc of SCREENS) $(sc).classList.toggle('hidden', sc !== id); }
 
   function startDemo() {
+    R.applyTheme(app, lookNow());
     game = new R.Rain(W, H, { demo: true, atm: totalAtm(), look: lookNow(), upgrades: {}, city });
     game.time = 0;
   }
@@ -197,7 +198,7 @@
       const info = R.MAT_INFO[m];
       const row = document.createElement('div');
       row.className = 'mat';
-      row.innerHTML = `<i style="background:${info.color}"></i><span>${info.name}</span><b>${v}</b>` +
+      row.innerHTML = `${R.matIcon(m)}<span>${info.name}</span><b>${v}</b>` +
         `<div class="bar"><span style="width:${Math.round((v / res.capacity) * 100)}%;background:${info.color}"></span></div>`;
       list.appendChild(row);
     }
@@ -265,7 +266,7 @@
     $('c-atm-bar').style.width = Math.round(totalAtm() * 100) + '%';
     $('c-atm-text').textContent = `Atmósfera ${city.atm}%` + (extra ? ` (+${extra}% del Laboratorio)` : '');
     $('c-stock').innerHTML = CITY_MATS.map((m) =>
-      `<div><i style="background:${R.MAT_INFO[m].color}"></i><span>${R.MAT_INFO[m].short || R.MAT_INFO[m].name}</span><b>${save.stock[m]}</b></div>`).join('');
+      `<div>${R.matIcon(m)}<span>${R.MAT_INFO[m].short || R.MAT_INFO[m].name}</span><b>${save.stock[m]}</b></div>`).join('');
 
     const box = $('c-info');
     const b = sel && city.at(sel.c, sel.r);
@@ -278,7 +279,7 @@
         el.innerHTML = `<canvas width="56" height="64"></canvas><b>${d.short}</b><span class="cost">${costHtml(city.cost(type))}</span>`;
         el.title = d.desc;
         el.disabled = !city.canPay(city.cost(type));
-        R.drawBuildingIcon(el.querySelector('canvas').getContext('2d'), type);
+        R.drawBuildingIcon(el.querySelector('canvas').getContext('2d'), type, lookNow());
         el.addEventListener('click', act(() => city.build(type, sel.c, sel.r), 'thud'));
         box.firstChild.appendChild(el);
       }
@@ -418,7 +419,7 @@
       const el = document.createElement('div');
       el.className = 'mach' + (R.machineLocked(m, save) ? ' locked' : '');
       el.innerHTML =
-        '<canvas width="24" height="24"></canvas><div class="mi"><div class="mh"><b></b><span></span></div>' +
+        '<canvas width="80" height="80"></canvas><div class="mi"><div class="mh"><b></b><span></span></div>' +
         (R.machineLocked(m, save) ? '' :
           '<div class="queue">' + '<i class="slot"><span></span></i>'.repeat(R.QUEUE_MAX) + '</div>' +
           '<div class="mb"><button data-a="1">+1</button><button data-a="5">Llenar</button>' +
@@ -480,7 +481,7 @@
       stockKey = key;
       $('t-stock').innerHTML = ALL_MATS.filter(shown).map((m) => {
         const info = R.MAT_INFO[m];
-        return `<div class="${R.PRODUCTS.includes(m) ? 'prod' : ''}"><i style="background:${info.color}"></i><span>${info.short || info.name}</span><b>${save.stock[m]}</b></div>`;
+        return `<div class="${R.PRODUCTS.includes(m) ? 'prod' : ''}">${R.matIcon(m)}<span>${info.short || info.name}</span><b>${save.stock[m]}</b></div>`;
       }).join('');
     }
     const n = workshop.jobs();
@@ -498,11 +499,15 @@
     }
   }
 
+  const sceneCtx = $('t-scene').getContext('2d');
   function updateTaller(t) {
+    const look = lookNow();
     for (const m of R.MACHINES) {
       const c = cards[m.id]; if (!c) continue;
-      R.drawMachineIcon(c.cv, m.id, t, workshop.q(m.id).length > 0, workshop.flash[m.id] || 0, R.machineLocked(m, save));
+      const j = workshop.q(m.id)[0];
+      R.drawMachine(c.cv, m.id, t, !!j, workshop.flash[m.id] || 0, R.machineLocked(m, save), look, j ? j.t / m.time : 0);
     }
+    R.drawRoom(sceneCtx, t, look, save.at, workshop.jobs() > 0);
     workshop.takeProduced(); // lo que se hace a la vista no sale en el aviso
     refreshTaller();
   }
@@ -511,6 +516,7 @@
     R.audio.init();
     if (finalPending()) return showFinal();
     state = 'taller';
+    R.setLook(lookNow()); // el robot de la sala
     const p = workshop.takeProduced();
     const items = Object.entries(p).filter(([, v]) => v > 0).map(([k, v]) => `+${v} ${(v === 1 && R.MAT_INFO[k].one) || (R.MAT_INFO[k].short || R.MAT_INFO[k].name).toLowerCase()}`);
     const news = $('t-news');
@@ -541,8 +547,9 @@
   function updateGesture(dt) {
     if (!gesture) return;
     gesture.update(dt);
+    gctx.setTransform(R.PX, 0, 0, R.PX, 0, 0);
     gctx.imageSmoothingEnabled = false;
-    gesture.draw(gctx, gcv.width, gcv.height);
+    gesture.draw(gctx, lookNow());
     if (gesture.done && !gestureShown) {
       gestureShown = true;
       workshop.hold = null;
@@ -552,6 +559,7 @@
       persist();
     }
   }
+  R._dbgGesture = () => gesture;
   R._dbgGesturePos = () => gesture && gesture.pos;
   gcv.addEventListener('pointerdown', (e) => {
     R.audio.init();

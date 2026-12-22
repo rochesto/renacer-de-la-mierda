@@ -76,6 +76,16 @@
       this.shape(x, y, x + w, y + h, (a, b) => a >= x && a < x + w && b >= y && b < y + h && Math.min(a - x, x + w - a) + Math.min(b - y, y + h - b) >= c,
         typeof ramp === 'number' ? ramp : (a, b, d) => step(0.95 - ((a - x) / w) * 0.45 - ((b - y) / h) * 0.45, ramp, k, d), out);
     }
+    // contorno de un píxel real alrededor de todo lo dibujado
+    outline(c) {
+      const { w, h, d } = this, solid = new Uint8Array(w * h);
+      for (let i = 0; i < w * h; i++) solid[i] = d[i * 4 + 3] ? 1 : 0;
+      for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+        const k = j * w + i;
+        if (!solid[k] && ((i && solid[k - 1]) || (i < w - 1 && solid[k + 1]) || (j && solid[k - w]) || (j < h - 1 && solid[k + w]))) this.put(k, c, 1);
+      }
+      return this;
+    }
     canvas() {
       const c = document.createElement('canvas');
       c.width = this.w; c.height = this.h;
@@ -107,9 +117,9 @@
   R.RADIUS = [1, 3, 6, 11];
   const smooth = (t) => clamp(1.1 - 1.1 * t); // el tramado desaparece al limpiarse el mundo
 
-  function makeMeteor(type, r, seed, t) {
+  function makeMeteor(type, r, seed, t, ramps = RAMPS[type]) {
     const rnd = R.rng(seed), p = new Px(2 * r + 4, 2 * r + 4, r + 2, r + 2);
-    const C = rampAt(t, RAMPS[type]), out = C[0], ramp = C.slice(1), k = 0.6 * smooth(t);
+    const C = rampAt(t, ramps), out = C[0], ramp = C.slice(1), k = 0.6 * smooth(t);
     const all = (on, light) => p.shape(-r - 1, -r - 1, r + 1, r + 1, on, (x, y, b) => step(light(x, y), ramp, k, b), out);
     if (type === 'rock' || type === 'sand') {
       const a = rnd() * 6.3, c = rnd() * 6.3, holes = [];
@@ -394,6 +404,9 @@
     c.fillStyle = '#c89058';
     c.fillRect(x - r * 2 - 2, gy - 0.5, 1.5, 0.5); c.fillRect(x + r * 2 + 1, gy - 0.5, 1.5, 0.5);
   };
+
+  // herramientas para los demás dibujos (edificios, máquinas, iconos)
+  R.art = { Px, key, pal, step, noise, mix, hex, css, clamp, smooth, rampAt, makeMeteor };
 
   // ---------- aplicar un aspecto ----------
   const TYPES = Object.keys(RAMPS);
