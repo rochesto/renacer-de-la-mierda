@@ -26,11 +26,11 @@
       ending: 'Los humanos han vuelto a encender las ventanas. Uno de ellos ha pintado un sol en la chapa del robot.', gift: 'UN SOL',
     },
     desierto: {
-      name: 'Ciudad del desierto', short: 'Desierto', after: 'piedra', next: 'helada', wind: true, extra: { vivienda: { vidrio: 3 } }, meteors: [['sand', 35], ['rock', 25], ['metal', 20], ['ice', 10], ['gas', 10]],
+      name: 'Ciudad del desierto', short: 'Desierto', after: 'piedra', next: 'helada', wind: true, extra: { vivienda: { vidrio: 5 }, planta: { vidrio: 4 }, huerto: { vidrio: 3 }, mural: { vidrio: 2 }, escuela: { vidrio: 3 }, bomberos: { vidrio: 3 }, plaza: { vidrio: 5 } }, meteors: [['sand', 35], ['rock', 25], ['metal', 20], ['ice', 10], ['gas', 10]],
       ending: 'Bajo las cúpulas hay sombra, agua y música. Los humanos echan de menos el mar, así que le han pintado unas olas al robot.', gift: 'UNAS OLAS',
     },
     helada: {
-      name: 'Ciudad helada', short: 'Ciudad helada', after: 'desierto', cold: true, extra: { vivienda: { calor: 1 } }, meteors: [['ice', 30], ['coal', 27], ['rock', 22], ['metal', 13], ['gas', 8]],
+      name: 'Ciudad helada', short: 'Ciudad helada', after: 'desierto', cold: true, extra: { vivienda: { calor: 3 }, planta: { calor: 3 }, huerto: { calor: 2 }, mural: { calor: 2 }, escuela: { calor: 2 }, bomberos: { calor: 2 }, plaza: { calor: 4 } }, meteors: [['ice', 24], ['coal', 27], ['rock', 20], ['metal', 21], ['gas', 8]],
       ending: 'La nieve se queda fuera. Los humanos le han pintado un copo al robot y le han tejido una bufanda. Las máquinas no pasan frío, pero no se la quita.', gift: 'UN COPO Y UNA BUFANDA',
     },
   };
@@ -164,7 +164,8 @@
       const isNew = !run.hit.has(b);
       if (isNew && run.hit.size >= (run.max || Math.max(1, Math.ceil(this.d.buildings.length / 3)))) return null;
       const safe = this.d.buildings.length < RUIN_MIN || b.type === 'mural' || this.occupied(b);
-      if (size === 3 && !safe && !run.ruined) { b.state = RUIN; run.ruined = b; }
+      // hacen falta dos golpes grandes para destruirlo: el primero solo lo avería
+      if (size === 3 && b.state === BROKEN && !safe && !run.ruined) { b.state = RUIN; run.ruined = b; }
       else if (b.state === OK) b.state = BROKEN;
       else return null;
       run.hit.add(b);

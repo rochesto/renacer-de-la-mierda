@@ -241,8 +241,8 @@
   let view = null, cityKey = '';
   const matLabel = (k, v) => ((v === 1 && R.MAT_INFO[k].one) || (R.MAT_INFO[k].short || R.MAT_INFO[k].name).toLowerCase());
   const costHtml = (cost) => Object.entries(cost)
-    .map(([k, v]) => `<span class="${save.stock[k] >= v ? '' : 'no'}">${v} ${matLabel(k, v)}</span>`).join(' · ');
-  const costText = (cost) => Object.entries(cost).filter(([, v]) => v > 0).map(([k, v]) => `${v} ${matLabel(k, v)}`).join(' · ');
+    .map(([k, v]) => `<span class="${save.stock[k] >= v ? '' : 'no'}">${v}&nbsp;${matLabel(k, v)}</span>`).join(' · ');
+  const costText = (cost) => Object.entries(cost).filter(([, v]) => v > 0).map(([k, v]) => `${v}\u00a0${matLabel(k, v)}`).join(' · ');
 
   function showCityReport(t, town) {
     const out = [];

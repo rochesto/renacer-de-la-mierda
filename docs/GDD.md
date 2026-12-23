@@ -174,7 +174,7 @@ cuadrícula. Lo que llega al suelo golpea el edificio que tiene debajo:
 
 | Lo que cae | Daño |
 |---|---|
-| Meteorito grande | Destruye el edificio. Repararlo cuesta la mitad. |
+| Meteorito grande | Lo avería. Si ya estaba averiado, lo destruye: levantarlo cuesta la mitad. |
 | Mediano | Desgaste 30. |
 | Pequeño | Desgaste 1. |
 | Granos, gas | Ninguno. |
@@ -186,7 +186,7 @@ cuadrícula. Lo que llega al suelo golpea el edificio que tiene debajo:
   edificios dañados y solo uno destruido por lluvia. Los murales y las viviendas ocupadas
   nunca se destruyen, y con menos de 4 edificios no se destruye ninguno.
 
-**Medición (12 edificios, tope de 4 dañados, 20 lluvias por fila):**
+**Medición anterior a que hicieran falta dos golpes para destruir (12 edificios, tope de 4 dañados, 20 lluvias por fila):**
 
 | Atmósfera | Quien juega | Dañados | Lluvias con uno destruido |
 |---|---|---|---|
@@ -214,7 +214,7 @@ atmósfera el daño sigue siendo alto; hay que probar con personas si molesta.
 
 **Medición (18 partidas de un bot con tres niveles de habilidad, 60 s de taller por ciclo):**
 la vivienda cae en las lluvias 1–2, el primer humano en la 2–5 y el final en la 7–12.
-Con la recogida del suelo (12 partidas) el final llega en la **6–7**.
+Con la recogida del suelo (12 partidas) el final llega en la **6–7**. Con el tirachinas, ver 6.4.
 Con la primera versión de la planta (hasta +3%, solo con gas) y daño sin límite de
 tutorial hacían falta de 19 a más de 40 lluvias.
 
@@ -300,28 +300,47 @@ cadena durante 0,7 s en vez de 2.
 - **Lluvia:** arenisca 35%, roca 25%, metal 20%, hielo 10% y gas 10%. El agua escasea.
 - **Tormentas de arena:** cada 9–14 s sopla viento durante 5 s. Desvía lo que cae y arrastra
   los montones hacia un lado, así que hay que mover la defensa.
-- **Vidrio:** abre el horno de vidrio. Las viviendas de aquí piden 3 de vidrio más.
+- **Vidrio:** abre el horno de vidrio. Todo lo que se construye aquí pide además vidrio: vivienda y plaza 5, planta 4,
+  huerto, escuela y bomberos 3, mural 2.
 - **Cúpula de cristal** (6 vidrio + 2 acero): protege de los meteoritos las 8 casillas de
   alrededor. Ella sí se puede romper. Una vez abierta, también se construye en Piedra.
 - **7 misiones:** 40 arena → 4 vidrio → cúpula → 2 viviendas protegidas → 2 huertos →
   25% de atmósfera → 12 humanos.
 - No hay límite de tutorial: cada lluvia puede dañar hasta un tercio de los edificios.
 
-**Medición (8 partidas de un bot que llega con 4 mejoras):** el final llega en la lluvia 9 con
+**Medición anterior, con el escudo (8 partidas de un bot que llega con 4 mejoras):** el final llega en la lluvia 9 con
 reacción de 0,1 s y en la 12–13 con 0,6 s.
 
 ### 6.3 Ciudad helada ← *jugable en el prototipo*
 
-- **Lluvia:** hielo 30%, carbón 27%, roca 22%, metal 13% y gas 8%.
+- **Lluvia:** hielo 24%, carbón 27%, roca 20%, metal 21% y gas 8%.
 - **Ventiscas:** cada 10–15 s, durante 5 s, el suelo se hiela y el robot patina: cuesta arrancar y frenar.
 - **Frío:** todo lo que no está junto a una **gran estufa** (3 calor + 2 acero) está helado y no
   funciona. Cada estufa deshiela las 8 casillas de alrededor. Si se avería, su zona se vuelve a helar.
-- **Caldera:** 4 carbón → 1 calor (9 s). Las viviendas de aquí piden 1 de calor más.
+- **Caldera:** 4 carbón → 1 calor (9 s). Todo lo que se construye aquí pide además calor: plaza 4,
+  vivienda y planta 3, lo demás 2 (la estufa y la cúpula, su precio normal).
 - **7 misiones:** 40 carbón → 4 calor → estufa → 2 viviendas calientes → 2 servicios →
   30% de atmósfera → 16 humanos.
 
-**Medición (8 partidas de un bot que llega con 5 mejoras):** el final llega en la lluvia 8–10 con
+**Medición anterior, con el escudo (8 partidas de un bot que llega con 5 mejoras):** el final llega en la lluvia 8–10 con
 reacción de 0,1 s y en la 9–15 con 0,6 s.
+
+### 6.4 Progreso con el tirachinas
+
+Partidas completas de un bot, de Piedra a Helada, con las mejoras que va comprando y 60 s de taller por
+ciclo. Lluvias hasta terminar cada ciudad (mínimo–máximo):
+
+| Reacción | Piedra | Desierto | Helada antes | Helada ahora |
+|---|---|---|---|---|
+| 0,35 s | 7–8 | 8–9 | 8–12 | 9–10 |
+| 0,6 s | 6–9 | 8–9 | 8–14 | 9–13 |
+| 1,2 s | 9–13 | 9 | 11–31 | 11–16 |
+
+«Ahora» son 4 partidas por fila; «antes», 3–5. Unos 3 minutos por ciclo.
+
+Qué se corrigió: en la ciudad helada faltaba acero y un jugador lento se atascaba reparando, así que cae más
+metal y un golpe grande ya no destruye un edificio sano. El vidrio y el calor sobraban porque solo los pedían
+las viviendas; ahora los pide todo lo que se construye en su ciudad.
 
 ## 7. Riesgo principal: la atmósfera castiga el progreso
 
