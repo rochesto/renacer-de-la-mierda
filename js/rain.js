@@ -265,7 +265,7 @@
       }
 
       if (b.size === 1) {
-        const n = 1 + (Math.random() < (this.sling ? 0.8 : this.rope ? 0.5 : 0.35) ? 1 : 0);
+        const n = (this.sling ? 2 : 1) + (Math.random() < (this.sling ? 0.4 : this.rope ? 0.5 : 0.35) ? 1 : 0);
         for (let i = 0; i < n; i++) {
           this.grain(this.matOf(b.type), b.x + rand(-1, 1), b.y, nx * power * 0.5 + rand(-45, 45), ny * power * 0.5 + rand(-70, -20));
         }
@@ -409,7 +409,7 @@
       const h = this.held, m = AMMO[h.type];
       for (const q of this.angles(a)) this.bodies.push(Object.assign(this.shotFrom(q), {
         kind: 'chunk', shot: true, type: h.type, size: m.fan ? 1 : h.size, spr: h.spr, chain: 0, gen: ++this.gen, armed: 0,
-        hits: m.hits(h.size),
+        hits: m.hits(h.size), power: h.size, // los perdigones pegan como el meteorito del que salen
       }));
       this.particles(this.robot.x, this.heldY + h.r, 8, [R.shieldColor, '#ffffff'], 70, 0.3, 0);
       this.held = this.anchor = null;
@@ -425,6 +425,19 @@
     }
     // techo: el proyectil rebota y vuelve
     ceiling(b) { if (b.y < b.r && b.vy < 0) { b.y = b.r; b.vy = -b.vy * 0.6; } }
+    // algo choca con otra cosa más grande que él: no la rompe, rebota
+    deflect(s, o) {
+      const dx = s.x - o.x, dy = s.y - o.y, d = Math.hypot(dx, dy) || 1, nx = dx / d, ny = dy / d;
+      const v = s.vx * nx + s.vy * ny;
+      if (v < 0) { s.vx -= 1.7 * v * nx; s.vy -= 1.7 * v * ny; }
+      const gap = s.r + o.r + HIT_PAD + 0.5;
+      s.x = o.x + nx * gap; s.y = o.y + ny * gap;
+    }
+    clank(s, o) {
+      this.deflect(s, o);
+      this.particles((s.x + o.x) / 2, (s.y + o.y) / 2, 6, ['#ffffff', '#ffe08a'], 70, 0.25, 0);
+      R.audio.play('clank', o.size);
+    }
     updateShots() {
       for (const s of this.bodies) {
         if (!s.shot || s.dead) continue;
@@ -435,29 +448,36 @@
           if (o === s || o.dead || o.shot || o.kind !== 'chunk' || o.armed > 0) continue;
           if (Math.hypot(o.x - s.x, o.y - s.y) >= s.r + o.r + HIT_PAD) continue;
           const v = Math.hypot(s.vx, s.vy) || 1, nx = s.vx / v, ny = s.vy / v;
-          this.fx.link(s, o);
           const m = AMMO[s.type];
+          if (o.size > s.power && !m.blast) {
+            this.clank(s, o);
+            if (!this.demo) this.popup(o.x, o.y - o.r - 8, 'MUY GRANDE!', '#c8d0dc');
+            if (m.freeze || --s.hits <= 0) { this.spend(s, nx, ny); break; }
+            continue;
+          }
+          this.fx.link(s, o);
           this.breakBody(o, ++s.chain, nx, ny - 0.3, 170);
-          if (m.fire) this.boom(o.x, o.y, m.fire + o.size * 4, s.chain, m.c);
+          if (m.fire) this.boom(o.x, o.y, m.fire + o.size * 4, s.chain, m.c, s.power);
           if (--s.hits <= 0) { this.spend(s, nx, ny); break; }
         }
       }
     }
     // rompe todo lo que hay en un radio
-    boom(x, y, rad, chain, color) {
+    boom(x, y, rad, chain, color, power) {
+      const max = power === 1 ? 1 : 3; // una explosión rompe de todo, salvo la de algo pequeño
       this.fx.blast(x, y, rad, color);
       this.shake = Math.max(this.shake, rad > 60 ? 4 : 2);
       R.audio.play('big');
       for (const o of [...this.bodies]) {
         const dx = o.x - x, dy = o.y - y, d = Math.hypot(dx, dy) || 1;
-        if (!o.dead && !o.shot && o.kind === 'chunk' && !(o.armed > 0) && d < rad + o.r) this.breakBody(o, chain + 1, dx / d, dy / d - 0.4, 150);
+        if (!o.dead && !o.shot && o.kind === 'chunk' && !(o.armed > 0) && o.size <= max && d < rad + o.r) this.breakBody(o, chain + 1, dx / d, dy / d - 0.4, 150);
       }
     }
     // la munición se gasta: explota, congela o se rompe sin más
     spend(s, nx, ny) {
       const m = AMMO[s.type], c = s.chain;
       this.breakBody(s, c, -nx * 0.4, -0.8, 120);
-      if (m.blast) this.boom(s.x, s.y, m.blast + s.size * 7, c, m.c);
+      if (m.blast) this.boom(s.x, s.y, m.blast + s.size * 7, c, m.c, s.power);
       if (!m.freeze) return;
       const rad = m.freeze + s.size * 7;
       this.fx.blast(s.x, s.y, rad, m.c, true);
@@ -488,8 +508,17 @@
         this.ceiling(s);
         const o = this.bodies.find((b) => b.kind === 'chunk' && !b.shot && !(b.armed > 0) && !seen.has(b) && Math.hypot(b.x - s.x, b.y - s.y) < b.r + s.r + HIT_PAD);
         if (o) {
-          seen.add(o);
-          ctx.globalAlpha = 1; ctx.fillStyle = m.c;
+          const big = o.size > this.held.size && !m.blast;
+          if (!big) seen.add(o);
+          ctx.globalAlpha = 1; ctx.fillStyle = big ? '#ff6b6b' : m.c;
+          if (big) {
+            // aspa: no lo va a romper, solo rebota
+            for (let q = -4; q <= 4; q += 0.5) { ctx.fillRect(R.snap(o.x + q), R.snap(o.y + q), 1.5, 1.5); ctx.fillRect(R.snap(o.x + q), R.snap(o.y - q), 1.5, 1.5); }
+            if (m.freeze) ring(s.x, s.y, m.freeze + this.held.size * 7);
+            this.deflect(s, o);
+            if (m.freeze || --hits <= 0) break;
+            continue;
+          }
           for (const [ux, uy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
             const q = o.r + 4, x = R.snap(o.x + ux * q), y = R.snap(o.y + uy * q);
             ctx.fillRect(ux < 0 ? x : x - 3, y, 4, 1); ctx.fillRect(x, uy < 0 ? y : y - 3, 1, 4);
@@ -827,6 +856,7 @@
           if (o === a || o.dead || o.shot || o.kind !== 'chunk' || o.gen === a.gen) continue;
           const dx = o.x - a.x, dy = o.y - a.y, d = Math.hypot(dx, dy);
           if (d < a.r + o.r) {
+            if (this.sling && a.size < o.size) { this.clank(a, o); continue; }
             const nx = dx / (d || 1), ny = dy / (d || 1);
             const c = a.chain + 1;
             this.fx.link(a, o);
