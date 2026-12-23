@@ -10,7 +10,8 @@ Diseño completo: [docs/GDD.md](docs/GDD.md).
 Prototipo jugable de las fases de **Lluvia**, **Taller** y **Ciudad**, sin motor gráfico (HTML5 Canvas + JS puro):
 
 - **Tirachinas**: mueves el robot con el dedo abajo y su imán atrapa un meteorito; arrastras hacia atrás para apuntar y al soltar lo lanzas contra los demás. Los trozos rompen en cadena.
-- **Municiones**: cada material hace algo distinto (atraviesa, explota, congela, prende o sale en perdigones), dos iguales se rompen al chocar y uno pequeño desvía al grande.
+- **Municiones**: cada material hace algo distinto (atraviesa, explota, congela, prende o sale en perdigones), y el tamaño importa según la dificultad.
+- **Tres dificultades**: Fácil (todo lo que choca se rompe), Normal (tus tiros rompen cualquier tamaño) y Difícil (uno pequeño desvía a uno grande, no lo rompe).
 - El material roto se queda en el suelo; entre oleadas, el robot lo recoge solo.
 - Si un meteorito grande llega al suelo, aplasta el material que hay debajo.
 - Materiales: grava, hierro, níquel, hielo y gas.

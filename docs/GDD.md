@@ -63,6 +63,7 @@ escudo queda en el Laboratorio para comparar.
 | Lanzar | Al soltar. Los trozos de lo que rompe siguen la cadena durante 1,1 s. |
 | Fallar | El meteorito vuelve a caer. Se puede atrapar otra vez. |
 | Munición | **Roca:** rompe tantos más pequeños que ella como su tamaño más uno. **Metal:** vuela recto y rápido y atraviesa hasta 12. **Gas:** explosión grande al primer golpe. **Hielo:** congela 3,5 s en el aire lo que hay alrededor. **Carbón:** cada cosa que rompe explota. **Arena:** 5 perdigones en abanico (de 3 a 7 según tamaño). |
+| Dificultad | Se elige en el menú, vale para toda la partida y se puede cambiar entre lluvias. **Fácil:** todo lo que choca se rompe, también en el cielo. **Normal** (por defecto): tus tiros rompen cualquier tamaño; en el cielo se choca como en Difícil. **Difícil:** la regla de choques de la fila siguiente, para todo |
 | Choques | **Dos iguales se rompen los dos. Lo pequeño desvía a lo grande**, según su peso, y rebota. Lo grande rompe lo pequeño si va lanzado o recién roto. Vale para los tiros, los trozos y los meteoritos que chocan solos en el cielo, así que se puede empujar un grande contra otro. Excepciones: el metal sigue tras romper uno igual, y la explosión del gas rompe de todo. Al apuntar, una flecha enseña hacia dónde saldrá lo desviado. |
 | Distinguirla | Al atraparla salen su nombre y un aro de su color; la trayectoria enseña el efecto antes de soltar (radio de explosión o de hielo, línea continua del metal, abanico de la arena). |
 | Fin de oleada | Cuando no queda nada que romper, lo atrapado y los tiros que vuelven a caer se deshacen en material. |
@@ -392,6 +393,20 @@ las viviendas; ahora los pide todo lo que se construye en su ciudad.
 | 1,2 s | 11–19 |
 
 Son pocas partidas: sirve de orientación. El bot apunta al centinela la mitad de las veces.
+
+### 6.7 Medición de los tres modos
+
+20 partidas completas (cinco ciudades) de un bot por casilla, con reflejos de 0,35 / 0,6 / 1,2 s:
+
+| | Fácil | Normal | Difícil |
+|---|---|---|---|
+| Lluvias para acabar | 43 / 44 / 48 | 46 / 50 / 54 | 47 / 49 / 57 |
+| Tiros que no rompen nada | 15 / 16 / 20% | 13 / 14 / 18% | 24 / 26 / 32% |
+| Lluvias con la bodega llena | 99 / 98 / 95% | 97 / 91 / 64% | 93 / 78 / 43% |
+| Edificios dañados por lluvia | 0,8 / 1,2 / 1,8 | 1,3 / 1,9 / 2,4 | 1,5 / 1,9 / 2,4 |
+| Material por lluvia sin jugar | 32–41 | 7–10 | 7–10 |
+
+Normal y Difícil duran casi lo mismo: cambia la puntería que piden, no los costes. El bot no elige qué atrapar ni desvía a propósito.
 
 ## 7. Riesgo principal: la atmósfera castiga el progreso
 

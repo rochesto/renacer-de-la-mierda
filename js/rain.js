@@ -50,6 +50,12 @@
   };
   // la primera vez que pasa algo se explica arriba y el tiempo va más despacio; cada aviso sale una sola vez
   const TIP_TIME = 3.4, TIP_SLOW = 0.3, TIP_AIM = 1.6; // TIP_AIM: cámara lenta de más con una munición nueva
+  // dificultad: qué rompe a qué. shots: tus tiros rompen cualquier tamaño; sky: también los que chocan solos
+  R.MODES = {
+    facil: { name: 'Fácil', shots: true, sky: true, tip: 'TODO LO QUE CHOCA SE ROMPE', text: 'Todo lo que choca se rompe, sea del tamaño que sea.' },
+    normal: { name: 'Normal', shots: true, sky: false, tip: 'ROMPE LOS DE CUALQUIER TAMANO', text: 'Tus tiros rompen cualquier tamaño.' },
+    dificil: { name: 'Difícil', shots: false, sky: false, tip: 'DOS IGUALES SE ROMPEN LAS DOS', text: 'Uno pequeño no rompe a uno más grande: lo desvía.' },
+  };
   const TIPS = R.TIPS = {
     rock: ['ROCA', 'DOS IGUALES SE ROMPEN LAS DOS'],
     metal: ['METAL', 'LO ATRAVIESA TODO: BUSCA UNA FILA'],
@@ -136,6 +142,7 @@
       this.ice = 0; this.iceT = rand(8, 12); this.slip = 0; // ventiscas: el robot patina
       this.tide = 0; this.tideT = rand(8, 12); this.tideH = 0; this.wells = []; this.sentry = null; this.sentryT = rand(6, 9); // mareas: el agua frena al robot y a lo que cae
       // primera lluvia: más corta, sin ráfagas y con instrucciones paso a paso
+      this.mode = R.MODES[cfg.mode] || R.MODES.dificil;
       this.tips = cfg.tips || null; this.tipNow = null; this.tipT = 0; // avisos ya vistos (se guardan con la partida)
       this.lesson = cfg.lesson ? { step: 0, t: 0 } : null;
       this.waves = this.lesson ? 2 : WAVES;
@@ -464,7 +471,7 @@
     }
     // lo más cercano que se puede romper desde un punto: ahí van los cristales de sal
     seekTargets(x, y, power, skip) {
-      return this.bodies.filter((o) => o !== skip && !o.dead && !o.shot && o.kind === 'chunk' && !(o.armed > 0) && o.size <= power && o.y > 0 && o.y < this.groundY - 25)
+      return this.bodies.filter((o) => o !== skip && !o.dead && !o.shot && o.kind === 'chunk' && !(o.armed > 0) && (this.mode.shots || o.size <= power) && o.y > 0 && o.y < this.groundY - 25)
         .map((o) => [Math.hypot(o.x - x, o.y - y), o]).filter(([d]) => d < SEEK_R).sort((a, b) => a[0] - b[0]).slice(0, AMMO.salt.seek).map(([, o]) => o);
     }
     // techo: el proyectil rebota y vuelve
@@ -500,7 +507,7 @@
           if (d >= a.r + o.r) continue;
           const nx = dx / d, ny = dy / d, c = Math.max(a.chain, o.chain) + 1;
           const [big, small] = a.size >= o.size ? [a, o] : [o, a];
-          if (a.size === o.size) {
+          if (a.size === o.size || (this.mode.sky && !(big.armed > 0))) {
             this.fx.link(a, o);
             this.breakBody(o, c, nx, Math.min(ny, 0.2) - 0.5, 140);
             this.breakBody(a, c, -nx, Math.min(-ny, 0.2) - 0.5, 140);
@@ -529,7 +536,7 @@
           if (Math.hypot(o.x - s.x, o.y - s.y) >= s.r + o.r + HIT_PAD) continue;
           const v = Math.hypot(s.vx, s.vy) || 1, nx = s.vx / v, ny = s.vy / v;
           const m = AMMO[s.type];
-          if (o.size > s.power && !m.blast) {
+          if (!this.mode.shots && o.size > s.power && !m.blast) {
             this.shotHits++;
             this.clank(s, o, HIT_PAD);
             if (!this.demo) { this.popup(o.x, o.y - o.r - 8, 'DESVIADO!', '#c8d0dc'); this.tip('small'); }
@@ -540,15 +547,15 @@
           this.breakBody(o, ++s.chain, nx, ny - 0.3, 170);
           if (m.fire) this.boom(o.x, o.y, m.fire + o.size * 4, s.chain, m.c, s.power);
           this.shotHits++;
-          // contra uno igual se rompen los dos; solo el metal sigue
-          if (o.size === s.power && s.type !== 'metal') s.hits = 0;
+          // contra uno igual (o mayor, si el modo deja romperlo) se rompen los dos; solo el metal sigue
+          if (o.size >= s.power && s.type !== 'metal') s.hits = 0;
           if (--s.hits <= 0) { this.spend(s, nx, ny); break; }
         }
       }
     }
     // rompe todo lo que hay en un radio
     boom(x, y, rad, chain, color, power) {
-      const max = power === 1 ? 1 : 3; // una explosión rompe de todo, salvo la de algo pequeño
+      const max = power === 1 && !this.mode.shots ? 1 : 3; // una explosión rompe de todo, salvo la de algo pequeño
       this.fx.blast(x, y, rad, color);
       this.shake = Math.max(this.shake, rad > 60 ? 4 : 2);
       R.audio.play('big');
@@ -603,7 +610,7 @@
         if (e && !e.friend && Math.hypot(e.x - s.x, e.y - s.y) < SENTRY_R + s.r + HIT_PAD) { ctx.globalAlpha = 1; ctx.fillStyle = '#7fff9c'; ring(e.x, e.y, SENTRY_R + 6); break; }
         const o = this.bodies.find((b) => b.kind === 'chunk' && !b.shot && !(b.armed > 0) && !seen.has(b) && Math.hypot(b.x - s.x, b.y - s.y) < b.r + s.r + HIT_PAD);
         if (o) {
-          const big = o.size > this.held.size && !m.blast;
+          const big = !this.mode.shots && o.size > this.held.size && !m.blast;
           if (!big) seen.add(o);
           ctx.globalAlpha = 1; ctx.fillStyle = m.c;
           if (big) {
@@ -629,7 +636,7 @@
           }
           if (m.blast || m.freeze) ring(s.x, s.y, (m.blast || m.freeze) + this.held.size * 7);
           if (m.pull) ring(s.x, s.y, m.pull + this.held.size * 9);
-          if (o.size === this.held.size && this.held.type !== 'metal') break;
+          if (o.size >= this.held.size && this.held.type !== 'metal') break;
           if (--hits <= 0) break;
         }
         if (i % (m.speed ? 1 : thin ? 7 : 5)) continue; // el metal, una línea continua
@@ -1097,7 +1104,7 @@
       return true;
     }
     drawTip(ctx, W) {
-      const [a, b] = TIPS[this.tipNow], k = Math.min(1, (TIP_TIME - this.tipT) * 6, this.tipT * 4);
+      const [a, b] = this.tipNow === 'rock' ? [TIPS.rock[0], this.mode.tip] : TIPS[this.tipNow], k = Math.min(1, (TIP_TIME - this.tipT) * 6, this.tipT * 4);
       ctx.globalAlpha = Math.max(0, k);
       ctx.fillStyle = 'rgba(5,6,12,0.82)'; ctx.fillRect(0, 39, W, 26);
       ctx.fillStyle = '#ffd24d'; ctx.fillRect(0, 39, W, 1); ctx.fillRect(0, 64, W, 1);

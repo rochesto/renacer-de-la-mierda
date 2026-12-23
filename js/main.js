@@ -40,6 +40,9 @@
   // la lluvia se juega con el tirachinas ('tiro'); el Laboratorio permite volver al escudo original
   const control = () => (save.settings.control === 'escudo' ? 'escudo' : 'tiro');
 
+  // dificultad: se elige en el menú y se puede cambiar entre lluvias sin perder nada
+  const mode = () => (R.MODES[save.settings.mode] ? save.settings.mode : 'normal');
+
   // ---------- tamaño ----------
   let H = 320;
   // el lienzo tiene R.PX píxeles reales por cada píxel lógico
@@ -82,7 +85,7 @@
     R.applyTheme(app, lookNow());
     const z = rainZoom();
     if (state !== 'ciudad') sizeCanvas(z); // la ciudad usa este mismo lienzo sin alejar
-    game = new R.Rain(Math.round(W * z), Math.round(H * z), { demo: true, zoom: z, control: control(), atm: totalAtm(), look: lookNow(), upgrades: {}, city });
+    game = new R.Rain(Math.round(W * z), Math.round(H * z), { demo: true, zoom: z, control: control(), mode: mode(), atm: totalAtm(), look: lookNow(), upgrades: {}, city });
     game.time = 0;
   }
 
@@ -177,7 +180,7 @@
     game = new R.Rain(Math.round(W * z), Math.round(H * z), {
       zoom: z,
       atm: totalAtm(), look, lookFrom, city, lesson: story.firstRain, townMax: city.id === 'piedra' && !story.finished ? 1 : 0,
-      upgrades: activeUpgrades(), control: control(), tips: save.tips || (save.tips = {}),
+      upgrades: activeUpgrades(), control: control(), mode: mode(), tips: save.tips || (save.tips = {}),
       onEnd: showResults,
     });
   }
@@ -203,7 +206,7 @@
     story.add('amigo', res.stats.friends);
     const ups = Object.keys(activeUpgrades());
     const perMin = res.time > 0 ? Math.round((res.load / res.time) * 60) : 0;
-    save.history.unshift({ ctl: control(), atm: Math.round(res.atm * 100), ups: ups.join(','), load: res.load, perMin, chain: res.bestChain });
+    save.history.unshift({ ctl: control() === 'tiro' ? R.MODES[mode()].name.toLowerCase() : 'escudo', atm: Math.round(res.atm * 100), ups: ups.join(','), load: res.load, perMin, chain: res.bestChain });
     save.history = save.history.slice(0, 8);
     const popBefore = city.totalPop, wasHappy = city.happy;
     const turn = city.turn();
@@ -233,7 +236,7 @@
       `Mejor cadena x${res.bestChain} · Meteoritos ${s.meteors} · Roturas ${s.broken}<br>` +
       `Material aplastado ${s.crushed} · Meteoritos sin parar ${s.lostGround}`;
     $('res-history').innerHTML =
-      '<table><tr><th>Control</th><th>Atm</th><th>Mejoras</th><th>u/min</th><th>Cad.</th></tr>' +
+      '<table><tr><th>Modo</th><th>Atm</th><th>Mejoras</th><th>u/min</th><th>Cad.</th></tr>' +
       save.history.map((h) => `<tr><td>${h.ctl || 'escudo'}</td><td>${h.atm}%</td><td>${h.ups || '—'}</td><td>${h.perMin}</td><td>x${h.chain}</td></tr>`).join('') +
       '</table>';
     showOnly('results');
@@ -445,9 +448,21 @@
   $('f-city').addEventListener('click', showCity);
   $('c-menu').addEventListener('click', showTitle);
 
+  function refreshMode() {
+    $('modes').classList.toggle('hidden', control() !== 'tiro');
+    for (const el of $('mode-list').children) el.setAttribute('aria-pressed', el.dataset.mode === mode());
+    $('mode-text').textContent = R.MODES[mode()].text;
+  }
+  for (const [id, d] of Object.entries(R.MODES)) {
+    const el = document.createElement('button');
+    el.textContent = d.name; el.dataset.mode = id;
+    el.addEventListener('click', () => { save.settings.mode = id; persist(); refreshMode(); startDemo(); });
+    $('mode-list').appendChild(el);
+  }
+  refreshMode();
   const oldShield = $('old-shield');
   oldShield.checked = control() === 'escudo';
-  oldShield.addEventListener('change', () => { save.settings.control = oldShield.checked ? 'escudo' : 'tiro'; persist(); startDemo(); });
+  oldShield.addEventListener('change', () => { save.settings.control = oldShield.checked ? 'escudo' : 'tiro'; persist(); refreshMode(); startDemo(); });
 
   const atm = $('atm');
   atm.value = save.settings.atm;

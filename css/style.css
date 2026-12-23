@@ -181,3 +181,9 @@ h3 { margin: 0; font-size: 17px; color: #ffd24d; }
 .n-mat .ic { transform: scale(1.8); }
 #c-news { padding: 0; width: 30px; height: 30px; margin: 0 auto 0 8px; font-size: 15px; background: rgba(10,10,24,0.6); color: #ffd24d; pointer-events: auto; }
 #c-news.hidden { display: none; }
+#modes { width: 100%; max-width: 320px; }
+#modes.hidden { display: none; }
+#mode-list { display: flex; gap: 6px; }
+#mode-list button { flex: 1; padding: 9px 4px; font-size: 14px; letter-spacing: 0; background: rgba(10,10,24,0.6); color: #e8ecf5; box-shadow: none; border: 2px solid var(--edge); }
+#mode-list button[aria-pressed="true"] { background: #ffd24d; border-color: #ffd24d; color: #1a1220; }
+#mode-text { margin-top: 6px; text-align: center; }
