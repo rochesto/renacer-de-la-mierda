@@ -56,14 +56,15 @@ aire. Al probarlo resultó muy difícil de manejar.
 |---|---|
 | Atrapar | El imán del robot atrapa lo que le cae encima: lo que viene del cielo y los trozos medianos. Los trozos pequeños los convierte en material. |
 | Apuntar | Con algo atrapado, el dedo tira hacia atrás y el tiro sale al contrario. Se ve la trayectoria con sus rebotes y lo primero que tocará. El tiempo va al 18% durante 1,8 s como máximo. |
-| Lanzar | Al soltar. Rompe tantos como su tamaño más uno, y luego se rompe él. Los trozos rompen en cadena durante 1,1 s. |
+| Lanzar | Al soltar. Los trozos de lo que rompe siguen la cadena durante 1,1 s. |
 | Fallar | El meteorito vuelve a caer. Se puede atrapar otra vez. |
-| Munición | Roca y arenisca: normales. Metal: rompe dos más. Gas y carbón: explotan al primer golpe. Hielo: se rompe en astillas que siguen la cadena. |
+| Munición | **Roca:** rompe tantos como su tamaño más uno. **Metal:** vuela recto y rápido y atraviesa hasta 12. **Gas:** explosión grande al primer golpe. **Hielo:** congela 3,5 s en el aire lo que hay alrededor. **Carbón:** cada cosa que rompe explota. **Arena:** 5 perdigones en abanico (de 3 a 7 según tamaño). |
+| Distinguirla | Al atraparla salen su nombre y un aro de su color; la trayectoria enseña el efecto antes de soltar (radio de explosión o de hielo, línea continua del metal, abanico de la arena). |
 | Riesgo | Mientras sujetas uno no te mueves, y lo mediano o grande que te caiga encima te golpea. |
 | Mejora | El *Equipo reforzado* da más imán y una trayectoria más larga. |
 
-Medición (12 lluvias de un bot por fila, sin mejoras): 63, 54 y 53 u/min con reacción de 0,1, 0,35 y 0,6 s
-sin atmósfera; 53 y 47 u/min con 100% de atmósfera (0,1 y 0,6 s). Cadenas de x6–7.
+Medición (12 lluvias de un bot por fila, sin mejoras): 64, 54 y 50 u/min con reacción de 0,1, 0,35 y 0,6 s
+sin atmósfera; 49 y 39 u/min con 100% de atmósfera (0,1 y 0,6 s). Cadenas de x6–7.
 
 **Control de cuerda [prueba]** (como en *Pang*; se elige en el menú, y el escudo sigue disponible para comparar):
 

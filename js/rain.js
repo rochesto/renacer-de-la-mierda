@@ -40,14 +40,30 @@
   const GRACE = 0.15;        // tras atrapar, segundos en los que el dedo aún no apunta
   const MIN_PULL = 16;       // tirón mínimo hacia atrás: basta con mover el dedo a un lado para inclinar el tiro
   const MAX_TILT = 1.3;      // inclinación máxima desde la vertical (radianes)
-  // lo que hace cada munición; hits: cuántos rompe antes de romperse ella (se suma al tamaño)
+  // cada munición hace algo distinto; hits: cuántos rompe antes de gastarse; c: su color al apuntar y volar
   const AMMO = {
-    rock: { hits: 0 }, sand: { hits: 0 },
-    metal: { hits: 2, text: 'ATRAVIESA' },
-    ice: { hits: -9, text: 'ASTILLAS', shards: true },
-    gas: { hits: -9, text: 'EXPLOTA', blast: 58 },
-    coal: { hits: -9, text: 'EXPLOTA', blast: 44 },
+    rock: { text: 'ROCA: GOLPEA', c: '#ffffff', hits: (n) => n + 1 },
+    metal: { text: 'METAL: ATRAVIESA TODO', c: '#8cc8ff', hits: () => 12, g: 30, speed: 1.35 },
+    gas: { text: 'GAS: EXPLOTA', c: '#f08cff', hits: () => 1, blast: 70 },
+    coal: { text: 'CARBON: PRENDE LO QUE ROMPE', c: '#ff7a2c', hits: (n) => n + 1, fire: 32 },
+    ice: { text: 'HIELO: CONGELA', c: '#6ce8ff', hits: () => 1, freeze: 95 },
+    sand: { text: 'ARENA: PERDIGONES', c: '#ffe08a', hits: () => 2, fan: 5 },
   };
+  const FREEZE_TIME = 3.5;   // segundos que lo congelado se queda quieto en el aire
+
+  // versión helada de un sprite, calculada una sola vez
+  const iced = new WeakMap();
+  function icedSprite(spr) {
+    let c = iced.get(spr);
+    if (c) return c;
+    c = document.createElement('canvas'); c.width = spr.width; c.height = spr.height;
+    const x = c.getContext('2d');
+    x.drawImage(spr, 0, 0);
+    x.globalCompositeOperation = 'source-atop'; x.globalAlpha = 0.6; x.fillStyle = '#7ce0ff';
+    x.fillRect(0, 0, c.width, c.height);
+    iced.set(spr, c);
+    return c;
+  }
 
   R.MATS = ['grava', 'hierro', 'niquel', 'agua', 'gas', 'arena', 'carbon'];
   R.MAT_INFO = {
@@ -371,8 +387,6 @@
       this.anchor = this.pointerActive ? Object.assign({}, this.finger) : null;
       this.robot.targetX = this.robot.x; this.slip = 0;
       this.fx.shieldHit((b.x - this.robot.x) / 20, -1);
-      const t = AMMO[b.type].text;
-      if (t && !this.demo) this.popup(this.robot.x, this.groundY - 62, t, R.METEOR_COLORS[b.type].light);
       R.audio.play('grab', b.size);
       if (!this.demo && navigator.vibrate) navigator.vibrate(15);
     }
@@ -383,14 +397,19 @@
       return Math.max(-MAX_TILT, Math.min(MAX_TILT, Math.atan2(-dx, dy + MIN_PULL * this.zoom)));
     }
     shotFrom(a) {
-      const h = this.held;
-      return { x: this.robot.x, y: this.heldY, r: h.r, vx: Math.sin(a) * SHOT_SPEED, vy: -Math.cos(a) * SHOT_SPEED, g: SHOT_G };
+      const h = this.held, m = AMMO[h.type], v = SHOT_SPEED * (m.speed || 1);
+      return { x: this.robot.x, y: this.heldY, r: m.fan ? R.RADIUS[1] : h.r, vx: Math.sin(a) * v, vy: -Math.cos(a) * v, g: m.g || SHOT_G };
+    }
+    // ángulos en los que sale: uno, o un abanico con la arena
+    angles(a) {
+      const n = AMMO[this.held.type].fan ? AMMO[this.held.type].fan + (this.held.size - 2) * 2 : 1;
+      return Array.from({ length: n }, (_, i) => a + (i - (n - 1) / 2) * 0.13);
     }
     launch(a) {
-      const h = this.held;
-      this.bodies.push(Object.assign(this.shotFrom(a), {
-        kind: 'chunk', shot: true, type: h.type, size: h.size, spr: h.spr, chain: 0, gen: ++this.gen, armed: 0,
-        hits: Math.max(1, h.size + 1 + AMMO[h.type].hits),
+      const h = this.held, m = AMMO[h.type];
+      for (const q of this.angles(a)) this.bodies.push(Object.assign(this.shotFrom(q), {
+        kind: 'chunk', shot: true, type: h.type, size: m.fan ? 1 : h.size, spr: h.spr, chain: 0, gen: ++this.gen, armed: 0,
+        hits: m.hits(h.size),
       }));
       this.particles(this.robot.x, this.heldY + h.r, 8, [R.shieldColor, '#ffffff'], 70, 0.3, 0);
       this.held = this.anchor = null;
@@ -410,43 +429,40 @@
       for (const s of this.bodies) {
         if (!s.shot || s.dead) continue;
         this.ceiling(s);
-        if (!this.fx.calm) this.parts.push({ x: s.x + rand(-s.r, s.r) * 0.6, y: s.y + rand(-s.r, s.r) * 0.6, vx: 0, vy: 0, life: 0.25, max: 0.25, g: 0, c: s.chain ? '#ffd24d' : R.shieldColor });
+        if (!this.fx.calm) this.parts.push({ x: s.x + rand(-s.r, s.r) * 0.6, y: s.y + rand(-s.r, s.r) * 0.6, vx: 0, vy: 0, life: 0.25, max: 0.25, g: 0, c: AMMO[s.type].c });
         for (const o of this.bodies) {
           // los trozos recién rotos van armados: son aliados, no gastan el tiro
           if (o === s || o.dead || o.shot || o.kind !== 'chunk' || o.armed > 0) continue;
           if (Math.hypot(o.x - s.x, o.y - s.y) >= s.r + o.r + HIT_PAD) continue;
           const v = Math.hypot(s.vx, s.vy) || 1, nx = s.vx / v, ny = s.vy / v;
           this.fx.link(s, o);
+          const m = AMMO[s.type];
           this.breakBody(o, ++s.chain, nx, ny - 0.3, 170);
+          if (m.fire) this.boom(o.x, o.y, m.fire + o.size * 4, s.chain, m.c);
           if (--s.hits <= 0) { this.spend(s, nx, ny); break; }
         }
       }
     }
-    // la munición se gasta: explota, se astilla o se rompe sin más
+    // rompe todo lo que hay en un radio
+    boom(x, y, rad, chain, color) {
+      this.fx.blast(x, y, rad, color);
+      this.shake = Math.max(this.shake, rad > 60 ? 4 : 2);
+      R.audio.play('big');
+      for (const o of [...this.bodies]) {
+        const dx = o.x - x, dy = o.y - y, d = Math.hypot(dx, dy) || 1;
+        if (!o.dead && !o.shot && o.kind === 'chunk' && !(o.armed > 0) && d < rad + o.r) this.breakBody(o, chain + 1, dx / d, dy / d - 0.4, 150);
+      }
+    }
+    // la munición se gasta: explota, congela o se rompe sin más
     spend(s, nx, ny) {
-      const a = AMMO[s.type], c = s.chain;
-      if (a.blast) {
-        const rad = a.blast + s.size * 6;
-        this.breakBody(s, c, nx, ny, 130);
-        this.fx.blast(s.x, s.y, rad);
-        this.shake = 4; R.audio.play('big');
-        for (const o of [...this.bodies]) {
-          const dx = o.x - s.x, dy = o.y - s.y, d = Math.hypot(dx, dy) || 1;
-          if (!o.dead && !o.shot && o.kind === 'chunk' && !(o.armed > 0) && d < rad + o.r) this.breakBody(o, c + 1, dx / d, dy / d - 0.4, 150);
-        }
-        return;
-      }
-      if (!a.shards) return this.breakBody(s, c, -nx * 0.4, -0.8, 120);
-      s.dead = true; this.stats.broken++;
-      this.fx.shatter(s, c, nx, ny);
-      const g = ++this.gen, n = s.size === 3 ? 7 : 4;
-      for (let i = 0; i < n; i++) {
-        const q = (i / n) * Math.PI * 2 + rand(-0.2, 0.2);
-        this.bodies.push({
-          kind: 'chunk', type: s.type, size: 1, r: R.RADIUS[1], x: s.x + Math.cos(q) * 3, y: s.y + Math.sin(q) * 3,
-          vx: Math.cos(q) * 190, vy: Math.sin(q) * 190, g: GRAV, chain: c, gen: g, armed: 1, spr: i % 3,
-        });
-      }
+      const m = AMMO[s.type], c = s.chain;
+      this.breakBody(s, c, -nx * 0.4, -0.8, 120);
+      if (m.blast) this.boom(s.x, s.y, m.blast + s.size * 7, c, m.c);
+      if (!m.freeze) return;
+      const rad = m.freeze + s.size * 7;
+      this.fx.blast(s.x, s.y, rad, m.c, true);
+      R.audio.play('freeze');
+      for (const o of this.bodies) if (!o.dead && !o.shot && o.kind === 'chunk' && !(o.armed > 0) && Math.hypot(o.x - s.x, o.y - s.y) < rad + o.r) o.frozen = FREEZE_TIME;
     }
     // la máquina apunta sola en la pantalla de título
     demoSling(dt) {
@@ -456,6 +472,39 @@
       const t = this.bodies.filter((b) => b.kind === 'chunk' && b.y > 10 && b.y < this.heldY - 20 && b.x > 0 && b.x < this.W)[0];
       const T = t ? Math.hypot(t.x - this.robot.x, t.y - this.heldY) / SHOT_SPEED : 0;
       this.launch(t ? Math.max(-MAX_TILT, Math.min(MAX_TILT, Math.atan2(t.x + t.vx * T - this.robot.x, this.heldY - t.y - t.vy * T))) : 0);
+    }
+    // trayectoria con sus rebotes y lo que hará al dar: cada munición se ve distinta antes de soltar
+    drawPath(ctx, a, thin) {
+      const m = AMMO[this.held.type], s = this.shotFrom(a), dt = 1 / 120, T = (this.up.escudo ? 1.5 : 1) * (thin ? 0.6 : 1);
+      const seen = new Set(), ring = (x, y, r) => {
+        const n = Math.ceil(r * 1.6);
+        for (let i = 0; i < n; i++) { const q = (i / n) * Math.PI * 2 + this.time * 2; ctx.fillRect(R.snap(x + Math.cos(q) * r), R.snap(y + Math.sin(q) * r), 1.5, 1.5); }
+      };
+      let hits = m.hits(this.held.size);
+      for (let i = 1; i < T * 120; i++) {
+        s.vy += s.g * dt; s.x += s.vx * dt; s.y += s.vy * dt;
+        if (s.x < s.r) { s.x = s.r; s.vx = Math.abs(s.vx) * 0.9; }
+        if (s.x > this.W - s.r) { s.x = this.W - s.r; s.vx = -Math.abs(s.vx) * 0.9; }
+        this.ceiling(s);
+        const o = this.bodies.find((b) => b.kind === 'chunk' && !b.shot && !(b.armed > 0) && !seen.has(b) && Math.hypot(b.x - s.x, b.y - s.y) < b.r + s.r + HIT_PAD);
+        if (o) {
+          seen.add(o);
+          ctx.globalAlpha = 1; ctx.fillStyle = m.c;
+          for (const [ux, uy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+            const q = o.r + 4, x = R.snap(o.x + ux * q), y = R.snap(o.y + uy * q);
+            ctx.fillRect(ux < 0 ? x : x - 3, y, 4, 1); ctx.fillRect(x, uy < 0 ? y : y - 3, 1, 4);
+          }
+          if (m.fire) ring(o.x, o.y, m.fire + o.size * 4);
+          if (m.blast || m.freeze) ring(s.x, s.y, (m.blast || m.freeze) + this.held.size * 7);
+          if (--hits <= 0) break;
+        }
+        if (i % (m.speed ? 1 : thin ? 7 : 5)) continue; // el metal, una línea continua
+        ctx.globalAlpha = 1 - (i / (T * 120)) * 0.7;
+        const z = thin ? 1 : 2;
+        ctx.fillStyle = '#14161f'; ctx.fillRect(R.snap(s.x) - 1, R.snap(s.y) - 1, z + 1, z + 1);
+        ctx.fillStyle = m.c; ctx.fillRect(R.snap(s.x) - 0.5, R.snap(s.y) - 0.5, z, z);
+      }
+      ctx.globalAlpha = 1;
     }
     drawSling(ctx) {
       const rb = this.robot, gy = this.groundY, h = this.held, rx = R.snap(rb.x);
@@ -470,27 +519,7 @@
       }
       const aiming = !!this.anchor && this.aimT > GRACE, a = aiming ? this.aimAngle() : 0;
       if (aiming) {
-        // trayectoria con sus rebotes, hasta lo primero que toca
-        const s = this.shotFrom(a), dt = 1 / 120, T = this.up.escudo ? 1.5 : 1;
-        for (let i = 1; i < T * 120; i++) {
-          s.vy += s.g * dt; s.x += s.vx * dt; s.y += s.vy * dt;
-          if (s.x < s.r) { s.x = s.r; s.vx = Math.abs(s.vx) * 0.9; }
-          if (s.x > this.W - s.r) { s.x = this.W - s.r; s.vx = -Math.abs(s.vx) * 0.9; }
-          this.ceiling(s);
-          const o = this.bodies.find((b) => b.kind === 'chunk' && !b.shot && !(b.armed > 0) && Math.hypot(b.x - s.x, b.y - s.y) < b.r + s.r + HIT_PAD);
-          if (o) {
-            ctx.fillStyle = '#ffd24d';
-            for (const [ux, uy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
-              const q = o.r + 4, x = R.snap(o.x + ux * q), y = R.snap(o.y + uy * q);
-              ctx.fillRect(ux < 0 ? x : x - 3, y, 4, 1); ctx.fillRect(x, uy < 0 ? y : y - 3, 1, 4);
-            }
-            break;
-          }
-          if (i % 5) continue;
-          ctx.globalAlpha = 1 - (i / (T * 120)) * 0.7;
-          ctx.fillStyle = '#14161f'; ctx.fillRect(R.snap(s.x) - 1, R.snap(s.y) - 1, 3, 3);
-          ctx.fillStyle = '#ffffff'; ctx.fillRect(R.snap(s.x) - 0.5, R.snap(s.y) - 0.5, 2, 2);
-        }
+        this.angles(a).forEach((q, i, all) => this.drawPath(ctx, q, all.length > 1));
         ctx.globalAlpha = 1;
       }
       // el meteorito tira de las gomas hacia atrás
@@ -505,6 +534,14 @@
         for (let i = 0; i <= n; i++) ctx.fillRect(R.snap(x0 + ((x1 - x0) * i) / n) - 0.5, R.snap(y0 + ((y1 - y0) * i) / n), 1, 1);
       }
       R.blit(ctx, spr, R.snap(hx) - spr.width / R.PX / 2, R.snap(hy) - spr.height / R.PX / 2);
+      // qué munición es: aro de su color y nombre
+      const m = AMMO[h.type];
+      ctx.fillStyle = m.c;
+      for (let i = 0; i < 10; i++) { const q = (i / 10) * Math.PI * 2 + this.time * 4; ctx.fillRect(R.snap(hx + Math.cos(q) * (h.r + 3)), R.snap(hy + Math.sin(q) * (h.r + 3)), 1.5, 1.5); }
+      if (!this.demo) {
+        const half = (R.textWidth(m.text) / 2 + 3) * this.zoom;
+        this.text(ctx, m.text, Math.max(half, Math.min(this.W - half, rx)), gy + 11 * this.zoom, m.c, 'center');
+      }
       // lo que queda de cámara lenta
       if (aiming && this.slowT < SLOW_MAX && !this.demo) {
         const w = 24 * (1 - this.slowT / SLOW_MAX);
@@ -737,6 +774,7 @@
       for (let i = 0; i < n; i++) {
         const b = this.bodies[i];
         if (b.dead) continue;
+        if (b.frozen > 0) { b.frozen -= dt; continue; }
         b.vy += (b.kind === 'grain' ? GRAV : b.g) * dt;
         if (this.wind > 0) b.vx += this.windDir * (b.kind === 'grain' ? 90 : 60 / b.size) * dt;
         if (b.gx) b.vx += b.gx * dt;
@@ -967,9 +1005,9 @@
           ctx.fillStyle = R.MAT_INFO[b.mat].color; ctx.fillRect(x, y, 2, 2);
           ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.fillRect(x, y, 1, 0.5);
         } else {
-          const s = R.meteorSprites[b.type][b.size][b.spr], tr = R.trailSprites[b.type][b.size];
+          const base = R.meteorSprites[b.type][b.size][b.spr], s = b.frozen > 0 && (b.frozen > 0.7 || Math.floor(b.frozen * 12) % 2) ? icedSprite(base) : base, tr = R.trailSprites[b.type][b.size];
           // la estela, solo en lo que cae del cielo
-          if (tr && b.gen === 0) {
+          if (tr && b.gen === 0 && !(b.frozen > 0)) {
             const f = tr[Math.floor(this.time * 11 + b.spr) % R.TRAIL_FRAMES];
             if (this.wide) {
               // la estela apunta hacia el sitio del que viene

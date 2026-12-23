@@ -70,6 +70,7 @@
         case 'shield': this.tone(240, 0.05, 'triangle', 0.03, 120); break;
         case 'rope': this.tone(420, 0.16, 'square', 0.03, 520); this.noise(0.08, 0.03, 2600); break;
         case 'grab': this.tone(620 - n * 120, 0.09, 'sine', 0.08, -200); this.tone(180, 0.08, 'square', 0.03, 60, 0.05); break;
+        case 'freeze': for (let i = 0; i < 6; i++) this.tone(2400 - i * 260, 0.16, 'sine', 0.04, -120, i * 0.045); this.noise(0.35, 0.04, 6000); break;
         case 'sling': this.noise(0.12, 0.07, 1400); this.tone(260 - n * 30, 0.18, 'triangle', 0.09, 420); break;
         case 'hop': this.tone(210 - n * 45, 0.07, 'triangle', 0.06, 70); break;
         case 'basket': this.tone(300, 0.05, 'triangle', 0.03, -80); break;
