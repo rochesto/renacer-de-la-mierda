@@ -37,15 +37,15 @@
     return Math.max(totalAtm(), Math.min(1, story.d.step / story.missions.length));
   }
 
-  // cómo se juega la lluvia: 'tiro' (tirachinas) y 'cuerda' (como en Pang) son pruebas; 'escudo', el control original
-  const control = () => (['cuerda', 'escudo'].includes(save.settings.control) ? save.settings.control : 'tiro');
+  // la lluvia se juega con el tirachinas ('tiro'); el Laboratorio permite volver al escudo original
+  const control = () => (save.settings.control === 'escudo' ? 'escudo' : 'tiro');
 
   // ---------- tamaño ----------
   let H = 320;
   // el lienzo tiene R.PX píxeles reales por cada píxel lógico
-  // con las pruebas, la lluvia se ve con la cámara alejada (Z > 1): caben más píxeles lógicos
+  // con el tirachinas, la lluvia se ve con la cámara alejada (Z > 1): caben más píxeles lógicos
   let Z = 1;
-  const rainZoom = () => (control() !== 'escudo' ? R.ROPE_ZOOM : 1);
+  const rainZoom = () => (control() === 'tiro' ? R.SLING_ZOOM : 1);
   function sizeCanvas(z = 1) { Z = z; canvas.width = Math.round(W * Z) * R.PX; canvas.height = Math.round(H * Z) * R.PX; }
   function computeH() {
     const r = app.getBoundingClientRect();
@@ -401,13 +401,9 @@
   $('f-city').addEventListener('click', showCity);
   $('c-menu').addEventListener('click', showTitle);
 
-  const ctlBtns = [...document.querySelectorAll('#control button')];
-  function refreshControl() {
-    for (const b of ctlBtns) b.setAttribute('aria-pressed', b.dataset.c === control());
-    for (const p of document.querySelectorAll('.howto [data-c]')) p.classList.toggle('hidden', p.dataset.c !== control());
-  }
-  for (const b of ctlBtns) b.addEventListener('click', () => { save.settings.control = b.dataset.c; persist(); refreshControl(); startDemo(); });
-  refreshControl();
+  const oldShield = $('old-shield');
+  oldShield.checked = control() === 'escudo';
+  oldShield.addEventListener('change', () => { save.settings.control = oldShield.checked ? 'escudo' : 'tiro'; persist(); startDemo(); });
 
   const atm = $('atm');
   atm.value = save.settings.atm;

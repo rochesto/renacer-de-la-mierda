@@ -9,9 +9,8 @@ Diseño completo: [docs/GDD.md](docs/GDD.md).
 
 Prototipo jugable de las fases de **Lluvia**, **Taller** y **Ciudad**, sin motor gráfico (HTML5 Canvas + JS puro):
 
-- **Tirachinas** (prueba): el imán atrapa un meteorito, arrastras hacia atrás para apuntar y al soltar lo lanzas contra los demás. Se elige en el menú.
-- **Cuerda** (prueba, como en *Pang*): arrastra abajo para moverte y suelta para lanzarla. Lo que toca se parte en dos trozos que rebotan. Se elige en el menú.
-- **Escudo** (control original): dedo en la franja de abajo: te mueves y rompes; los trozos rompen en cadena.
+- **Tirachinas**: mueves el robot con el dedo abajo y su imán atrapa un meteorito; arrastras hacia atrás para apuntar y al soltar lo lanzas contra los demás. Los trozos rompen en cadena.
+- **Municiones**: cada material hace algo distinto (atraviesa, explota, congela, prende o sale en perdigones), y lo pequeño no rompe lo grande.
 - El material roto se queda en el suelo; entre oleadas, el robot lo recoge solo.
 - Si un meteorito grande llega al suelo, aplasta el material que hay debajo.
 - Materiales: grava, hierro, níquel, hielo y gas.
@@ -28,7 +27,7 @@ Prototipo jugable de las fases de **Lluvia**, **Taller** y **Ciudad**, sin motor
 - **Regalos**: al terminar cada ciudad, los humanos pintan algo en el robot, y se queda.
 - **Mejoras del robot**: cinco, que se abren al crecer la población y se pagan en el Taller.
 - **Aspecto que cambia**: el mundo pasa de ruinas oxidadas a una ciudad limpia y verde según avanzas.
-- **Laboratorio** en el menú: deslizadores de atmósfera extra y de aspecto, y mejoras del robot, para probar el
+- **Laboratorio** en el menú: deslizadores de atmósfera extra y de aspecto, mejoras del robot y el escudo original, para probar el
   riesgo principal del diseño. Cada partida guarda sus unidades por minuto.
 
 ## Cómo jugarlo
@@ -50,7 +49,7 @@ y abre la dirección desde el móvil. En el ordenador se juega con el ratón.
 index.html      pantallas y carga de scripts
 css/style.css   estilos de menús
 js/pixel.js     azar con semilla y fuente 3x5
-js/style.js     el aspecto: fondo, meteoritos, robot y escudo, del óxido al mundo limpio
+js/style.js     el aspecto: fondo, meteoritos, robot e imán, del óxido al mundo limpio
 js/buildings.js dibujo de edificios, suelo de la ciudad y habitantes
 js/machines.js  dibujo del Taller, iconos de materiales, gestos y colores de los menús
 js/ending.js    la escena del final de cada ciudad

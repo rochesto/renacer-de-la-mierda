@@ -24,8 +24,9 @@ material para volver a hacer habitable el mundo y convencer a los humanos de que
 
 ### 3.1 Lluvia
 
-- **Dedo en la franja de abajo → escudo.** El robot se mueve hacia el dedo. Lo que cae
-  sobre el escudo se rompe en trozos, y esos trozos rompen en cadena lo que tocan.
+- **Atrapa y lanza.** Con el dedo en la franja de abajo el robot se mueve, y su imán atrapa el
+  meteorito que le cae encima. Arrastras hacia atrás para apuntar, con el tiempo casi parado, y al
+  soltar lo lanzas contra los demás. Lo que se rompe suelta trozos que siguen la cadena.
 - **El material roto se queda en el suelo**, en montones.
 - **Cuando dejan de caer meteoritos, el robot lo recoge solo**, barriendo el suelo. No hay
   que hacer nada: es la pausa entre oleadas.
@@ -34,70 +35,48 @@ material para volver a hacer habitable el mundo y convencer a los humanos de que
 - Son 3 oleadas de 32 s con su recogida (unos 2 minutos). Termina antes si se llena la bodega.
 
 *Cambio:* antes había que soltar el dedo para abrir una cesta y atrapar el material en el
-aire. Al probarlo resultó muy difícil de manejar.
+aire. Al probarlo resultó muy difícil de manejar. Después se jugó con un **escudo** que rompía lo que
+caía encima, y se probó una **cuerda** hacia arriba como en *Pang*. El tirachinas fue el elegido. El
+escudo queda en el Laboratorio para comparar.
 
 **Reglas concretas del prototipo [prototipo]:**
 
 | Cosa | Regla |
 |---|---|
 | Tamaños | Meteoritos grandes (3), medianos (2) y pequeños (1). |
-| Romper | Grande → 3 medianos. Mediano → 2–3 pequeños. Pequeño → 1–2 granos de material. |
-| Cadena | Un trozo recién roto queda "armado" 0,7 s y rompe cualquier meteorito que toque. Cada eslabón suma uno al contador **CADENA xN**. |
-| Escudo | Rompe trozos y los lanza con fuerza hacia arriba, en la dirección del impacto (sirve para apuntar cadenas). Los trozos rebotan en los bordes de la pantalla casi sin perder velocidad. |
+| Romper | Grande → 3 medianos. Mediano → 2–3 pequeños. Pequeño → 2–3 granos de material. |
+| Cadena | Un trozo recién roto queda "armado" 1,1 s y rompe lo que toque, si no es más grande que él. Cada eslabón suma uno al contador **CADENA xN**. |
 | Aplastar | Al tocar el suelo, el grande destruye el material a 26 px a cada lado; el mediano, a 8 px; el pequeño, nada. Una franja roja en el suelo avisa de dónde caerá un grande. |
 | Suelo | El trozo que cae sin rematar no deja material. Además daña el pueblo según su tamaño (ver §3.4). |
-| Sin escudo | Si te cae encima algo mediano o grande, quedas aturdido 0,8 s. |
 | Bodega | 120 u (180 con mejora). |
-| Ritmo | De ~0,9 a ~2,2 meteoritos/s a lo largo de la lluvia, más ráfagas de "LLUVIA FUERTE" cada ~20 s. |
+| Ritmo | De ~0,7 a ~1,8 meteoritos/s a lo largo de la lluvia, más ráfagas de "LLUVIA FUERTE" cada ~20 s. |
 
-**Control de tirachinas [prueba]** (se elige en el menú; misma cámara alejada y misma caída en diagonal que la cuerda):
+**Tirachinas:**
 
 | Cosa | Regla |
 |---|---|
+| Cámara | Alejada: el mundo es 1,5 veces más ancho y más alto (270 px), así que el robot tiene más recorrido. Los textos y la franja del dedo no cambian de tamaño. El robot y lo que cae van un 20% más rápido. |
+| Diagonal | Los meteoritos caen inclinados entre 22 y 37 grados, desde cualquiera de los dos lados, y pueden entrar por un lateral. En la primera lección, menos. La franja roja marca dónde va a caer un grande. |
 | Atrapar | El imán del robot atrapa lo que le cae encima: lo que viene del cielo y los trozos medianos. Los trozos pequeños los convierte en material. |
-| Apuntar | Con algo atrapado, el dedo tira hacia atrás y el tiro sale al contrario. Se ve la trayectoria con sus rebotes y lo primero que tocará. El tiempo va al 18% durante 1,8 s como máximo. |
+| Apuntar | Con algo atrapado, el dedo tira hacia atrás y el tiro sale al contrario. Se ve la trayectoria con sus rebotes y lo primero que tocará. El tiempo va al 18% durante 1,8 s como máximo. El punto de partida acompaña al dedo hasta que se para (0,3 s como mucho), para que el impulso de moverse no tuerza el tiro, y se dibuja en la franja. |
 | Lanzar | Al soltar. Los trozos de lo que rompe siguen la cadena durante 1,1 s. |
 | Fallar | El meteorito vuelve a caer. Se puede atrapar otra vez. |
 | Munición | **Roca:** rompe tantos como su tamaño más uno. **Metal:** vuela recto y rápido y atraviesa hasta 12. **Gas:** explosión grande al primer golpe. **Hielo:** congela 3,5 s en el aire lo que hay alrededor. **Carbón:** cada cosa que rompe explota. **Arena:** 5 perdigones en abanico (de 3 a 7 según tamaño). |
 | Tamaño | Lo pequeño no rompe lo que es más grande: rebota. Vale para los tiros, los trozos en cadena y las explosiones de algo pequeño. El gas (siempre mediano o grande) rompe de todo. Al apuntar, un aspa roja marca lo que no se va a romper. A cambio, cada trozo pequeño deja 2 o 3 granos. |
 | Distinguirla | Al atraparla salen su nombre y un aro de su color; la trayectoria enseña el efecto antes de soltar (radio de explosión o de hielo, línea continua del metal, abanico de la arena). |
-| Riesgo | Mientras sujetas uno no te mueves, y lo mediano o grande que te caiga encima te golpea. |
-| Mejora | El *Equipo reforzado* da más imán y una trayectoria más larga. |
+| Fin de oleada | Cuando no queda nada que romper, lo atrapado y los tiros que vuelven a caer se deshacen en material. |
+| Riesgo | Mientras sujetas uno no te mueves, y lo mediano o grande que te caiga encima te aturde 0,8 s. Luego hay 1,2 s sin poder recibir otro golpe. |
+| Mejora | El *Imán potente* atrapa desde más lejos y enseña más trayectoria. |
 
-Medición (12 lluvias de un bot por fila, sin mejoras): 48, 42 y 40 u/min con reacción de 0,1, 0,35 y 0,6 s
-sin atmósfera; 50 y 41 u/min con 100% de atmósfera (0,1 y 0,6 s). Cadenas de x6–7.
-
-**Control de cuerda [prueba]** (como en *Pang*; se elige en el menú, y el escudo sigue disponible para comparar):
-
-| Cosa | Regla |
-|---|---|
-| Un dedo | Arrastras en la franja de abajo para moverte y apuntar (una guía marca la vertical). **Al soltar**, el robot termina de llegar y lanza la cuerda. Un toque es "ve ahí y lanza". |
-| Cámara | Alejada: el mundo es 1,5 veces más ancho y más alto (270 px), así que el robot tiene más recorrido. Los textos y la franja del dedo no cambian de tamaño. El robot y lo que cae van un 20% más rápido. |
-| Diagonal | Los meteoritos caen inclinados entre 22 y 37 grados, desde cualquiera de los dos lados, y pueden entrar por un lateral. En la primera lección, menos. La franja roja marca dónde va a caer un grande. |
-| Cuerda | Sube a 440 px/s. Rompe toda ella, no solo la punta, y se gasta con lo primero que toca. No hay otra hasta que acaba la anterior. |
-| Trozos | Todo se parte en **dos**, uno a cada lado, y los trozos **rebotan**: 3 botes el mediano y 2 el pequeño. Después caen como siempre: no dejan material y dañan el pueblo. |
-| Aplastar | Botar no aplasta. Una franja roja avisa del mediano que ya no tiene botes. |
-| Sin protección | Lo mediano o grande que cae sobre el robot lo aturde 0,8 s; luego hay 1,2 s sin poder recibir otro golpe. |
-| Ritmo | Cae un 28% menos que con el escudo, y las ráfagas son de 4 en vez de 6. |
-| Mejora | El *Equipo reforzado* (antes Escudo ancho) da dos cuerdas a la vez, o más radio con el escudo. |
-
-Medición (16 lluvias de un bot por fila, sin mejoras; u/min y golpes por lluvia):
-
-| Atmósfera | Reacción | Escudo | Cuerda | Golpes con cuerda |
-|---|---|---|---|---|
-| 0% | 0,1 s | 84 | 83 | 3 |
-| 0% | 0,6 s | 59 | 59 | 6 |
-| 100% | 0,1 s | 57 | 58 | 1 |
-| 100% | 0,6 s | 51 | 57 | 1 |
-
-Rinde parecido, con cadenas más cortas (x4 frente a x8). Queda por ver con personas si es más divertida.
+Medición (12 lluvias de un bot por fila, sin mejoras): 49, 36 y 37 u/min con reacción de 0,1, 0,35 y 0,6 s
+sin atmósfera; 50 y 43 u/min con 100% de atmósfera (0,1 y 0,6 s). Cadenas de x6–7.
 
 **Efectos [prototipo]** (`js/fx.js`; no cambian ninguna regla):
 
 | Momento | Qué se ve y se oye |
 |---|---|
 | Romper | Destello blanco, onda y esquirlas con los colores del propio meteorito. Cada material se rompe y suena distinto: el metal suelta chispas, el hielo brilla, la arena hace polvo y el gas, nubes. Lo grande suena más grave y congela la imagen 55 ms. |
-| Escudo | Se enciende en el punto del golpe y la onda recorre el arco. |
+| Atrapar y lanzar | El imán se enciende al atrapar. El meteorito tensa las gomas y sale con una estela del color de su munición. |
 | Cadena | Un rayo une el trozo con lo que rompe, y la onda pasa a ser dorada y más ancha. |
 | Material al suelo | El grano brilla un instante al posarse. |
 | Recoger | La tolva se despliega, los montones tiemblan al acercarse y los granos vuelan dentro. La nota sube mientras no pare de tragar y un contador suma en directo. Al acabar, resumen por material. |
@@ -248,8 +227,8 @@ se pagan una vez en el Taller y son para siempre.
 | Motor | 2 | 2 acero |
 | Red de suelo: los trozos pequeños que se escapan dejan material | 4 | 3 acero + 2 bloques |
 | Bodega +50% | 6 | 8 bloques |
-| Imán: arrastra el material del suelo hacia el robot | 8 | 4 acero + 4 níquel |
-| Equipo reforzado | 12 | 6 acero + 6 oxígeno |
+| Imán de suelo: arrastra el material del suelo hacia el robot | 8 | 4 acero + 4 níquel |
+| Imán potente | 12 | 6 acero + 6 oxígeno |
 
 Medición (12 partidas de un bot): la primera llega en las lluvias 3–6 y luego cae una por
 lluvia, más o menos. La quinta queda para después del tutorial. El Laboratorio puede activarlas gratis.
