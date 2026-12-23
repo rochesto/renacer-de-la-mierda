@@ -70,10 +70,11 @@
       const len = Math.floor(ctx.sampleRate * 0.3), b = (this.noise = ctx.createBuffer(1, len, ctx.sampleRate)), a = b.getChannelData(0);
       for (let i = 0; i < len; i++) a[i] = Math.random() * 2 - 1;
     }
+    // las ganancias parten de 0: si no, el primer instante sonaría al máximo y daría un chasquido
     voice(type, midi, at, dur, vol, { attack = 0.008, cut = 0, detune = 0, echo = false } = {}) {
       const c = this.c, o = c.createOscillator(), g = c.createGain();
       o.type = type; o.frequency.value = hz(midi); o.detune.value = detune;
-      g.gain.setValueAtTime(0.0001, at);
+      g.gain.value = 0; g.gain.setValueAtTime(0.0001, at);
       g.gain.linearRampToValueAtTime(vol, at + attack);
       g.gain.setValueAtTime(vol, Math.max(at + attack, at + dur * 0.55));
       g.gain.linearRampToValueAtTime(0.0001, at + dur);
@@ -87,7 +88,7 @@
       for (const [k, v] of [[1, 1], [3, 0.22]]) {
         const o = c.createOscillator(), g = c.createGain();
         o.frequency.value = hz(midi) * k;
-        g.gain.setValueAtTime(0.0001, at); g.gain.linearRampToValueAtTime(vol * v, at + 0.005);
+        g.gain.value = 0; g.gain.setValueAtTime(0.0001, at); g.gain.linearRampToValueAtTime(vol * v, at + 0.005);
         g.gain.exponentialRampToValueAtTime(0.0001, at + Math.max(0.7, dur) / Math.sqrt(k));
         o.connect(g); g.connect(this.out); g.connect(this.wet);
         o.start(at); o.stop(at + Math.max(0.7, dur) + 0.05);
@@ -96,13 +97,13 @@
     hit(at, dur, vol, freq, type) {
       const c = this.c, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
       s.buffer = this.noise; f.type = type; f.frequency.value = freq;
-      g.gain.setValueAtTime(vol, at); g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+      g.gain.value = 0; g.gain.setValueAtTime(vol, at); g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
       s.connect(f); f.connect(g); g.connect(this.out); s.start(at); s.stop(at + dur);
     }
     kick(at) {
       const c = this.c, o = c.createOscillator(), g = c.createGain();
       o.frequency.setValueAtTime(130, at); o.frequency.exponentialRampToValueAtTime(42, at + 0.11);
-      g.gain.setValueAtTime(0.09, at); g.gain.exponentialRampToValueAtTime(0.0001, at + 0.2);
+      g.gain.value = 0; g.gain.setValueAtTime(0.09, at); g.gain.exponentialRampToValueAtTime(0.0001, at + 0.2);
       o.connect(g); g.connect(this.out); o.start(at); o.stop(at + 0.22);
     }
     // nivel 0: ciudad y menús; 1: recogida; 2, 3 y 4: oleadas de la lluvia

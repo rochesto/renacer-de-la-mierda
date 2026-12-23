@@ -21,6 +21,7 @@
       o.type = type;
       o.frequency.setValueAtTime(freq, t);
       if (slide) o.frequency.linearRampToValueAtTime(Math.max(20, freq + slide), t + dur);
+      g.gain.value = 0;
       g.gain.setValueAtTime(vol, t);
       g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
       o.connect(g).connect(c.destination);
