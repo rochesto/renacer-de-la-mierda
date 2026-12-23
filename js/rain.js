@@ -17,7 +17,10 @@
   const ARMED_TIME = 0.7;    // segundos en los que un trozo rompe lo que toca
 
   // control de cuerda
-  const ROPE_SPEED = 330;    // lo que sube por segundo (px)
+  R.ROPE_ZOOM = 1.5;         // la cámara se aleja: el mundo es 1,5 veces más ancho y más alto
+  const ROPE_SPEED = 440;    // lo que sube por segundo (px)
+  const ROPE_MOVE = 1.2;     // el robot corre algo más, porque tiene más recorrido
+  const ROPE_FALL = 1.2;     // y lo que cae también, porque viene de más alto
   const ROPE_PAD = 2.5;      // margen a cada lado de la cuerda, para que acertar a lo pequeño sea justo
   const ROPE_RATE = 0.72;    // caen menos meteoritos que con el escudo: cada uno pide varios tiros
   const HOPS = [0, 2, 3];    // botes de cada tamaño antes de deshacerse en el suelo
@@ -56,7 +59,8 @@
   class Rain {
     constructor(W, H, cfg) {
       this.W = W; this.H = H;
-      this.groundY = H - 58;
+      const z = (this.zoom = cfg.zoom || 1); // los textos y la franja del dedo mantienen su tamaño en pantalla
+      this.groundY = H - 58 * z;
       this.demo = !!cfg.demo;
       this.atm = cfg.atm || 0;
       const up = (this.up = cfg.upgrades || {});
@@ -64,7 +68,7 @@
       this.shieldR = up.escudo ? 24 : 18;
       this.rope = cfg.control === 'cuerda';
       this.ropes = []; this.maxRopes = up.escudo ? 2 : 1;
-      this.speed = up.motor ? 240 : 150;
+      this.speed = (up.motor ? 240 : 150) * (this.rope ? ROPE_MOVE : 1);
       this.city = cfg.city || null;
       this.def = this.city ? this.city.def : R.CITIES.piedra;
       this.wind = 0; this.windDir = 1; this.windT = rand(7, 11); // tormentas de arena
@@ -98,7 +102,7 @@
     }
 
     get shieldCY() { return this.groundY - 8; }
-    get stripTop() { return this.groundY - 22; }
+    get stripTop() { return this.groundY - 22 * this.zoom; }
 
     // ---------- entrada ----------
     pointerDown(x, y) {
@@ -133,7 +137,7 @@
       const r = R.RADIUS[size];
       const b = {
         kind: 'chunk', type, size, r,
-        x: easy ? Math.max(r + 4, Math.min(this.W - r - 4, this.robot.x + rand(-45, 45))) : rand(r + 4, this.W - r - 4), y: -r - 4,
+        x: easy ? Math.max(r + 4, Math.min(this.W - r - 4, this.robot.x + rand(-45, 45) * this.zoom)) : rand(r + 4, this.W - r - 4), y: -r - 4,
         vx: rand(-12, 12),
         vy: type === 'gas' ? rand(20, 30) : rand(36, 58) + this.time * 0.12,
         g: type === 'gas' ? 0 : 8,
@@ -142,6 +146,7 @@
         // con atmósfera algunos meteoritos pequeños se queman antes de llegar
         burnY: size === 1 && Math.random() < a * 0.35 ? rand(0.3, 0.75) * this.groundY : 0,
       };
+      if (this.rope) b.vy *= ROPE_FALL;
       if (this.demo) b.vy *= 0.8;
       this.stats.meteors++;
       this.stats.spawnedMass += size === 3 ? 18 : size === 2 ? 6 : 3;
@@ -165,7 +170,7 @@
 
     // las cadenas cercanas comparten cartel, para que no se amontonen y tapen la rotura
     chainPopup(x, y, chain) {
-      let p = this.popups.find((q) => q.chain && Math.hypot(q.x - x, q.y - y) < 45);
+      let p = this.popups.find((q) => q.chain && Math.hypot(q.x - x, q.y - y) < 45 * this.zoom);
       if (!p) { this.popup(x, y, ''); p = this.popups[this.popups.length - 1]; p.chain = 0; }
       p.chain = Math.max(p.chain, chain); p.life = 1;
       p.text = 'CADENA X' + p.chain;
@@ -342,7 +347,7 @@
       // guía de puntería
       if (!this.demo && this.driving && this.phase === 'cae' && rb.stun <= 0) {
         ctx.fillStyle = 'rgba(255,255,255,0.28)';
-        for (let y = gy - R.ROBOT_H - 6; y > 45; y -= 8) ctx.fillRect(R.snap(rb.targetX), y, 0.5, 2);
+        for (let y = gy - R.ROBOT_H - 6; y > 45 * this.zoom; y -= 8) ctx.fillRect(R.snap(rb.targetX), y, 0.5, 2);
       }
       for (const p of this.ropes) {
         const x = R.snap(p.x), top = R.snap(p.y);
@@ -403,7 +408,7 @@
 
     // lo que llega al suelo golpea el pueblo según su tamaño
     hitTown(b) {
-      const h = this.city.hit(b.x, b.size, this.townRun);
+      const h = this.city.hit(b.x - this.W / 2 + 90, b.size, this.townRun);
       if (!h) return;
       const ruin = h.state === R.CITY_RULES.RUIN;
       const text = ruin ? 'DESTRUIDO!' : 'AVERIA!';
@@ -466,7 +471,7 @@
       if (falling) this.burstT -= dt;
       if (this.burstT <= 0 && !this.demo && !this.lesson) {
         this.burstLeft = this.rope ? 4 : 6; this.burstT = rand(18, 26);
-        this.popup(this.W / 2, 60, 'LLUVIA FUERTE', '#ffb347', 2);
+        this.popup(this.W / 2, 60 * this.zoom, 'LLUVIA FUERTE', '#ffb347', 2);
         R.audio.play('burst');
       }
       if (this.burstLeft > 0) {
@@ -588,14 +593,14 @@
         if (falling) this.windT -= dt;
         if (this.windT > 0) return;
         this.wind = 5; this.windT = rand(9, 14); this.windDir = Math.random() < 0.5 ? -1 : 1; this.blowT = 0;
-        this.popup(this.W / 2, 74, this.windDir > 0 ? 'VIENTO >>>' : '<<< VIENTO', '#f5dc9a', 2);
+        this.popup(this.W / 2, 74 * this.zoom, this.windDir > 0 ? 'VIENTO >>>' : '<<< VIENTO', '#f5dc9a', 2);
         R.audio.play('steam');
         return;
       }
       this.wind -= dt;
       this.blowT += dt;
       if (this.blowT > 0.3) { this.blowT = 0; this.slide(() => this.windDir); }
-      for (let i = 0; i < 2; i++) this.parts.push({ x: this.windDir > 0 ? -2 : this.W + 2, y: rand(20, this.groundY), vx: this.windDir * rand(140, 240), vy: rand(-4, 8), life: 1.2, max: 1.2, g: 0, c: Math.random() < 0.5 ? '#f5dc9a' : '#c79a5b' });
+      for (let i = 0; i < 2; i++) this.parts.push({ x: this.windDir > 0 ? -2 : this.W + 2, y: rand(20, this.groundY), vx: this.windDir * rand(140, 240), vy: rand(-4, 8), life: 1.2 * this.zoom, max: 1.2 * this.zoom, g: 0, c: Math.random() < 0.5 ? '#f5dc9a' : '#c79a5b' });
     }
 
     // ventisca: durante 5 s nieva fuerte, el suelo se hiela y el robot patina
@@ -604,12 +609,12 @@
         if (falling) this.iceT -= dt;
         if (this.iceT > 0) return;
         this.ice = 5; this.iceT = rand(10, 15); this.slip = 0; this.windDir = Math.random() < 0.5 ? -1 : 1;
-        this.popup(this.W / 2, 74, 'VENTISCA: PATINAS!', '#c8f4ff', 1);
+        this.popup(this.W / 2, 74 * this.zoom, 'VENTISCA: PATINAS!', '#c8f4ff', 1);
         R.audio.play('steam');
         return;
       }
       this.ice -= dt;
-      for (let i = 0; i < 5; i++) this.parts.push({ x: rand(-30, this.W + 30), y: -2, vx: this.windDir * rand(40, 90), vy: rand(110, 190), life: 2, max: 2, g: 0, c: Math.random() < 0.6 ? '#ffffff' : '#b8e4ff' });
+      for (let i = 0; i < 5; i++) this.parts.push({ x: rand(-30, this.W + 30), y: -2, vx: this.windDir * rand(40, 90), vy: rand(110, 190), life: 2 * this.zoom, max: 2 * this.zoom, g: 0, c: Math.random() < 0.6 ? '#ffffff' : '#b8e4ff' });
     }
 
     gotTotal() { let n = 0; for (const m of R.MATS) n += this.got[m]; return n; }
@@ -640,7 +645,7 @@
       const ok = [this.stats.broken >= 3, this.ground.length >= 12, this.wave >= 1, l.t > 5][l.step];
       if (ok) { l.step++; l.t = 0; if (l.step < 4) R.audio.play('chain', l.step); }
     }
-    drawLesson(ctx) {
+    drawLesson(ctx, W) {
       const text = [
         this.rope ? ['ARRASTRA ABAJO PARA MOVERTE', 'AL SOLTAR LANZAS LA CUERDA'] : ['PON EL DEDO ABAJO Y MUEVETE', 'EL ESCUDO ROMPE LOS METEORITOS'],
         ['EL MATERIAL SE QUEDA EN EL SUELO', this.rope ? 'LOS TROZOS REBOTAN: REMATALOS' : 'ROMPE MAS Y HAZ MONTONES'],
@@ -649,9 +654,9 @@
       ][this.lesson.step];
       if (!text) return;
       ctx.fillStyle = 'rgba(5,6,12,0.7)';
-      ctx.fillRect(0, 34, this.W, 25);
-      R.drawText(ctx, text[0], this.W / 2, 39, this.lesson.step === 2 ? '#f2c14e' : '#5ff4ff', 'center');
-      R.drawText(ctx, text[1], this.W / 2, 49, '#ffffff', 'center');
+      ctx.fillRect(0, 34, W, 25);
+      R.drawText(ctx, text[0], W / 2, 39, this.lesson.step === 2 ? '#f2c14e' : '#5ff4ff', 'center');
+      R.drawText(ctx, text[1], W / 2, 49, '#ffffff', 'center');
     }
 
     updateFx(dt) {
@@ -664,6 +669,13 @@
     }
 
     // ---------- dibujo ----------
+    // texto dentro del mundo, al mismo tamaño en pantalla con cualquier cámara
+    text(ctx, str, x, y, color, align, s) {
+      const z = this.zoom;
+      ctx.save(); ctx.scale(z, z);
+      R.drawText(ctx, str, x / z, y / z, color, align, s);
+      ctx.restore();
+    }
     draw(ctx) {
       const W = this.W, gy = this.groundY, rb = this.robot;
       ctx.save();
@@ -682,7 +694,7 @@
       if (!this.demo) {
         const pulse = 0.5 + 0.5 * Math.sin(this.time * 4);
         if (!this.everTouched || this.hintT > 0) {
-          R.drawText(ctx, this.rope ? 'ARRASTRA AQUI Y SUELTA' : 'MANTEN EL DEDO AQUI', W / 2, gy + 22, this.hintT > 0 ? '#ffd24d' : `rgba(255,255,255,${0.35 + 0.5 * pulse})`, 'center');
+          this.text(ctx, this.rope ? 'ARRASTRA AQUI Y SUELTA' : 'MANTEN EL DEDO AQUI', W / 2, gy + 22 * this.zoom, this.hintT > 0 ? '#ffd24d' : `rgba(255,255,255,${0.35 + 0.5 * pulse})`, 'center');
         }
         ctx.fillStyle = this.driving ? 'rgba(255,255,255,0.10)' : 'rgba(0,0,0,0.12)';
         ctx.fillRect(0, gy + 2, W, this.H - gy - 2);
@@ -806,23 +818,25 @@
 
       for (const p of this.popups) {
         ctx.globalAlpha = Math.min(1, p.life * 4);
-        const half = R.textWidth(p.text, p.s) / 2 + 3; // que no se corte en los bordes
-        R.drawText(ctx, p.text, Math.max(half, Math.min(W - half, p.x)), p.y, p.color, 'center', p.s);
+        const half = (R.textWidth(p.text, p.s) / 2 + 3) * this.zoom; // que no se corte en los bordes
+        this.text(ctx, p.text, Math.max(half, Math.min(W - half, p.x)), p.y, p.color, 'center', p.s);
       }
       ctx.globalAlpha = 1;
       // cuenta en directo de lo recogido
       if (this.phase === 'recoge' && !this.ended) {
         const n = this.gotTotal() - this.fx.inAir();
-        if (n > 0) R.drawText(ctx, '+' + n, this.gotX(), gy - 51 - (this.fx.gulp > 0.04 ? 1 : 0), '#3ddc84', 'center', 2);
+        if (n > 0) this.text(ctx, '+' + n, this.gotX(), gy - 51 - (this.fx.gulp > 0.04 ? 1 : 0), '#3ddc84', 'center', 2);
       }
-      this.fx.drawTally(ctx, W);
+      this.fx.drawTally(ctx, W, this.zoom);
       ctx.restore();
 
-      if (!this.demo) this.drawHud(ctx);
+      if (this.demo) return;
+      ctx.save(); ctx.scale(this.zoom, this.zoom);
+      this.drawHud(ctx, this.W / this.zoom, this.H / this.zoom);
+      ctx.restore();
     }
 
-    drawHud(ctx) {
-      const W = this.W;
+    drawHud(ctx, W, H) {
       const left = Math.max(0, this.waveLen - this.waveT);
       const m = Math.floor(left / 60), s = Math.floor(left % 60);
       R.drawText(ctx, m + ':' + String(s).padStart(2, '0'), 5, 5, left < 6 ? '#ff6b6b' : '#ffffff', 'left', 2);
@@ -846,12 +860,12 @@
       R.drawText(ctx, 'BODEGA ' + (this.load - this.fx.inAir()) + '/' + this.capacity, W - 5, by + 10, '#ffffff', 'right');
       R.drawText(ctx, 'ATM ' + Math.round(this.atm * 100) + '%', 5, 19, '#d8ecff');
 
-      if (this.lesson && !this.ended) this.drawLesson(ctx);
+      if (this.lesson && !this.ended) this.drawLesson(ctx, W);
       if (this.ended && !this.reported) {
         ctx.fillStyle = 'rgba(5,6,12,0.75)';
-        ctx.fillRect(0, this.H / 2 - 20, W, 34);
-        R.drawText(ctx, this.endReason, W / 2, this.H / 2 - 12, '#ffd24d', 'center', 2);
-        R.drawText(ctx, 'CARGANDO LA BODEGA...', W / 2, this.H / 2 + 4, '#ffffff', 'center');
+        ctx.fillRect(0, H / 2 - 20, W, 34);
+        R.drawText(ctx, this.endReason, W / 2, H / 2 - 12, '#ffd24d', 'center', 2);
+        R.drawText(ctx, 'CARGANDO LA BODEGA...', W / 2, H / 2 + 4, '#ffffff', 'center');
       }
     }
   }

@@ -237,12 +237,14 @@
       ctx.globalAlpha = 1;
     }
 
-    drawTally(ctx, W) {
+    // z: escala del texto cuando la cámara está alejada
+    drawTally(ctx, W, z = 1) {
       const y = this.tally;
       if (!y) return;
       const w = y.list.reduce((n, e) => n + R.textWidth(e.text) + 9, -4);
-      let x = Math.max(4, Math.min(W - w - 4, y.x - w / 2));
-      const top = this.groundY - 38;
+      let x = Math.max(4, Math.min(W / z - w - 4, y.x / z - w / 2));
+      const top = Math.round(this.groundY / z) - 38;
+      ctx.save(); ctx.scale(z, z);
       ctx.globalAlpha = Math.min(1, y.life * 2);
       for (const e of y.list) {
         ctx.fillStyle = '#14161f'; ctx.fillRect(Math.round(x), top + 1, 3, 4);
@@ -250,7 +252,7 @@
         R.drawText(ctx, e.text, x + 5, top, e.c);
         x += R.textWidth(e.text) + 9;
       }
-      ctx.globalAlpha = 1;
+      ctx.restore();
     }
   };
 })();

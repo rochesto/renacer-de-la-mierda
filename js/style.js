@@ -299,6 +299,8 @@
   R.makeBackground = function (W, H, gy, t, theme) {
     t = clamp(t);
     const p = new Px(W, H), desert = theme === 'desierto', ice = theme === 'helada', S = smooth(t), rnd = R.rng(4);
+    // el decorado está pensado para 180 px de ancho; en un mundo más ancho se reparte
+    const wide = W / 180, at = (x) => Math.round(x * wide), ox = Math.round((W - 180) / 2);
     const all = (y0, y1, on, col, al) => p.draw(0, y0, W, y1, on, col, al);
 
     // cielo
@@ -314,18 +316,18 @@
     }
 
     // sol: bajo y velado entre el polvo, alto y limpio al final
-    const sx = 128 + 18 * t, sy = gy - 66 - (gy - 66 - 58) * t * t, sr = 21 - 7 * t, sun = key(t, '#f8d890', '#fff0b8', '#ffe03c');
+    const sx = at(128) + 18 * t, sy = gy - 66 - (gy - 66 - 58) * t * t, sr = 21 - 7 * t, sun = key(t, '#f8d890', '#fff0b8', '#ffe03c');
     p.ball(sx, sy, sr + 3, sr + 3, mix(sun, 0xffffff, 0.35), 0);
     p.ball(sx, sy, sr, sr, sun, 0);
     p.draw(sx - sr, sy, sx + sr, sy + sr, (x, y) => Math.hypot(x - sx, y - sy) < sr, (x, y, b) => (b < (S * (y - sy)) / sr * 0.7 ? sky[5] : -1));
 
     const CL = key(t, pal('4a221e 6e3422 9a502a'), pal('d98a5c f3bb7c ffe6b0'), pal('8cc4f4 c8e8ff ffffff'));
-    if (!desert || t < 0.4) for (const [x, y, s] of [[26, 0.42, 1.3], [150, 0.33, 1.1], [80, 0.6, 0.8], [8, 0.2, 0.8]]) cloud(p, x, gy * y, s, CL, S);
+    if (!desert || t < 0.4) for (const [x, y, s] of [[26, 0.42, 1.3], [150, 0.33, 1.1], [80, 0.6, 0.8], [8, 0.2, 0.8]]) cloud(p, at(x), gy * y, s, CL, S);
     else cloud(p, 30, gy * 0.3, 0.7, CL, S);
 
     // columnas de humo que se apagan
     if (t < 0.5 && !desert) for (const [x0, h] of [[30, 44], [156, 50]]) for (let i = 0; i < 26; i++) {
-      const q = i / 26, x = x0 + q * 34 + Math.sin(i) * 3, y = gy - h - i * 4, r = 4 + q * 9, a = (0.75 - q * 0.7) * (1 - 2 * t);
+      const q = i / 26, x = at(x0) + q * 34 + Math.sin(i) * 3, y = gy - h - i * 4, r = 4 + q * 9, a = (0.75 - q * 0.7) * (1 - 2 * t);
       p.draw(x - r, y - r, x + r, y + r, (u, v) => Math.hypot(u - x, v - y) < r, (u, v, b) => (b < a ? (Math.hypot(u - x + 2, v - y + 2) < 2 + q * 6 ? 0x6e3422 : 0x2c1614) : -1));
     }
 
@@ -333,14 +335,14 @@
       const top = (x) => gy - base - amp * Math.sin(x * k + ph) - amp * 0.35 * Math.sin(x * k * 2.3 + ph * 2);
       all(gy - base - amp * 1.4, gy, (x, y) => y > top(x), (x, y, b) => { const d = y - top(x); return d < 1.5 || b < S * (0.6 - d / 14) ? hi : col; });
     };
-    if (ice) for (const [x0, h, w] of [[20, 74, 52], [96, 58, 44], [160, 84, 58]]) p.draw(x0 - w, gy - h, x0 + w, gy, (x, y) => y > gy - h + (Math.abs(x - x0) * h) / w + (noise(x, y, 5, 71) - 0.5) * 7, (x, y, b) => { const d = y - (gy - h), snow = d < h * (0.35 + 0.3 * t) + (noise(x, y, 4, 72) - 0.5) * 22; const lit = x < x0 + (noise(x, y, 6, 73) - 0.5) * 10; return snow ? key(t, lit ? '#a89c98' : '#746c70', lit ? '#e8e4f0' : '#a8b4d8', lit ? '#ffffff' : '#b0d4fc') : key(t, lit ? '#544848' : '#3c3438', lit ? '#7484b0' : '#5c6898', lit ? '#74a4e4' : '#5484cc'); });
+    if (ice) for (const [x0, h, w] of [[at(20), 74, 52 * wide], [at(96), 58, 44 * wide], [at(160), 84, 58 * wide]]) p.draw(x0 - w, gy - h, x0 + w, gy, (x, y) => y > gy - h + (Math.abs(x - x0) * h) / w + (noise(x, y, 5, 71) - 0.5) * 7, (x, y, b) => { const d = y - (gy - h), snow = d < h * (0.35 + 0.3 * t) + (noise(x, y, 4, 72) - 0.5) * 22; const lit = x < x0 + (noise(x, y, 6, 73) - 0.5) * 10; return snow ? key(t, lit ? '#a89c98' : '#746c70', lit ? '#e8e4f0' : '#a8b4d8', lit ? '#ffffff' : '#b0d4fc') : key(t, lit ? '#544848' : '#3c3438', lit ? '#7484b0' : '#5c6898', lit ? '#74a4e4' : '#5484cc'); });
     if (desert) dune(30, 8, 0.035, 1, key(t, '#7c4028', '#d09860', '#f0b860'), key(t, '#a05a34', '#e8b878', '#ffdc90'));
 
     // Edificios: cada uno está en ruinas hasta que la partida llega a su momento.
     const city = (seed, C, mn, mx, near) => {
       const r = R.rng(seed), [col, hi, lo, win] = C;
       for (let x = -6; x < W;) {
-        const w = 13 + Math.floor(r() * 13), tall = r(), h = Math.round((mn + tall * (mx - mn)) * (x + w / 2 > 62 && x + w / 2 < 118 ? 0.7 : 1));
+        const w = 13 + Math.floor(r() * 13), tall = r(), h = Math.round((mn + tall * (mx - mn)) * (x + w / 2 > ox + 62 && x + w / 2 < ox + 118 ? 0.7 : 1));
         const when = 0.12 + r() * 0.7, ok = t >= when, top = gy - h, x0 = x, gone = (desert && r() < 0.5) || (near && ok), sd = Math.floor(x + 40), lit = R.rng(sd * 31 + seed);
         x += w + Math.floor(r() * 8) - 2;
         if (gone) continue; // lo ruinoso de delante se retira
@@ -361,10 +363,10 @@
     // la grúa trabaja mientras queda ciudad por levantar
     if (t < 0.85 && !desert) {
       const c = key(t, '#40201a', '#6a5a50', '#4870b0'), l = key(t, '#5e2a20', '#8a7a68', '#80b0e0');
-      p.rect(118, gy - 96, 4, 96, c); p.rect(84, gy - 96, 58, 3, c); p.rect(136, gy - 93, 6, 6, c); p.rect(119, gy - 106, 2, 10, c);
-      p.draw(84, gy - 107, 142, gy - 95, (x, y) => Math.abs(y - (gy - 106 + Math.abs(x - 120) * (x < 120 ? 0.29 : 0.5))) < 0.5 && y < gy - 95, c);
-      p.draw(118, gy - 93, 122, gy, (x, y) => Math.abs(((y - x * 1.7) % 7 + 7) % 7) < 0.6, l);
-      p.rect(90, gy - 93, 0.5, 18, c); p.rect(87, gy - 75, 7, 4, c); p.rect(87, gy - 75, 7, 0.5, l);
+      p.rect(ox + 118, gy - 96, 4, 96, c); p.rect(ox + 84, gy - 96, 58, 3, c); p.rect(ox + 136, gy - 93, 6, 6, c); p.rect(ox + 119, gy - 106, 2, 10, c);
+      p.draw(ox + 84, gy - 107, ox + 142, gy - 95, (x, y) => Math.abs(y - (gy - 106 + Math.abs(x - ox - 120) * (x < ox + 120 ? 0.29 : 0.5))) < 0.5 && y < gy - 95, c);
+      p.draw(ox + 118, gy - 93, ox + 122, gy, (x, y) => Math.abs(((y - x * 1.7) % 7 + 7) % 7) < 0.6, l);
+      p.rect(ox + 90, gy - 93, 0.5, 18, c); p.rect(ox + 87, gy - 75, 7, 4, c); p.rect(ox + 87, gy - 75, 7, 0.5, l);
     }
     if (t < 0.85) city(9, [key(t, '#34191a', '#6e6a58', '#5c9fe0'), key(t, '#54281f', '#98906e', '#8cc8f4'), key(t, '#281214', '#565648', '#4684c8'), key(t, '#ff8c3c', '#ffd27a', '#fff6b0')], 14, 40, true);
 
@@ -373,9 +375,9 @@
     else if (ice) {
       dune(14, 7, 0.06, 1, key(t, '#544a4c', '#b4bcdc', '#c4e4ff'), key(t, '#847678', '#e8e8f8', '#ffffff'));
       dune(5, 5, 0.1, 3, key(t, '#40383c', '#94a4cc', '#98ccfc'), key(t, '#6c6064', '#d4dcf0', '#f0faff'));
-      for (let i = 0; i < 11; i++) { // abetos
+      for (let i = 0; i < Math.floor(11 * wide); i++) { // abetos
         const x = 4 + i * 17 + rnd() * 9, h = 11 + rnd() * 9, y = gy - 3;
-        if (x > 60 && x < 122) continue;
+        if (x > ox + 60 && x < ox + 122) continue;
         p.draw(x - 6, y - h, x + 6, y + 3, (a, b) => { const v = (b - y + h) / h; return v >= 0 && v < 1 && Math.abs(a - x) < (((v * 3) % 1) * 0.55 + 0.25 + v * 0.7) * 3; }, (a, b) => { const v = ((b - y + h) / h * 3) % 1; return v < 0.32 && a < x + 1 ? key(t, '#a49894', '#e8ecf8', '#ffffff') : key(t, '#2c2826', '#2c5c5c', '#1c8c74'); });
         p.rect(x - 0.5, y, 1, 3, key(t, '#241c1a', '#4c3430', '#7c4c34'));
       }
@@ -388,11 +390,11 @@
     // Suelo: escombro que se va cubriendo de bloques nuevos (aquí va el dedo)
     const D = ice ? key(t, pal('141216 262228 3c343a 584a4c 80706c'), pal('1c2444 34406c 54649c 7c90c4 b4c4e4'), pal('143478 2454a8 3c80d4 68b0f4 b0e0ff')) : key(t, pal('1f1210 3c211a 613825 8c5730 b88246'), pal('2a1c14 4c3420 76552c a07c3c c8a656'), pal('4a2418 6e3820 96562c c07c3c e0a050'));
     all(gy, H, null, (x, y, b) => step(0.9 - ((y - gy) / Math.max(58, (H - gy) * 0.8)) * 0.9 + (noise(x, y, 7, 2) - 0.5) * 0.35 + (noise(x, y, 2, 6) - 0.5) * 0.28, D, 0.8, b));
-    for (let i = 0; i < 34; i++) {
+    for (let i = 0; i < 34 * wide * wide; i++) {
       const x = Math.floor(rnd() * W), y = gy + 5 + Math.floor(rnd() * (H - gy - 8)), w = 2 + rnd() * 5, c = D[3 + (i % 2)];
       p.plate(x, y, w, Math.max(1.5, w * 0.45), [mix(c, 0, 0.35), c, mix(c, 0xffffff, 0.3)], 0.3, D[0], 0.5);
     }
-    if (t < 0.6) for (const [x, w] of [[20, 30], [120, 36]]) {
+    if (t < 0.6) for (const [x, w] of [[at(20), 30], [at(120), 36]]) {
       p.plate(x, gy + 35, w, 8, 0x7a5a48, 0, D[0], 0.5);
       p.draw(x, gy + 35, x + w, gy + 43, (a, b) => a > x + 0.5 && a < x + w - 0.5 && noise(a, b, 2.5, 31) > 0.6, 0xb0522a);
       p.rect(x + 1, gy + 35, w - 2, 0.5, 0xb89070);
@@ -401,7 +403,7 @@
     const T = ice ? pal('3468b8 68a8ec a4d8ff f0fcff').map(hex) : desert ? pal('8a5424 d89848 f4c070 ffe4a0').map(hex) : pal('5a2c1c a0582c d98a3c ffc46a').map(hex);
     const B = T.map((c, i) => key(t, css(mix(D[Math.min(4, i + 1)], c, 0.4)), css(mix(D[Math.min(4, i + 1)], c, 0.7)), css(c)));
     for (let j = 0; gy + j * 13 < H; j++)
-      for (let i = -1; i < 13; i++) {
+      for (let i = -1; i < Math.ceil(W / 16) + 1; i++) {
         if (rnd() > (t - 0.3) * 1.55) continue; // cada losa se coloca en su momento
         const x = i * 16 + (j % 2) * 8, y = gy + j * 13;
         p.rect(x, y, 16, 13, B[0]); p.rect(x, y, 15.5, 12, B[1]); p.rect(x + 0.5, y, 14.5, 11, j < 3 ? B[2] : mix(B[1], B[2], 0.4));

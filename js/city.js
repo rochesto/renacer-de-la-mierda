@@ -270,7 +270,7 @@
     x.fillStyle = R.soil[city.id]; x.fillRect(0, R.TOWN_H - 5, W, 5);
     for (const b of [...city.d.buildings].sort(byDepth)) {
       const rise = Math.floor((2 * N - 2 - b.c - b.r) / 2);
-      R.blit(x, R.buildingSprite(b.type, b.state, city.painted(b), R.look, city.frozen(b)), 90 + (b.c - b.r) * (TW / 2) - SW / 2, R.TOWN_H - SH - rise + 1);
+      R.blit(x, R.buildingSprite(b.type, b.state, city.painted(b), R.look, city.frozen(b)), W / 2 + (b.c - b.r) * (TW / 2) - SW / 2, R.TOWN_H - SH - rise + 1);
     }
     // algo fundido con el aire, para que los meteoritos y el robot se lean bien
     x.globalCompositeOperation = 'source-atop';

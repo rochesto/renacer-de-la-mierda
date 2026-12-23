@@ -55,7 +55,8 @@ aire. Al probarlo resultó muy difícil de manejar.
 | Cosa | Regla |
 |---|---|
 | Un dedo | Arrastras en la franja de abajo para moverte y apuntar (una guía marca la vertical). **Al soltar**, el robot termina de llegar y lanza la cuerda. Un toque es "ve ahí y lanza". |
-| Cuerda | Sube a 330 px/s. Rompe toda ella, no solo la punta, y se gasta con lo primero que toca. No hay otra hasta que acaba la anterior. |
+| Cámara | Alejada: el mundo es 1,5 veces más ancho y más alto (270 px), así que el robot tiene más recorrido. Los textos y la franja del dedo no cambian de tamaño. El robot y lo que cae van un 20% más rápido. |
+| Cuerda | Sube a 440 px/s. Rompe toda ella, no solo la punta, y se gasta con lo primero que toca. No hay otra hasta que acaba la anterior. |
 | Trozos | Todo se parte en **dos**, uno a cada lado, y los trozos **rebotan**: 3 botes el mediano y 2 el pequeño. Después caen como siempre: no dejan material y dañan el pueblo. |
 | Aplastar | Botar no aplasta. Una franja roja avisa del mediano que ya no tiene botes. |
 | Sin protección | Lo mediano o grande que cae sobre el robot lo aturde 0,8 s; luego hay 1,2 s sin poder recibir otro golpe. |
@@ -66,10 +67,10 @@ Medición (16 lluvias de un bot por fila, sin mejoras; u/min y golpes por lluvia
 
 | Atmósfera | Reacción | Escudo | Cuerda | Golpes con cuerda |
 |---|---|---|---|---|
-| 0% | 0,1 s | 83 | 88 | 3 |
-| 0% | 0,6 s | 57 | 59 | 10 |
-| 100% | 0,1 s | 57 | 67 | 0,5 |
-| 100% | 0,6 s | 47 | 61 | 2 |
+| 0% | 0,1 s | 84 | 77 | 4 |
+| 0% | 0,6 s | 59 | 49 | 9 |
+| 100% | 0,1 s | 57 | 59 | 1 |
+| 100% | 0,6 s | 51 | 57 | 2 |
 
 Rinde parecido, con cadenas más cortas (x4 frente a x8). Queda por ver con personas si es más divertida.
 

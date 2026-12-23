@@ -43,7 +43,10 @@
   // ---------- tamaño ----------
   let H = 320;
   // el lienzo tiene R.PX píxeles reales por cada píxel lógico
-  function sizeCanvas() { canvas.width = W * R.PX; canvas.height = H * R.PX; }
+  // con la cuerda, la lluvia se ve con la cámara alejada (Z > 1): caben más píxeles lógicos
+  let Z = 1;
+  const rainZoom = () => (control() === 'cuerda' ? R.ROPE_ZOOM : 1);
+  function sizeCanvas(z = 1) { Z = z; canvas.width = Math.round(W * Z) * R.PX; canvas.height = Math.round(H * Z) * R.PX; }
   function computeH() {
     const r = app.getBoundingClientRect();
     return Math.max(300, Math.min(420, Math.round((W * r.height) / r.width)));
@@ -51,8 +54,8 @@
   function resize() {
     const nh = computeH();
     if (state === 'rain' && game) return; // no cambiar el mundo a mitad de partida
-    if (nh !== H || canvas.height !== nh * R.PX) {
-      H = nh; sizeCanvas();
+    if (nh !== H || canvas.height !== Math.round(nh * Z) * R.PX) {
+      H = nh; sizeCanvas(Z);
       if (state === 'ciudad') openView(view && view.sel);
       if (state !== 'rain') startDemo();
     }
@@ -77,7 +80,9 @@
   function startDemo() {
     R.setPaint(gifts());
     R.applyTheme(app, lookNow());
-    game = new R.Rain(W, H, { demo: true, control: control(), atm: totalAtm(), look: lookNow(), upgrades: {}, city });
+    const z = rainZoom();
+    if (state !== 'ciudad') sizeCanvas(z); // la ciudad usa este mismo lienzo sin alejar
+    game = new R.Rain(Math.round(W * z), Math.round(H * z), { demo: true, zoom: z, control: control(), atm: totalAtm(), look: lookNow(), upgrades: {}, city });
     game.time = 0;
   }
 
@@ -161,13 +166,15 @@
     R.audio.init();
     if (finalPending()) return showFinal();
     markCycle(); justDone = [];
-    H = computeH(); sizeCanvas();
+    const z = rainZoom();
+    H = computeH(); sizeCanvas(z);
     state = 'rain';
     showOnly(null);
     R.setPaint(gifts());
     const look = lookNow(), lookFrom = save.story.look;
     save.story.look = look; persist();
-    game = new R.Rain(W, H, {
+    game = new R.Rain(Math.round(W * z), Math.round(H * z), {
+      zoom: z,
       atm: totalAtm(), look, lookFrom, city, lesson: story.firstRain, townMax: city.id === 'piedra' && !story.finished ? 1 : 0,
       upgrades: activeUpgrades(), control: control(),
       onEnd: showResults,
@@ -345,7 +352,7 @@
   let activePointer = null;
   function toLogical(e) {
     const r = canvas.getBoundingClientRect();
-    return { x: ((e.clientX - r.left) / r.width) * W, y: ((e.clientY - r.top) / r.height) * H };
+    return { x: ((e.clientX - r.left) / r.width) * W * Z, y: ((e.clientY - r.top) / r.height) * H * Z };
   }
   canvas.addEventListener('pointerdown', (e) => {
     if (state === 'ciudad') {
