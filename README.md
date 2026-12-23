@@ -9,7 +9,8 @@ Diseño completo: [docs/GDD.md](docs/GDD.md).
 
 Prototipo jugable de las fases de **Lluvia**, **Taller** y **Ciudad**, sin motor gráfico (HTML5 Canvas + JS puro):
 
-- Dedo en la franja de abajo → **escudo**: te mueves y rompes; los trozos rompen en cadena.
+- **Cuerda** (prueba, como en *Pang*): arrastra abajo para moverte y suelta para lanzarla. Lo que toca se parte en dos trozos que rebotan. Se elige en el menú.
+- **Escudo** (control original): dedo en la franja de abajo: te mueves y rompes; los trozos rompen en cadena.
 - El material roto se queda en el suelo; entre oleadas, el robot lo recoge solo.
 - Si un meteorito grande llega al suelo, aplasta el material que hay debajo.
 - Materiales: grava, hierro, níquel, hielo y gas.

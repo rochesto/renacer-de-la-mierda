@@ -1,5 +1,9 @@
 // Fase 1: LLUVIA.
-// Dedo abajo = escudo: te mueves y rompes. El material roto se queda en el suelo y, cuando
+// Dos controles para comparar:
+//  - cuerda (como en Pang): arrastras para moverte y, al soltar, el robot lanza una cuerda hacia arriba.
+//    Lo que rompe se parte en dos trozos que rebotan, y el robot no tiene protección.
+//  - escudo: con el dedo abajo te mueves y rompes lo que cae encima.
+// El material roto se queda en el suelo y, cuando
 // dejan de caer meteoritos, el robot lo recoge solo. Lo grande que cae aplasta lo que hay debajo.
 (function () {
   const R = (window.R = window.R || {});
@@ -11,6 +15,14 @@
   const CW = 3;              // tamaño de un grano en el suelo (y ancho de su columna)
   const COLLECT_SPEED = 85;  // velocidad del robot al recoger
   const ARMED_TIME = 0.7;    // segundos en los que un trozo rompe lo que toca
+
+  // control de cuerda
+  const ROPE_SPEED = 330;    // lo que sube por segundo (px)
+  const ROPE_PAD = 2.5;      // margen a cada lado de la cuerda, para que acertar a lo pequeño sea justo
+  const ROPE_RATE = 0.72;    // caen menos meteoritos que con el escudo: cada uno pide varios tiros
+  const HOPS = [0, 2, 3];    // botes de cada tamaño antes de deshacerse en el suelo
+  const HOP_V = [0, 125, 160]; // velocidad con la que bota (px/s)
+  const SAFE_TIME = 1.2;     // tras un golpe, segundos sin poder recibir otro
 
   R.MATS = ['grava', 'hierro', 'niquel', 'agua', 'gas', 'arena', 'carbon'];
   R.MAT_INFO = {
@@ -29,7 +41,7 @@
     cesta: { name: 'Red de suelo', desc: 'Los trozos pequeños que se te escapan dejan material', pop: 4, cost: { acero: 3, bloque: 2 } },
     bodega: { name: 'Bodega +50%', desc: 'Más capacidad', pop: 6, cost: { bloque: 8 } },
     iman: { name: 'Imán', desc: 'Arrastra el material del suelo hacia ti', pop: 8, cost: { acero: 4, niquel: 4 } },
-    escudo: { name: 'Escudo ancho', desc: 'Más radio de escudo', pop: 12, cost: { acero: 6, oxigeno: 6 } },
+    escudo: { name: 'Equipo reforzado', desc: 'Dos cuerdas a la vez, o más radio con el escudo', pop: 12, cost: { acero: 6, oxigeno: 6 } },
   };
 
   function rand(a, b) { return a + Math.random() * (b - a); }
@@ -50,6 +62,8 @@
       const up = (this.up = cfg.upgrades || {});
       this.capacity = up.bodega ? 180 : 120;
       this.shieldR = up.escudo ? 24 : 18;
+      this.rope = cfg.control === 'cuerda';
+      this.ropes = []; this.maxRopes = up.escudo ? 2 : 1;
       this.speed = up.motor ? 240 : 150;
       this.city = cfg.city || null;
       this.def = this.city ? this.city.def : R.CITIES.piedra;
@@ -66,7 +80,7 @@
       this.town = null; this.townVersion = -1; this.townRun = R.newTownRun(cfg.townMax);
       this.onEnd = cfg.onEnd || (() => {});
 
-      this.robot = { x: W / 2, targetX: W / 2, shield: false, stun: 0, walk: 0 };
+      this.robot = { x: W / 2, targetX: W / 2, shield: false, fire: false, safe: 0, stun: 0, walk: 0 };
       this.bodies = []; this.parts = []; this.popups = [];
       this.cargo = emptyCargo(); this.load = 0;
       this.time = 0; this.spawnT = 0.8; this.burstT = rand(16, 22); this.burstLeft = 0; this.burstTick = 0;
@@ -91,16 +105,22 @@
       if (this.ended) return false;
       if (y < this.stripTop) { this.hintT = 1.2; return false; }
       this.pointerActive = true; this.everTouched = true;
-      this.robot.targetX = x;
+      this.aim(x);
+      if (this.rope) { this.robot.fire = false; return true; }
       if (this.phase === 'cae') this.robot.shield = true;
       R.audio.play('shield');
       return true;
     }
-    pointerMove(x) { if (this.pointerActive) this.robot.targetX = x; }
+    pointerMove(x) { if (this.pointerActive) this.aim(x); }
+    aim(x) { this.robot.targetX = Math.max(11, Math.min(this.W - 11, x)); }
     pointerUp() {
       if (!this.pointerActive) return;
       this.pointerActive = false; this.robot.shield = false;
+      // al soltar, el robot termina de llegar y lanza la cuerda
+      if (this.rope && this.phase === 'cae' && !this.ended) this.robot.fire = true;
     }
+    // el robot atiende al dedo: con escudo, mientras lo usa; con cuerda, también hasta llegar y lanzar
+    get driving() { return this.rope ? this.pointerActive || this.robot.fire : this.robot.shield; }
 
     // ---------- creación ----------
     spawnMeteor() {
@@ -167,10 +187,21 @@
       }
 
       if (b.size === 1) {
-        const n = 1 + (Math.random() < 0.35 ? 1 : 0);
+        const n = 1 + (Math.random() < (this.rope ? 0.5 : 0.35) ? 1 : 0);
         for (let i = 0; i < n; i++) {
           this.grain(this.matOf(b.type), b.x + rand(-1, 1), b.y, nx * power * 0.5 + rand(-45, 45), ny * power * 0.5 + rand(-70, -20));
         }
+      } else if (this.rope) {
+        // como en Pang: dos trozos, uno a cada lado, que luego rebotan
+        const ns = b.size - 1;
+        for (const s of [-1, 1]) {
+          this.bodies.push({
+            kind: 'chunk', type: b.type, size: ns, r: R.RADIUS[ns],
+            x: b.x + s * R.RADIUS[ns], y: b.y, vx: s * rand(38, 58), vy: -rand(70, 95), g: GRAV,
+            chain, gen: g, armed: ARMED_TIME, hops: HOPS[ns], spr: Math.floor(Math.random() * 3),
+          });
+        }
+        this.shake = Math.max(this.shake, b.size === 3 ? 2.5 : 1.2);
       } else {
         const count = b.size === 3 ? 3 : 2 + (Math.random() < 0.5 ? 1 : 0);
         const base = Math.atan2(ny, nx);
@@ -269,9 +300,68 @@
       return n;
     }
 
+    // ---------- cuerda ----------
+    throwRope() {
+      if (this.ropes.length >= this.maxRopes) return; // hasta que no acaba la anterior no hay otra
+      this.ropes.push({ x: this.robot.x, y: this.groundY - R.ROBOT_H });
+      this.robot.fire = false;
+      R.audio.play('rope');
+    }
+    // toda la cuerda rompe, no solo la punta; se gasta con lo primero que toca o al llegar arriba
+    updateRopes(dt) {
+      const foot = this.groundY - 4;
+      for (const p of this.ropes) {
+        p.y -= ROPE_SPEED * dt;
+        let hit = null;
+        for (const b of this.bodies) {
+          if (b.dead || b.kind !== 'chunk' || Math.abs(b.x - p.x) > b.r + ROPE_PAD || b.y + b.r < p.y || b.y - b.r > foot) continue;
+          if (!hit || b.y > hit.y) hit = b;
+        }
+        if (hit) {
+          this.breakBody(hit, 1, 0, -1, 100);
+          this.particles(p.x, hit.y, 6, [R.shieldColor, '#ffffff'], 60, 0.3, 0);
+        }
+        if (hit || p.y <= 0) {
+          p.dead = true;
+          for (let y = Math.max(0, p.y); y < foot; y += 7) this.particles(p.x, y, 1, [R.shieldColor], 14, 0.25, 0);
+        }
+      }
+      this.ropes = this.ropes.filter((p) => !p.dead);
+    }
+    // el trozo bota; devuelve false cuando ya no le quedan botes
+    hop(b) {
+      if (!(b.hops > 0)) return false;
+      b.hops--;
+      b.y = this.groundY - b.r; b.vy = -HOP_V[b.size];
+      this.particles(b.x, this.groundY - 1, 3, ['#8a7a6c', '#5a4d44'], 25, 0.3);
+      R.audio.play('hop', b.size);
+      return true;
+    }
+    drawRopes(ctx) {
+      const gy = this.groundY, rb = this.robot;
+      // guía de puntería
+      if (!this.demo && this.driving && this.phase === 'cae' && rb.stun <= 0) {
+        ctx.fillStyle = 'rgba(255,255,255,0.28)';
+        for (let y = gy - R.ROBOT_H - 6; y > 45; y -= 8) ctx.fillRect(R.snap(rb.targetX), y, 0.5, 2);
+      }
+      for (const p of this.ropes) {
+        const x = R.snap(p.x), top = R.snap(p.y);
+        for (let y = top + 4; y < gy - 4; y += 1) {
+          const w = R.snap(Math.sin(y * 0.45 + this.time * 30) * 1.2);
+          ctx.fillStyle = '#14161f'; ctx.fillRect(x + w - 1, y, 2.5, 1);
+          ctx.fillStyle = y % 4 < 2 ? '#ffffff' : R.shieldColor; ctx.fillRect(x + w - 0.5, y, 1.5, 1);
+        }
+        // garfio
+        ctx.fillStyle = '#14161f'; ctx.fillRect(x - 3.5, top + 1, 7.5, 4); ctx.fillRect(x - 1.5, top - 1.5, 3.5, 6);
+        ctx.fillStyle = '#e8eef8'; ctx.fillRect(x - 0.5, top - 1, 1.5, 6);
+        ctx.fillRect(x - 3, top + 1.5, 1, 2.5); ctx.fillRect(x + 2.5, top + 1.5, 1, 2.5); ctx.fillRect(x - 2.5, top + 3.5, 5.5, 1);
+      }
+    }
+
     // algo grande te cae encima sin escudo: golpe y aturdimiento
     bump(b) {
       this.robot.stun = 0.8;
+      if (this.rope) { this.robot.safe = 0.8 + SAFE_TIME; this.robot.fire = false; }
       this.breakBody(b, 0, 0, -1, 70);
       this.popup(this.robot.x, this.groundY - 44, 'GOLPE!', '#ff6b6b', 2);
       this.shake = 3;
@@ -328,7 +418,7 @@
     end(reason) {
       if (this.ended) return;
       this.ended = true; this.endReason = reason; this.endT = 0;
-      this.robot.shield = false; this.pointerActive = false;
+      this.robot.shield = this.robot.fire = false; this.pointerActive = false; this.ropes = [];
       R.audio.play('end');
     }
 
@@ -365,17 +455,17 @@
       if (!falling && !this.bodies.length) {
         this.phase = 'recoge'; this.phaseT = 0; this.sweep = 0; this.got = emptyCargo();
         this.fx.startCollect();
-        rb.shield = false; rb.stun = 0;
+        rb.shield = rb.fire = false; rb.stun = rb.safe = 0; this.ropes = [];
         return;
       }
 
       // aparición de meteoritos
-      const rate = 0.9 + 1.3 * Math.min(1, (this.wave + this.waveT / this.waveLen) / this.waves);
+      const rate = (0.9 + 1.3 * Math.min(1, (this.wave + this.waveT / this.waveLen) / this.waves)) * (this.rope ? ROPE_RATE : 1);
       if (falling) this.spawnT -= dt;
       if (this.spawnT <= 0) { this.spawnMeteor(); this.spawnT = rand(0.75, 1.75) / rate; }
       if (falling) this.burstT -= dt;
       if (this.burstT <= 0 && !this.demo && !this.lesson) {
-        this.burstLeft = 6; this.burstT = rand(18, 26);
+        this.burstLeft = this.rope ? 4 : 6; this.burstT = rand(18, 26);
         this.popup(this.W / 2, 60, 'LLUVIA FUERTE', '#ffb347', 2);
         R.audio.play('burst');
       }
@@ -388,15 +478,18 @@
       if (this.demo) {
         let low = null;
         for (const b of this.bodies) if (b.kind === 'chunk' && b.vy > 0 && (!low || b.y > low.y)) low = b;
-        rb.shield = !!low; if (low) rb.targetX = low.x;
+        if (!this.rope) rb.shield = !!low;
+        else if (low && !this.ropes.length) rb.fire = true;
+        if (low) this.aim(low.x);
       }
 
-      // robot: solo se mueve con el escudo
+      // robot: solo se mueve mientras atiende al dedo
       if (rb.stun > 0) {
         rb.stun -= dt;
         if (Math.random() < 0.3) this.particles(rb.x + rand(-5, 5), this.groundY - 22, 1, ['#ffd24d', '#ffffff'], 30, 0.3);
       }
-      if (rb.shield && rb.stun <= 0) {
+      if (rb.safe > 0) rb.safe -= dt;
+      if (this.driving && rb.stun <= 0) {
         const d = rb.targetX - rb.x, step = this.speed * dt;
         if (this.ice > 0) {
           // sobre el hielo cuesta arrancar y cuesta frenar
@@ -405,7 +498,11 @@
         } else rb.x += Math.abs(d) <= step ? d : Math.sign(d) * step;
         rb.x = Math.max(11, Math.min(this.W - 11, rb.x));
         if (Math.abs(d) > 1) rb.walk += dt;
+        // llega (o pasa por encima, si patina) y lanza
+        const left = rb.targetX - rb.x;
+        if (rb.fire && (Math.abs(left) < 1.5 || left * d < 0)) this.throwRope();
       }
+      if (this.rope) this.updateRopes(dt);
 
       const shieldOn = rb.shield && rb.stun <= 0;
       const scy = this.shieldCY;
@@ -439,10 +536,10 @@
           if (b.kind === 'chunk' && shieldOn) {
             const dx = b.x - rb.x, dy = b.y - scy, dist = Math.hypot(dx, dy);
             if (dy < 3 && dist < this.shieldR + b.r) { this.hitShield(b, dx, dy, dist); continue; }
-          } else if (b.kind === 'chunk' && b.size >= 2 && b.type !== 'gas' && !this.demo && rb.stun <= 0 &&
+          } else if (b.kind === 'chunk' && b.size >= 2 && b.type !== 'gas' && !this.demo && rb.stun <= 0 && rb.safe <= 0 &&
             Math.abs(b.x - rb.x) < 7 + b.r && b.y + b.r >= this.groundY - R.ROBOT_H + 2) { this.bump(b); continue; }
         }
-        if (b.y + b.r >= this.groundY) this.hitGround(b);
+        if (b.y + b.r >= this.groundY && !this.hop(b)) this.hitGround(b);
       }
 
       // roturas en cadena: un trozo "armado" rompe lo que toca
@@ -532,8 +629,8 @@
         this.wave = 0;
       }
       this.phase = 'cae'; this.waveT = 0; this.spawnT = 0.5;
-      this.robot.shield = this.pointerActive; // si no has soltado el dedo, sigues con el escudo
-      if (this.pointerActive) R.audio.play('shield');
+      this.robot.shield = this.pointerActive && !this.rope; // si no has soltado el dedo, sigues con el escudo
+      if (this.robot.shield) R.audio.play('shield');
     }
 
     // cada paso de la lección se supera haciéndolo
@@ -545,8 +642,8 @@
     }
     drawLesson(ctx) {
       const text = [
-        ['PON EL DEDO ABAJO Y MUEVETE', 'EL ESCUDO ROMPE LOS METEORITOS'],
-        ['EL MATERIAL SE QUEDA EN EL SUELO', 'ROMPE MAS Y HAZ MONTONES'],
+        this.rope ? ['ARRASTRA ABAJO PARA MOVERTE', 'AL SOLTAR LANZAS LA CUERDA'] : ['PON EL DEDO ABAJO Y MUEVETE', 'EL ESCUDO ROMPE LOS METEORITOS'],
+        ['EL MATERIAL SE QUEDA EN EL SUELO', this.rope ? 'LOS TROZOS REBOTAN: REMATALOS' : 'ROMPE MAS Y HAZ MONTONES'],
         this.phase === 'recoge' ? ['YA NO CAE NADA', 'EL ROBOT RECOGE LO DEL SUELO'] : ['QUE NO CAIGAN LOS GRANDES!', 'APLASTAN EL MATERIAL QUE HAY DEBAJO'],
         ['OTRA OLEADA!', 'PROTEGE TUS MONTONES'],
       ][this.lesson.step];
@@ -585,9 +682,9 @@
       if (!this.demo) {
         const pulse = 0.5 + 0.5 * Math.sin(this.time * 4);
         if (!this.everTouched || this.hintT > 0) {
-          R.drawText(ctx, 'MANTEN EL DEDO AQUI', W / 2, gy + 22, this.hintT > 0 ? '#ffd24d' : `rgba(255,255,255,${0.35 + 0.5 * pulse})`, 'center');
+          R.drawText(ctx, this.rope ? 'ARRASTRA AQUI Y SUELTA' : 'MANTEN EL DEDO AQUI', W / 2, gy + 22, this.hintT > 0 ? '#ffd24d' : `rgba(255,255,255,${0.35 + 0.5 * pulse})`, 'center');
         }
-        ctx.fillStyle = rb.shield ? 'rgba(255,255,255,0.10)' : 'rgba(0,0,0,0.12)';
+        ctx.fillStyle = this.driving ? 'rgba(255,255,255,0.10)' : 'rgba(0,0,0,0.12)';
         ctx.fillRect(0, gy + 2, W, this.H - gy - 2);
       }
 
@@ -608,12 +705,12 @@
         ctx.fillStyle = 'rgba(255,255,255,0.6)';
         ctx.fillRect(gx, y, CW - 0.5, 0.5); ctx.fillRect(gx, y, 0.5, 1.5);
       }
-      // aviso: dónde va a aplastar algo grande
+      // aviso: dónde va a aplastar algo grande, o un mediano sin más botes
       if (!this.demo) for (const b of this.bodies) {
-        if (b.kind !== 'chunk' || b.size < 3 || b.type === 'gas' || b.vy <= 0) continue;
+        if (b.kind !== 'chunk' || !(b.size === 3 || (b.size === 2 && b.hops === 0)) || b.type === 'gas' || b.vy <= 0) continue;
         ctx.fillStyle = Math.floor(this.time * 8) % 2 ? '#ff6b6b' : '#8f2f35';
-        const x0 = Math.max(0, Math.round(b.x) - CRUSH[3]);
-        ctx.fillRect(x0, gy, Math.min(W, Math.round(b.x) + CRUSH[3]) - x0, 2);
+        const x0 = Math.max(0, Math.round(b.x) - CRUSH[b.size]);
+        ctx.fillRect(x0, gy, Math.min(W, Math.round(b.x) + CRUSH[b.size]) - x0, 2);
       }
 
       // cuerpos
@@ -638,15 +735,18 @@
         }
       }
 
+      if (this.rope) this.drawRopes(ctx);
+
       // robot
       const rx = R.snap(rb.x), top = gy - R.ROBOT_H;
       const stunned = rb.stun > 0;
       const tread = Math.floor(rb.walk * 14) % 2;
-      const bob = (rb.shield || this.phase === 'recoge') && tread ? 0.5 : 0;
+      const bob = (this.driving || this.phase === 'recoge') && tread ? 0.5 : 0;
       const jit = stunned ? Math.round(rand(-1, 1)) : 0;
-      const going = rb.shield ? rb.targetX - rb.x : 0;
+      const going = this.driving ? rb.targetX - rb.x : 0;
       const pose = stunned ? 'stun' : this.phase === 'recoge' ? 'hopper' : going > 2 ? 'right' : going < -2 ? 'left' : this.time % 3.4 < 0.12 ? 'blink' : 'idle';
-      R.drawRobot(ctx, R.robot[pose][tread], rx + jit, gy - bob);
+      // parpadea mientras se recupera de un golpe
+      if (!(rb.safe > 0 && !stunned && Math.floor(this.time * 12) % 2)) R.drawRobot(ctx, R.robot[pose][tread], rx + jit, gy - bob);
 
       if (rb.shield && !stunned) {
         const cy = this.shieldCY, Rr = this.shieldR;

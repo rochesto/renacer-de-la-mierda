@@ -50,6 +50,29 @@ aire. Al probarlo resultó muy difícil de manejar.
 | Bodega | 120 u (180 con mejora). |
 | Ritmo | De ~0,9 a ~2,2 meteoritos/s a lo largo de la lluvia, más ráfagas de "LLUVIA FUERTE" cada ~20 s. |
 
+**Control de cuerda [prueba]** (como en *Pang*; se elige en el menú, y el escudo sigue disponible para comparar):
+
+| Cosa | Regla |
+|---|---|
+| Un dedo | Arrastras en la franja de abajo para moverte y apuntar (una guía marca la vertical). **Al soltar**, el robot termina de llegar y lanza la cuerda. Un toque es "ve ahí y lanza". |
+| Cuerda | Sube a 330 px/s. Rompe toda ella, no solo la punta, y se gasta con lo primero que toca. No hay otra hasta que acaba la anterior. |
+| Trozos | Todo se parte en **dos**, uno a cada lado, y los trozos **rebotan**: 3 botes el mediano y 2 el pequeño. Después caen como siempre: no dejan material y dañan el pueblo. |
+| Aplastar | Botar no aplasta. Una franja roja avisa del mediano que ya no tiene botes. |
+| Sin protección | Lo mediano o grande que cae sobre el robot lo aturde 0,8 s; luego hay 1,2 s sin poder recibir otro golpe. |
+| Ritmo | Cae un 28% menos que con el escudo, y las ráfagas son de 4 en vez de 6. |
+| Mejora | El *Equipo reforzado* (antes Escudo ancho) da dos cuerdas a la vez, o más radio con el escudo. |
+
+Medición (16 lluvias de un bot por fila, sin mejoras; u/min y golpes por lluvia):
+
+| Atmósfera | Reacción | Escudo | Cuerda | Golpes con cuerda |
+|---|---|---|---|---|
+| 0% | 0,1 s | 83 | 88 | 3 |
+| 0% | 0,6 s | 57 | 59 | 10 |
+| 100% | 0,1 s | 57 | 67 | 0,5 |
+| 100% | 0,6 s | 47 | 61 | 2 |
+
+Rinde parecido, con cadenas más cortas (x4 frente a x8). Queda por ver con personas si es más divertida.
+
 **Efectos [prototipo]** (`js/fx.js`; no cambian ninguna regla):
 
 | Momento | Qué se ve y se oye |
@@ -207,7 +230,7 @@ se pagan una vez en el Taller y son para siempre.
 | Red de suelo: los trozos pequeños que se escapan dejan material | 4 | 3 acero + 2 bloques |
 | Bodega +50% | 6 | 8 bloques |
 | Imán: arrastra el material del suelo hacia el robot | 8 | 4 acero + 4 níquel |
-| Escudo ancho | 12 | 6 acero + 6 oxígeno |
+| Equipo reforzado | 12 | 6 acero + 6 oxígeno |
 
 Medición (12 partidas de un bot): la primera llega en las lluvias 3–6 y luego cae una por
 lluvia, más o menos. La quinta queda para después del tutorial. El Laboratorio puede activarlas gratis.

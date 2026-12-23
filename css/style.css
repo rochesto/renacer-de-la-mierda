@@ -166,3 +166,8 @@ h3 { margin: 0; font-size: 17px; color: #ffd24d; }
 #title button.ghost { background: rgba(10,10,24,0.6); color: #e8ecf5; }
 
 .ice { color: #8fdcff; }
+
+/* ---------- control de la lluvia ---------- */
+#control { display: flex; gap: 6px; }
+#title #control button { font-size: 13px; padding: 10px 12px; }
+#title #control button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }

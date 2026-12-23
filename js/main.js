@@ -37,6 +37,9 @@
     return Math.max(totalAtm(), Math.min(1, story.d.step / story.missions.length));
   }
 
+  // cómo se juega la lluvia: 'cuerda' (prueba, como en Pang) o 'escudo' (el control original)
+  const control = () => (save.settings.control === 'escudo' ? 'escudo' : 'cuerda');
+
   // ---------- tamaño ----------
   let H = 320;
   // el lienzo tiene R.PX píxeles reales por cada píxel lógico
@@ -74,7 +77,7 @@
   function startDemo() {
     R.setPaint(gifts());
     R.applyTheme(app, lookNow());
-    game = new R.Rain(W, H, { demo: true, atm: totalAtm(), look: lookNow(), upgrades: {}, city });
+    game = new R.Rain(W, H, { demo: true, control: control(), atm: totalAtm(), look: lookNow(), upgrades: {}, city });
     game.time = 0;
   }
 
@@ -166,7 +169,7 @@
     save.story.look = look; persist();
     game = new R.Rain(W, H, {
       atm: totalAtm(), look, lookFrom, city, lesson: story.firstRain, townMax: city.id === 'piedra' && !story.finished ? 1 : 0,
-      upgrades: activeUpgrades(),
+      upgrades: activeUpgrades(), control: control(),
       onEnd: showResults,
     });
   }
@@ -191,7 +194,7 @@
     for (const m of R.MATS) { save.stock[m] += res.cargo[m]; story.add(m, res.cargo[m]); }
     const ups = Object.keys(activeUpgrades());
     const perMin = res.time > 0 ? Math.round((res.load / res.time) * 60) : 0;
-    save.history.unshift({ atm: Math.round(res.atm * 100), ups: ups.join(','), load: res.load, perMin, chain: res.bestChain });
+    save.history.unshift({ ctl: control(), atm: Math.round(res.atm * 100), ups: ups.join(','), load: res.load, perMin, chain: res.bestChain });
     save.history = save.history.slice(0, 8);
     const popBefore = city.totalPop, wasHappy = city.happy;
     const turn = city.turn();
@@ -221,8 +224,8 @@
       `Mejor cadena x${res.bestChain} · Meteoritos ${s.meteors} · Roturas ${s.broken}<br>` +
       `Material aplastado ${s.crushed} · Meteoritos sin parar ${s.lostGround}`;
     $('res-history').innerHTML =
-      '<table><tr><th>Atm</th><th>Mejoras</th><th>u/min</th><th>Cad.</th></tr>' +
-      save.history.map((h) => `<tr><td>${h.atm}%</td><td>${h.ups || '—'}</td><td>${h.perMin}</td><td>x${h.chain}</td></tr>`).join('') +
+      '<table><tr><th>Control</th><th>Atm</th><th>Mejoras</th><th>u/min</th><th>Cad.</th></tr>' +
+      save.history.map((h) => `<tr><td>${h.ctl || 'escudo'}</td><td>${h.atm}%</td><td>${h.ups || '—'}</td><td>${h.perMin}</td><td>x${h.chain}</td></tr>`).join('') +
       '</table>';
     showOnly('results');
   }
@@ -389,6 +392,14 @@
   $('f-travel').addEventListener('click', () => travel(city.def.next));
   $('f-city').addEventListener('click', showCity);
   $('c-menu').addEventListener('click', showTitle);
+
+  const ctlBtns = [...document.querySelectorAll('#control button')];
+  function refreshControl() {
+    for (const b of ctlBtns) b.setAttribute('aria-pressed', b.dataset.c === control());
+    for (const p of document.querySelectorAll('.howto [data-c]')) p.classList.toggle('hidden', p.dataset.c !== control());
+  }
+  for (const b of ctlBtns) b.addEventListener('click', () => { save.settings.control = b.dataset.c; persist(); refreshControl(); startDemo(); });
+  refreshControl();
 
   const atm = $('atm');
   atm.value = save.settings.atm;
