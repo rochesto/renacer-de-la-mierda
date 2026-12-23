@@ -45,7 +45,7 @@ escudo queda en el Laboratorio para comparar.
 |---|---|
 | Tamaños | Meteoritos grandes (3), medianos (2) y pequeños (1). |
 | Romper | Grande → 3 medianos. Mediano → 2–3 pequeños. Pequeño → 2–3 granos de material. |
-| Cadena | Un trozo recién roto queda "armado" 1,1 s y rompe lo que toque, si no es más grande que él. Cada eslabón suma uno al contador **CADENA xN**. |
+| Cadena | Un trozo recién roto queda "armado" 1,1 s y rompe lo que toque de su tamaño o menor. Cada eslabón suma uno al contador **CADENA xN**. |
 | Aplastar | Al tocar el suelo, el grande destruye el material a 26 px a cada lado; el mediano, a 8 px; el pequeño, nada. Una franja roja en el suelo avisa de dónde caerá un grande. |
 | Suelo | El trozo que cae sin rematar no deja material. Además daña el pueblo según su tamaño (ver §3.4). |
 | Bodega | 120 u (180 con mejora). |
@@ -61,15 +61,16 @@ escudo queda en el Laboratorio para comparar.
 | Apuntar | Con algo atrapado, el dedo tira hacia atrás y el tiro sale al contrario. Se ve la trayectoria con sus rebotes y lo primero que tocará. El tiempo va al 18% durante 1,8 s como máximo. El punto de partida acompaña al dedo hasta que se para (0,3 s como mucho), para que el impulso de moverse no tuerza el tiro, y se dibuja en la franja. |
 | Lanzar | Al soltar. Los trozos de lo que rompe siguen la cadena durante 1,1 s. |
 | Fallar | El meteorito vuelve a caer. Se puede atrapar otra vez. |
-| Munición | **Roca:** rompe tantos como su tamaño más uno. **Metal:** vuela recto y rápido y atraviesa hasta 12. **Gas:** explosión grande al primer golpe. **Hielo:** congela 3,5 s en el aire lo que hay alrededor. **Carbón:** cada cosa que rompe explota. **Arena:** 5 perdigones en abanico (de 3 a 7 según tamaño). |
-| Tamaño | Lo pequeño no rompe lo que es más grande: rebota. Vale para los tiros, los trozos en cadena y las explosiones de algo pequeño. El gas (siempre mediano o grande) rompe de todo. Al apuntar, un aspa roja marca lo que no se va a romper. A cambio, cada trozo pequeño deja 2 o 3 granos. |
+| Munición | **Roca:** rompe tantos más pequeños que ella como su tamaño más uno. **Metal:** vuela recto y rápido y atraviesa hasta 12. **Gas:** explosión grande al primer golpe. **Hielo:** congela 3,5 s en el aire lo que hay alrededor. **Carbón:** cada cosa que rompe explota. **Arena:** 5 perdigones en abanico (de 3 a 7 según tamaño). |
+| Choques | **Dos iguales se rompen los dos. Lo pequeño desvía a lo grande**, según su peso, y rebota. Lo grande rompe lo pequeño si va lanzado o recién roto. Vale para los tiros, los trozos y los meteoritos que chocan solos en el cielo, así que se puede empujar un grande contra otro. Excepciones: el metal sigue tras romper uno igual, y la explosión del gas rompe de todo. Al apuntar, una flecha enseña hacia dónde saldrá lo desviado. |
 | Distinguirla | Al atraparla salen su nombre y un aro de su color; la trayectoria enseña el efecto antes de soltar (radio de explosión o de hielo, línea continua del metal, abanico de la arena). |
 | Fin de oleada | Cuando no queda nada que romper, lo atrapado y los tiros que vuelven a caer se deshacen en material. |
 | Riesgo | Mientras sujetas uno no te mueves, y lo mediano o grande que te caiga encima te aturde 0,8 s. Luego hay 1,2 s sin poder recibir otro golpe. |
 | Mejora | El *Imán potente* atrapa desde más lejos y enseña más trayectoria. |
 
-Medición (12 lluvias de un bot por fila, sin mejoras): 49, 36 y 37 u/min con reacción de 0,1, 0,35 y 0,6 s
-sin atmósfera; 50 y 43 u/min con 100% de atmósfera (0,1 y 0,6 s). Cadenas de x6–7.
+Medición (12 lluvias de un bot por fila, sin mejoras): 55, 46 y 42 u/min con reacción de 0,1, 0,35 y 0,6 s
+sin atmósfera; 55 y 46 u/min con 100% de atmósfera (0,1 y 0,6 s). Cadenas de x5–6. Sin jugar, los choques
+solos dejan unas 7 unidades por lluvia.
 
 **Efectos [prototipo]** (`js/fx.js`; no cambian ninguna regla):
 

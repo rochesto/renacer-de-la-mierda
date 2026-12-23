@@ -25,6 +25,8 @@
   const SHOT_SPEED = 430;    // velocidad de salida (px/s)
   const SHOT_G = 130;        // si no da a nada, vuelve a caer y se puede atrapar otra vez
   const SLOW = 0.18, SLOW_MAX = 1.8; // al apuntar, el tiempo va a este ritmo durante estos segundos
+  const MASS = [0, 1, 2.6, 6]; // lo que pesa cada tamaño al chocar: lo pequeño desvía a lo grande
+  const KNOCK_G = 70;        // gravedad de lo que se ha desviado, para que vuelva a caer
   const HIT_PAD = 3;         // margen del proyectil al dar
   const SLING_ARMED = 1.1;   // los trozos rompen en cadena más rato que con los otros controles
   // tras atrapar, el dedo aún no apunta: al menos GRACE segundos, y mientras siga moviéndose hasta GRACE_MAX
@@ -97,7 +99,7 @@
       this.capacity = up.bodega ? 180 : 120;
       this.shieldR = (up.escudo ? 24 : 18) + (this.sling ? 4 : 0);
       this.sling = cfg.control !== 'escudo';
-      this.held = null; this.anchor = null; this.finger = { x: 0, y: 0 }; this.aimT = 0; this.slowT = 0; this.settled = false;
+      this.held = null; this.anchor = null; this.finger = { x: 0, y: 0 }; this.aimT = 0; this.slowT = 0; this.settled = false; this.shotHits = 0;
       this.speed = (up.motor ? 240 : 150) * (this.sling ? SLING_MOVE : 1);
       this.city = cfg.city || null;
       this.def = this.city ? this.city.def : R.CITIES.piedra;
@@ -206,10 +208,14 @@
       b.vx = b.vy * k; b.gx = b.g * k; // acelera también de lado, para que la trayectoria sea recta
       b.entering = true;
     }
-    // dónde va a tocar el suelo algo que cae del cielo
+    // dónde va a tocar el suelo, contando los rebotes en los bordes
     landing(b) {
-      if (!b.gx && !b.entering) return b.x;
-      return Math.max(b.r, Math.min(this.W - b.r, b.x + (b.vx / b.vy) * Math.max(0, this.groundY - b.r - b.y)));
+      const h = Math.max(0, this.groundY - b.r - b.y), g = b.g || 0;
+      const t = g > 0.01 ? (-b.vy + Math.sqrt(b.vy * b.vy + 2 * g * h)) / g : h / Math.max(1, b.vy);
+      const lo = b.r, w = this.W - 2 * b.r;
+      let x = (b.x + b.vx * t + 0.5 * (b.gx || 0) * t * t - lo) % (2 * w);
+      if (x < 0) x += 2 * w;
+      return lo + (x > w ? 2 * w - x : x);
     }
 
     grain(mat, x, y, vx, vy) {
@@ -376,7 +382,7 @@
     }
     shotFrom(a) {
       const h = this.held, m = AMMO[h.type], v = SHOT_SPEED * (m.speed || 1);
-      return { x: this.robot.x, y: this.heldY, r: m.fan ? R.RADIUS[1] : h.r, vx: Math.sin(a) * v, vy: -Math.cos(a) * v, g: m.g || SHOT_G };
+      return { x: this.robot.x, y: this.heldY, size: m.fan ? 1 : h.size, r: m.fan ? R.RADIUS[1] : h.r, vx: Math.sin(a) * v, vy: -Math.cos(a) * v, g: m.g || SHOT_G };
     }
     // ángulos en los que sale: uno, o un abanico con la arena
     angles(a) {
@@ -403,18 +409,48 @@
     }
     // techo: el proyectil rebota y vuelve
     ceiling(b) { if (b.y < b.r && b.vy < 0) { b.y = b.r; b.vy = -b.vy * 0.6; } }
-    // algo choca con otra cosa más grande que él: no la rompe, rebota
-    deflect(s, o) {
+    // choque sin rotura: rebotan los dos según su peso, así que lo pequeño le cambia el rumbo a lo grande
+    bounce(s, o, pad = 0) {
       const dx = s.x - o.x, dy = s.y - o.y, d = Math.hypot(dx, dy) || 1, nx = dx / d, ny = dy / d;
-      const v = s.vx * nx + s.vy * ny;
-      if (v < 0) { s.vx -= 1.7 * v * nx; s.vy -= 1.7 * v * ny; }
-      const gap = s.r + o.r + HIT_PAD + 0.5;
+      const ms = MASS[s.size], mo = MASS[o.size], v = (s.vx - o.vx) * nx + (s.vy - o.vy) * ny;
+      if (v < 0) {
+        const j = (-1.8 * v) / (1 / ms + 1 / mo);
+        s.vx += (j / ms) * nx; s.vy += (j / ms) * ny;
+        o.vx -= (j / mo) * nx; o.vy -= (j / mo) * ny;
+      }
+      const gap = s.r + o.r + pad + 0.5;
       s.x = o.x + nx * gap; s.y = o.y + ny * gap;
     }
-    clank(s, o) {
-      this.deflect(s, o);
+    clank(s, o, pad) {
+      this.bounce(s, o, pad);
+      for (const b of [s, o]) if (!b.shot) { b.gx = 0; b.frozen = 0; b.g = Math.max(b.g, KNOCK_G); }
       this.particles((s.x + o.x) / 2, (s.y + o.y) / 2, 6, ['#ffffff', '#ffe08a'], 70, 0.25, 0);
       R.audio.play('clank', o.size);
+    }
+    // dos iguales se rompen los dos; si no, lo pequeño desvía a lo grande. Lo recién roto de tamaño
+    // mayor rompe lo menor. Lo que aún no se ve no choca.
+    collide() {
+      const seen = (b) => b.kind === 'chunk' && !b.dead && !b.shot && !b.entering && b.y > b.r;
+      for (let i = 0; i < this.bodies.length; i++) {
+        for (let j = i + 1; j < this.bodies.length; j++) {
+          const a = this.bodies[i], o = this.bodies[j];
+          if (!seen(a)) break;
+          if (!seen(o) || (a.gen && a.gen === o.gen)) continue;
+          const dx = o.x - a.x, dy = o.y - a.y, d = Math.hypot(dx, dy) || 1;
+          if (d >= a.r + o.r) continue;
+          const nx = dx / d, ny = dy / d, c = Math.max(a.chain, o.chain) + 1;
+          const [big, small] = a.size >= o.size ? [a, o] : [o, a];
+          if (a.size === o.size) {
+            this.fx.link(a, o);
+            this.breakBody(o, c, nx, Math.min(ny, 0.2) - 0.5, 140);
+            this.breakBody(a, c, -nx, Math.min(-ny, 0.2) - 0.5, 140);
+          } else if (big.armed > 0) {
+            this.fx.link(big, small);
+            const q = big === a ? 1 : -1;
+            this.breakBody(small, big.chain + 1, nx * q, Math.min(ny * q, 0.2) - 0.5, 140);
+          } else this.clank(small, big);
+        }
+      }
     }
     updateShots() {
       for (const s of this.bodies) {
@@ -428,14 +464,18 @@
           const v = Math.hypot(s.vx, s.vy) || 1, nx = s.vx / v, ny = s.vy / v;
           const m = AMMO[s.type];
           if (o.size > s.power && !m.blast) {
-            this.clank(s, o);
-            if (!this.demo) this.popup(o.x, o.y - o.r - 8, 'MUY GRANDE!', '#c8d0dc');
+            this.shotHits++;
+            this.clank(s, o, HIT_PAD);
+            if (!this.demo) this.popup(o.x, o.y - o.r - 8, 'DESVIADO!', '#c8d0dc');
             if (m.freeze || --s.hits <= 0) { this.spend(s, nx, ny); break; }
             continue;
           }
           this.fx.link(s, o);
           this.breakBody(o, ++s.chain, nx, ny - 0.3, 170);
           if (m.fire) this.boom(o.x, o.y, m.fire + o.size * 4, s.chain, m.c, s.power);
+          this.shotHits++;
+          // contra uno igual se rompen los dos; solo el metal sigue
+          if (o.size === s.power && s.type !== 'metal') s.hits = 0;
           if (--s.hits <= 0) { this.spend(s, nx, ny); break; }
         }
       }
@@ -488,12 +528,15 @@
         if (o) {
           const big = o.size > this.held.size && !m.blast;
           if (!big) seen.add(o);
-          ctx.globalAlpha = 1; ctx.fillStyle = big ? '#ff6b6b' : m.c;
+          ctx.globalAlpha = 1; ctx.fillStyle = m.c;
           if (big) {
-            // aspa: no lo va a romper, solo rebota
-            for (let q = -4; q <= 4; q += 0.5) { ctx.fillRect(R.snap(o.x + q), R.snap(o.y + q), 1.5, 1.5); ctx.fillRect(R.snap(o.x + q), R.snap(o.y - q), 1.5, 1.5); }
+            // flecha: no lo rompe, lo empuja hacia ahí
+            const d = Math.hypot(o.x - s.x, o.y - s.y) || 1, ux = (o.x - s.x) / d, uy = (o.y - s.y) / d;
+            for (let q = o.r + 3; q < o.r + 17; q += 0.5) ctx.fillRect(R.snap(o.x + ux * q), R.snap(o.y + uy * q), 1.5, 1.5);
+            for (let q = 0; q < 6; q += 0.5) for (const k of [-1, 1]) ctx.fillRect(R.snap(o.x + ux * (o.r + 17 - q) - uy * q * 0.8 * k), R.snap(o.y + uy * (o.r + 17 - q) + ux * q * 0.8 * k), 1.5, 1.5);
             if (m.freeze) ring(s.x, s.y, m.freeze + this.held.size * 7);
-            this.deflect(s, o);
+            seen.add(o);
+            this.bounce(s, { x: o.x, y: o.y, vx: o.vx, vy: o.vy, r: o.r, size: o.size }, HIT_PAD);
             if (m.freeze || --hits <= 0) break;
             continue;
           }
@@ -503,6 +546,7 @@
           }
           if (m.fire) ring(o.x, o.y, m.fire + o.size * 4);
           if (m.blast || m.freeze) ring(s.x, s.y, (m.blast || m.freeze) + this.held.size * 7);
+          if (o.size === this.held.size && this.held.type !== 'metal') break;
           if (--hits <= 0) break;
         }
         if (i % (m.speed ? 1 : thin ? 7 : 5)) continue; // el metal, una línea continua
@@ -751,7 +795,7 @@
         if (!b.entering && b.x > this.W - b.r) { b.x = this.W - b.r; b.vx = -Math.abs(b.vx) * 0.9; b.gx = 0; }
 
         // chispas que suelta la estela
-        if (b.kind === 'chunk' && b.gen === 0 && b.type !== 'gas' && Math.random() < 0.15) {
+        if (b.kind === 'chunk' && b.gen === 0 && b.type !== 'gas' && b.vy > 20 && !(b.frozen > 0) && Math.random() < 0.15) {
           const back = b.r * rand(1, 2.5);
           this.parts.push({ x: b.x + rand(-b.r, b.r) * 0.6 - (this.sling ? (back * b.vx) / b.vy : 0), y: b.y - back, vx: rand(-8, 8), vy: -5, life: 0.4, max: 0.4, g: 0, c: Math.random() < 0.5 ? '#ffd048' : '#fc8024' });
         }
@@ -783,8 +827,9 @@
 
       if (this.sling) this.updateShots();
 
-      // roturas en cadena: un trozo "armado" rompe lo que toca
-      for (let i = 0; i < this.bodies.length; i++) {
+      if (this.sling) this.collide();
+      // con el escudo, roturas en cadena: un trozo "armado" rompe lo que toca
+      else for (let i = 0; i < this.bodies.length; i++) {
         const a = this.bodies[i];
         if (a.dead || a.kind !== 'chunk' || !(a.armed > 0)) continue;
         for (let j = 0; j < this.bodies.length; j++) {
@@ -792,7 +837,6 @@
           if (o === a || o.dead || o.shot || o.kind !== 'chunk' || o.gen === a.gen) continue;
           const dx = o.x - a.x, dy = o.y - a.y, d = Math.hypot(dx, dy);
           if (d < a.r + o.r) {
-            if (this.sling && a.size < o.size) { this.clank(a, o); continue; }
             const nx = dx / (d || 1), ny = dy / (d || 1);
             const c = a.chain + 1;
             this.fx.link(a, o);
@@ -879,7 +923,7 @@
     updateLesson(dt) {
       const l = this.lesson;
       l.t += dt;
-      const ok = [this.stats.broken >= 3, this.ground.length >= 12, this.wave >= 1, l.t > 5][l.step];
+      const ok = [this.sling ? this.shotHits >= 2 : this.stats.broken >= 3, this.ground.length >= 12, this.wave >= 1, l.t > 5][l.step];
       if (ok) { l.step++; l.t = 0; if (l.step < 4) R.audio.play('chain', l.step); }
     }
     drawLesson(ctx, W) {
