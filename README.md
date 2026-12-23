@@ -21,6 +21,9 @@ Prototipo jugable de las fases de **Lluvia**, **Taller** y **Ciudad**, sin motor
   Lo que cae al suelo durante la lluvia avería o destruye edificios, que se reparan aquí.
 - **Ciudad de piedra**: 11 misiones que enseñan el juego, con una primera lluvia guiada y un final.
 - **Ciudad del desierto**: arena, horno de vidrio, cúpulas que protegen y viento que arrastra el material.
+- **Ciudad helada**: carbón, caldera, estufas que deshielan lo que tienen alrededor y ventiscas en las que el robot patina.
+- **Servicios** (escuela, bomberos y plaza) y máquinas nuevas que se abren al crecer la población.
+- **Regalos**: al terminar cada ciudad, los humanos pintan algo en el robot, y se queda.
 - **Mejoras del robot**: cinco, que se abren al crecer la población y se pagan en el Taller.
 - **Aspecto que cambia**: el mundo pasa de ruinas oxidadas a una ciudad limpia y verde según avanzas.
 - **Laboratorio** en el menú: deslizadores de atmósfera extra y de aspecto, y mejoras del robot, para probar el
@@ -48,6 +51,7 @@ js/pixel.js     azar con semilla y fuente 3x5
 js/style.js     el aspecto: fondo, meteoritos, robot y escudo, del óxido al mundo limpio
 js/buildings.js dibujo de edificios, suelo de la ciudad y habitantes
 js/machines.js  dibujo del Taller, iconos de materiales, gestos y colores de los menús
+js/ending.js    la escena del final de cada ciudad
 js/audio.js     efectos sintetizados con WebAudio
 js/fx.js        efectos de romper y recoger (solo dibujo y sonido)
 js/rain.js      la fase de Lluvia (reglas, física, dibujo)

@@ -12,6 +12,7 @@
     metal: { spd: 105, g: 170, life: 0.5, bounce: 0.5, ring: '#ffffff', sparks: true },
     ice: { spd: 85, g: 130, life: 0.85, bounce: 0.55, ring: '#e8f9ff', twinkle: true },
     sand: { spd: 55, g: 110, life: 0.8, bounce: 0, ring: '#f5dc9a' },
+    coal: { spd: 70, g: 190, life: 0.75, bounce: 0.3, ring: '#ff9a40', sparks: true },
     gas: { spd: 30, g: -15, life: 0.8, bounce: 0, ring: '#ebc8ff', puffs: true },
   };
 

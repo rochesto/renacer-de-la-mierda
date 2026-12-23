@@ -192,12 +192,62 @@
       p.draw(CX - r, top - H, CX + r, top + 7, (a, b) => on(a, b) && Math.hypot(a - CX - 1.5, (b - top) * 0.92 - 0.5) > 11.2 && a < CX - 3 && b < top - 2, 0xffffff, 0.75);
       p.ball(CX, top - H, 1.4, 1, M, 0.3);
     },
+
+    estufa(p, t) {
+      const M = ramp(t, '2c2420 4c4038 706050 988470', '343448 54586c 8088a0 b0b8c8', '34488c 5878c0 88b0ec c8e4ff'), k = 0.4, by = BY - 1.5, Y = key(t, '#c8902c', '#f0b838', '#ffd03c');
+      slab(p, t, 12);
+      for (const [x, y] of [[-8, -4], [8, -4], [0, -9]]) { p.rect(CX + x - 0.5, by + y - 5, 1, 5, M[1]); p.ball(CX + x, by + y - 5.5, 1.2, 1.2, [0xc84c1c, 0xff9c38, 0xfff0a0], 0); }
+      tube(p, CX, by - 6, 7, 3, M, k);
+      tube(p, CX, by - 9, 5.6, 11, M, k, (v) => 1 - 0.25 * v, M[1]);
+      // rejilla al rojo
+      p.draw(CX - 4, by - 18, CX + 4, by - 6, (x, y) => ((x - CX) / 3.6) ** 2 + ((y - by + 11.5) / 4.4) ** 2 < 1, 0x3c1410);
+      p.draw(CX - 4, by - 18, CX + 4, by - 6, (x, y) => ((x - CX) / 3) ** 2 + ((y - by + 11.5) / 3.8) ** 2 < 1, (x, y) => { const f = (y - by + 15.3) / 7.6 + (noise(x, y, 1.1, 6) - 0.5) * 0.7; return f > 0.7 ? 0xfff0a0 : f > 0.4 ? 0xffb030 : 0xf0601c; });
+      for (const x of [-1.5, 0.5]) p.rect(CX + x, by - 15, 0.5, 7, 0x3c1410);
+      p.rect(CX - 5.5, by - 18, 11, 1, Y); p.rect(CX - 2, by - 25, 4, 5, M[2]); p.rect(CX - 2, by - 25, 1, 5, M[3]); p.rect(CX - 3, by - 26, 6, 1.5, M[1]);
+    },
+
+    escuela(p, t) {
+      const S = smooth(t), k = 0.3 + S * 0.5, by = BY - 1.5, s = 11, h = 8.5, frame = key(t, '#2c201c', '#e0c8a0', '#ffffff');
+      const W = ramp(t, '4c3c30 6c5644 8c7458 ac9474', '80502c b07c40 d8a458 f0c47c', 'd08c34 f4b848 ffd86c fff0ac'), F = ramp(t, '28302c 3c4840 546458 748474', '1c4454 2c6474 408898 60b0b8', '1c44a0 2c6cd8 4c98f8 90ccff');
+      slab(p, t, 12.5);
+      const win = (u0) => (u, v) => windowAt(u, v, u0, 2.4, 2.2, 3.4, frame, LIT);
+      prism(p, CX, by, s, s, h, over(wall(t, W, k), win(1), win(4.4), win(7.8)), over(wall(t, darker(W, 0.25), k), (u, v) => (u > 1 && u < 5 && v < 5.6 ? (u < 1.5 || u > 4.5 || v > 5 || Math.abs(u - 3) < 0.26 ? frame : key(t, '#5c3420', '#a04830', '#d83c4c')) : -1), win(6.2)), F[1]);
+      // tejado a cuatro aguas
+      for (let i = 0; i < 5; i += 0.5) plane(p, CX, by - h - i - i * 0.5, s + 0.8 - i * 1.6, s + 0.8 - i * 1.6, (a, b) => (b < a ? F[i % 1 ? 1 : 2] : F[i % 1 ? 2 : 3]));
+      // torre con reloj y campana
+      prism(p, CX, by - h - 5, 3, 3, 8, over(step.bind(0, 0.7, W, 0), (u, v) => { const q = Math.hypot(u - 1.5, v - 4); return q < 1.4 ? (q > 1 ? 0x2c2030 : 0xffffff) : -1; }), over(step.bind(0, 0.45, W, 0), (u, v) => (u > 0.8 && u < 2.3 && v > 2.4 && v < 5.6 ? (v < 4.2 ? 0xffd03c : 0x3c2830) : -1)), F[2]);
+      for (let i = 0; i < 3.5; i += 0.5) plane(p, CX, by - h - 13 - i * 1.4, 3.6 - i, 3.6 - i, i % 1 ? F[2] : F[3]);
+      p.rect(CX - 0.25, by - h - 22, 0.5, 4, 0x3c3444); p.rect(CX + 0.25, by - h - 22, 3, 2, 0xf04c5c);
+    },
+
+    bomberos(p, t) {
+      const S = smooth(t), k = 0.3 + S * 0.5, by = BY - 1.5, s = 11.5, h = 9.5, frame = key(t, '#a89078', '#f0e0c8', '#ffffff');
+      const W = ramp(t, '481c14 6c2c1c 8c4028 a85c3c', '6c1c20 a03030 cc4840 e87058', 'a01838 dc2c40 ff5050 ff9080'), C = concrete(t);
+      slab(p, t, 12.5);
+      const door = (u, v) => (u > 1.6 && u < 9.8 && v < 6.8 ? (u < 2.1 || u > 9.3 || v > 6.3 ? frame : v > 4.6 ? (Math.floor(u) % 2 ? LIT[1] : LIT[0]) : v % 1 < 0.5 ? C[2] : C[3]) : v > 7.4 && v < 8.6 ? 0xffd03c : -1);
+      prism(p, CX, by, s, s, h, over(wall(Math.max(t, 0.36), W, k), door), over(wall(Math.max(t, 0.36), darker(W, 0.28), k), (u, v) => windowAt(u, v, 1.6, 4.6, 2.4, 3, frame, LIT), (u, v) => windowAt(u, v, 5.4, 4.6, 2.4, 3, frame, LIT), (u, v) => (v < 0.8 ? C[1] : -1)), C[2]);
+      plane(p, CX, by - h - 0.5, s - 1, s - 1, (a, b, d) => step(0.45 + (noise(a, b, 2, 5) - 0.5) * 0.3, C, k, d));
+      // torre de mangueras y sirena
+      prism(p, CX + 3.5, by - h - 6, 3.4, 3.4, 10, over(wall(Math.max(t, 0.36), W, k), (u, v) => windowAt(u, v, 0.8, 6, 1.8, 2.4, frame, LIT)), over(wall(Math.max(t, 0.36), darker(W, 0.28), k), (u, v) => (u > 1.2 && u < 2.2 && v > 1 && v < 8 ? 0xe8d49c : -1)), frame);
+      p.ball(CX + 3.5, by - h - 19.6, 1.6, 1.6, [0xb81c2c, 0xff4c4c, 0xffd0c0], 0); p.rect(CX - 6, by - h - 8, 3, 2, C[3]); p.rect(CX - 6, by - h - 6, 3, 0.5, C[0]);
+    },
+
+    plaza(p, t) {
+      const C = concrete(t), S = smooth(t), y = BY - 8.5, V = ramp(t, '26401c 3c5c28 5c7c34 88a048', '1f5a30 338040 58a84c 94cc60', '148038 28b044 5ce050 b4ff74'), A = [0x1c70d0, 0x38a8f4, 0x88e0ff];
+      prism(p, CX, BY, 13, 13, 1.5, C[2], C[1], (a, b, d) => ((Math.floor(a / 2.2) + Math.floor(b / 2.2)) % 2 ? step(0.85, C, S, d) : step(0.6, C, S, d)));
+      for (const [a, b] of [[11, 11], [11, 2], [2, 11]]) { const x = CX - a + b, q = BY - 2 - (a + b) / 2; p.rect(x - 0.5, q - 4, 1, 4, 0x7a4a34); p.ball(x, q - 5.5, 2.5, 2.4, V, 0.3, V[0]); }
+      tube(p, CX, y + 0.5, 7.2, 2, C, 0.4, undefined, C[3]); p.ball(CX, y - 1.5, 6.2, 3, A[0], 0); p.ball(CX, y - 1.2, 5.6, 2.5, A[1], 0);
+      p.rect(CX - 1, y - 6, 2, 5, C[2]); p.ball(CX, y - 6, 3.4, 1.4, C[3], 0); p.ball(CX, y - 6.3, 2.8, 0.9, A[2], 0);
+      // chorro
+      p.rect(CX - 0.5, y - 12, 1, 5.5, 0xe8fcff);
+      p.draw(CX - 5, y - 13, CX + 5, y, (x, b) => { const u = Math.abs(x - CX), v = y - 12.4 + u * u * 0.62; return u < 4.6 && Math.abs(b - v) < 0.7; }, (x, b) => (Math.floor((x + b) * 2) % 3 ? A[2] : 0xffffff));
+    },
   };
   const W0 = (t) => key(t, '#8c603a', '#c08c58', '#f0b464');
 
   // lo que queda de un edificio destruido
   function ruin(p, t, type) {
-    const C = concrete(t * 0.5), col = { planta: 0x8c34a4, vivienda: 0xb05c48, huerto: 0x4c7c34, cupula: 0x80c8d0, mural: 0xd06ca0 }[type] || C[2], W = [mix(col, 0x140c10, 0.72), mix(col, 0x2c2020, 0.55), mix(col, 0x705c50, 0.5), mix(col, 0xa89880, 0.4)];
+    const C = concrete(t * 0.5), col = { planta: 0x8c34a4, vivienda: 0xb05c48, huerto: 0x4c7c34, cupula: 0x80c8d0, mural: 0xd06ca0, escuela: 0xd8a458, bomberos: 0xcc4840, plaza: 0x88a0b0, estufa: 0x80788c }[type] || C[2], W = [mix(col, 0x140c10, 0.72), mix(col, 0x2c2020, 0.55), mix(col, 0x705c50, 0.5), mix(col, 0xa89880, 0.4)];
     slab(p, t * 0.5, 12);
     const by = BY - 2, s = 10, jag = (u, seed) => 3.5 + noise(u, seed, 1.7, 23) * 11;
     // paredes de atrás por dentro
@@ -234,16 +284,30 @@
     }
   }
 
+  // helado: azulado, con nieve en todo lo que mira al cielo y carámbanos
+  function freeze(p) {
+    const { d, w, h } = p, full = (i, j) => j >= 0 && j < h && d[(j * w + i) * 4 + 3] > 0;
+    for (let i = 0; i < w; i++) {
+      let top = -1;
+      for (let j = 0; j < h; j++) if (full(i, j)) { if (top < 0) top = j; p.put(j * w + i, 0x8cc4f0, 0.42); }
+      if (top < 0) continue;
+      const q = 3 + Math.floor(noise(i, 3, 4, 81) * 5), ici = noise(i, 9, 1.4, 82) > 0.62 ? 4 : 0;
+      for (let j = top; j < top + q; j++) if (full(i, j)) p.put(j * w + i, j < top + q - 1 ? 0xffffff : 0xc0e0fc, 1);
+      for (let j = top + q; j < top + q + ici; j++) if (full(i, j)) p.put(j * w + i, 0xe0f6ff, 0.9);
+    }
+  }
+
   const cache = new Map();
   R.BUILDING_W = SW; R.BUILDING_H = SH;
-  R.buildingSprite = function (type, state, painted, look) {
-    const t = Math.round(clamp(look) * 10) / 10, id = [type, state, painted ? 1 : 0, t].join('|');
+  R.buildingSprite = function (type, state, painted, look, frozen) {
+    const t = Math.round(clamp(look) * 10) / 10, id = [type, state, painted ? 1 : 0, t, frozen ? 1 : 0].join('|');
     let c = cache.get(id);
     if (c) return c;
-    if (cache.size > 90) cache.clear();
+    if (cache.size > 160) cache.clear();
     const p = new Px(SW, SH), { RUIN, BROKEN } = R.CITY_RULES;
     if (state === RUIN) ruin(p, t, type);
     else { DRAW[type](p, t, painted); if (state === BROKEN) damage(p); }
+    if (frozen) freeze(p);
     cache.set(id, (c = p.outline(key(t, '#160e0e', '#1a1220', '#141830')).canvas()));
     return c;
   };
@@ -251,10 +315,11 @@
   // ---------- suelo de la ciudad ----------
   // green(c, r): 0 piedra, 1 hierba. Se dibuja una vez y se guarda.
   R.makePlatform = function (N, TW, TH, look, theme, green) {
-    const t = clamp(look), S = smooth(t), w = N * TW, h = N * TH + 12, p = new Px(w + 4, h + 4, w / 2 + 2, 2), desert = theme === 'desierto';
+    const t = clamp(look), S = smooth(t), w = N * TW, h = N * TH + 12, p = new Px(w + 4, h + 4, w / 2 + 2, 2), desert = theme === 'desierto', ice = theme === 'helada';
     const T = desert ? ramp(t, '5c3c24 7c5430 9c7040 b88c54', '8c6438 b08448 d0a460 e4c07c', 'b87c3c dca050 f8c46c ffe09c') : ramp(t, '38302e 4c423e 60544c 74665a', '585450 747068 908a7e a8a294', '7c84a0 a0a8c0 c4ccdc e4ecf4');
     const G = ramp(t, '34401c 485828 606c34 7c8444', '2c6034 448040 68a04c 98c060', '1c8c3c 38b848 70e054 b0ff70');
     const D = desert ? ramp(t, '34200f 543418 744c26 946838', '54341c 7c5028 a07038 c09050', '7c4418 a86428 d08c40 f0b860') : ramp(t, '1c1412 2e211c 443028 5c4438', '342820 503c2e 70543e 907054', '4a2418 74401f a4602c d08840');
+    const SN = ramp(t, '6c6264 8c8280 aca09a c8beb4', '8c9ccc acb8dc d0d8ec f0f0fa', '90c4f8 b8dcff e0f4ff ffffff');
     // canto de tierra
     prism(p, 0, N * TH + 10, w / 2, w / 2, 10, (u, v, b) => (v > 9.5 ? T[3] : v > 8 ? T[1] : step(0.35 + v * 0.05 + (noise(u, v * 1.6, 3, 5) - 0.5) * 0.7, D, 0.7, b)), (u, v, b) => (v > 9.5 ? T[2] : v > 8 ? T[0] : step(0.12 + v * 0.04 + (noise(u + 90, v * 1.6, 3, 5) - 0.5) * 0.6, D, 0.7, b)));
     p.draw(-w / 2, 0, w / 2, N * TH, null, (x, y, b) => {
@@ -263,6 +328,7 @@
       const ci = Math.floor(c), ri = Math.floor(r), fc = c - ci, fr = r - ri, edge = Math.min(fc, fr, 1 - fc, 1 - fr);
       const g = green(ci, ri), grass = noise(c * 14, r * 14, 4, 15) * 0.6 + noise(c * 14, r * 14, 1.3, 16) * 0.4 < g * 1.15 - 0.08 + (0.12 - Math.min(0.12, edge)) * g * 2;
       if (grass) { const n = noise(c * 14, r * 14, 1.1, 21); return n > 0.93 && t > 0.4 ? [0xffffff, 0xffd03c, 0xff8cb0][(ci + ri * 2) % 3] : step(0.55 + ((ci + ri) % 2) * 0.1 + (n - 0.5) * 0.7, G, 0.5, b); }
+      if (ice) return edge < 0.03 ? SN[0] : step(0.62 + ((ci + ri) % 2) * 0.12 + (noise(c * 14, r * 14, 4, 19) - 0.5) * 0.7, SN, S, b);
       if (edge < 0.035) return T[0];
       if (Math.min(fc, fr) > 0.9) return T[3];
       const crack = t < 0.6 && Math.abs(noise(c * 14, r * 14, 5, ci * 7 + ri + 40) - 0.5) < 0.018 * (1 - t);

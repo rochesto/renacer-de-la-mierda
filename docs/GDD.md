@@ -128,7 +128,22 @@ Nunca se van. Viene el oficio que más piden los edificios:
 - **Artistas** (murales): cada uno pinta una vivienda.
 
 La atmósfera real es la de la ciudad; el Laboratorio suma un extra para probar.
-**Pendiente:** servicios, y que más población traiga máquinas nuevas.
+
+**Servicios ← *jugable en el prototipo*.** Los humanos piden 1 servicio por cada 6 habitantes. Si los
+tienen, la ciudad está contenta y llega **un humano más por lluvia**. Si faltan, no hay castigo.
+
+| Servicio | Se abre con | Coste | Además |
+|---|---|---|---|
+| Escuela | 5 humanos | 4 bloques + 2 acero | Las máquinas van un 10% más rápido (hasta +50%) |
+| Parque de bomberos | 7 humanos | 4 bloques + 2 acero + 3 agua | Repara gratis un edificio con averías por lluvia |
+| Plaza con fuente | 10 humanos | 5 bloques + 4 agua + 3 níquel | Vale por dos servicios |
+
+**Máquinas que inventan los humanos** (cuentan los de todas las ciudades):
+
+| Máquina | Se abre con | Receta | Tiempo |
+|---|---|---|---|
+| Hormigonera | 9 humanos | 6 grava + 1 agua → 2 bloques | 10 s |
+| Electrolizador | 14 humanos | 2 agua → 3 oxígeno | 8 s |
 
 ### 3.4 Daño al pueblo ← *jugable en el prototipo*
 
@@ -232,7 +247,8 @@ dibuja con 2×2 píxeles reales, escalado sin suavizado. Está en `js/style.js`,
 - El Laboratorio permite fijarlo a mano.
 - Los murales y las viviendas pintadas tienen color desde el principio: el color lo traen los humanos.
 - Cada máquina enseña si trabaja (luz verde y animación) y cuánto lleva; el almacén usa un icono por material.
-- **Idea:** al final los humanos pintan dibujos en la chapa del robot.
+- **Regalos:** al terminar cada ciudad, una escena enseña a los humanos pintando al robot, y el dibujo
+  se queda para siempre: un sol (Piedra), unas olas (Desierto), un copo y una bufanda (Helada).
 
 **Medición tras agrandar robot, escudo (radio 12 → 18) y meteoritos (16 lluvias de un bot por
 fila, u/min):** para que no fuera más fácil, caen algo menos seguidos y los trozos rompen en
@@ -247,7 +263,7 @@ cadena durante 0,7 s en vez de 2.
 
 ## 6. Ciudades
 
-1. ✅ Piedra (tutorial) · 2. ✅ Desierto · 3. Helada · 4. Costa · 5. Capital de las máquinas (firma de la paz).
+1. ✅ Piedra (tutorial) · 2. ✅ Desierto · 3. ✅ Helada · 4. Costa · 5. Capital de las máquinas (firma de la paz).
 
 ### 6.1 Reglas comunes ← *jugable en el prototipo*
 
@@ -271,6 +287,19 @@ cadena durante 0,7 s en vez de 2.
 
 **Medición (8 partidas de un bot que llega con 4 mejoras):** el final llega en la lluvia 9 con
 reacción de 0,1 s y en la 12–13 con 0,6 s.
+
+### 6.3 Ciudad helada ← *jugable en el prototipo*
+
+- **Lluvia:** hielo 30%, carbón 27%, roca 22%, metal 13% y gas 8%.
+- **Ventiscas:** cada 10–15 s, durante 5 s, el suelo se hiela y el robot patina: cuesta arrancar y frenar.
+- **Frío:** todo lo que no está junto a una **gran estufa** (3 calor + 2 acero) está helado y no
+  funciona. Cada estufa deshiela las 8 casillas de alrededor. Si se avería, su zona se vuelve a helar.
+- **Caldera:** 4 carbón → 1 calor (9 s). Las viviendas de aquí piden 1 de calor más.
+- **7 misiones:** 40 carbón → 4 calor → estufa → 2 viviendas calientes → 2 servicios →
+  30% de atmósfera → 16 humanos.
+
+**Medición (8 partidas de un bot que llega con 5 mejoras):** el final llega en la lluvia 8–10 con
+reacción de 0,1 s y en la 9–15 con 0,6 s.
 
 ## 7. Riesgo principal: la atmósfera castiga el progreso
 
@@ -329,5 +358,6 @@ aplasta mucho menos material (§3.1).
 5. ✅ Ciclo completo y ciudad de piedra (tutorial). Falta confirmar los 5 minutos con personas.
 6. ✅ Mejoras del robot ligadas a la población.
 7. ✅ Ciudad del desierto y viaje entre ciudades.
-8. Ciudad helada.
+8. ✅ Ciudad helada, servicios, máquinas nuevas y regalos de los humanos.
+   Siguiente ciudad: la costa.
 9. Empaquetado con Capacitor y pruebas en dispositivos reales.

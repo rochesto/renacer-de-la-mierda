@@ -51,6 +51,7 @@
         case 'break_metal': this.noise(0.05, 0.06, 3000); this.tone(1500 - n * 300, 0.1 + n * 0.05, 'triangle', 0.06, -60); this.tone(2230 - n * 430, 0.08 + n * 0.04, 'square', 0.015, 0); break;
         case 'break_ice': this.noise(0.08, 0.06, 4200); for (let i = 0; i <= n; i++) this.tone(1500 + Math.random() * 1200, 0.07, 'sine', 0.04, -200, i * 0.03); break;
         case 'break_sand': this.noise(0.12 + n * 0.06, 0.08, 2600 - n * 400); break;
+        case 'break_coal': this.noise(0.06 + n * 0.05, 0.08, 1100 - n * 230); this.noise(0.18, 0.025, 5200); break;
         case 'break_gas': this.tone(330, 0.2, 'sine', 0.07, 220); this.noise(0.2, 0.03, 2400); break;
         case 'settle': this.tone(1100 + Math.random() * 300, 0.025, 'triangle', 0.018); break;
         case 'big': this.noise(0.22, 0.14, 500); this.tone(90, 0.18, 'triangle', 0.08, -40); break;

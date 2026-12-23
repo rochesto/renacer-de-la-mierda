@@ -5,13 +5,14 @@
 (function () {
   const R = (window.R = window.R || {});
 
-  R.PRODUCTS = ['bloque', 'acero', 'aguaL', 'oxigeno', 'vidrio'];
+  R.PRODUCTS = ['bloque', 'acero', 'aguaL', 'oxigeno', 'vidrio', 'calor'];
   Object.assign(R.MAT_INFO, {
     bloque: { name: 'Bloques de piedra', short: 'Bloques', one: 'bloque', color: '#b5a593' },
     acero: { name: 'Acero', short: 'Acero', color: '#7fa6d6' },
     aguaL: { name: 'Agua', short: 'Agua', color: '#3fa7e0' },
     oxigeno: { name: 'Oxígeno', short: 'Oxígeno', color: '#e8f4ff' },
     vidrio: { name: 'Vidrio', short: 'Vidrio', color: '#7fe0c8' },
+    calor: { name: 'Pilas de calor', short: 'Calor', color: '#ff8a3c' },
   });
   R.QUEUE_MAX = 5;
 
@@ -20,6 +21,10 @@
     { id: 'horno', name: 'Horno', in: { hierro: 3, niquel: 1 }, out: { acero: 1 }, time: 12, gesture: 'heat', gestureName: 'Templar' },
     { id: 'fusor', name: 'Fusor de hielo', in: { agua: 3 }, out: { aguaL: 2, oxigeno: 1 }, time: 10 },
     { id: 'vidrio', name: 'Horno de vidrio', in: { arena: 4 }, out: { vidrio: 1 }, time: 10, needs: 'desierto', locked: 'Arena → vidrio. Se abre en la ciudad del desierto.' },
+    // las que inventan los humanos cuando son bastantes
+    { id: 'hormigonera', name: 'Hormigonera', in: { grava: 6, aguaL: 1 }, out: { bloque: 2 }, time: 10, pop: 9, locked: 'Grava y agua → el doble de bloques.' },
+    { id: 'electro', name: 'Electrolizador', in: { aguaL: 2 }, out: { oxigeno: 3 }, time: 8, pop: 14, locked: 'Agua → mucho oxígeno.' },
+    { id: 'caldera', name: 'Caldera', in: { carbon: 4 }, out: { calor: 1 }, time: 9, needs: 'helada', locked: 'Carbón → calor. Se abre en la ciudad helada.' },
   ];
 
   function matName(k) { return (R.MAT_INFO[k] && (R.MAT_INFO[k].short || R.MAT_INFO[k].name)) || k; }
@@ -28,8 +33,8 @@
     return `${side(m.in)} → ${side(m.out)}`;
   };
 
-  // una máquina con `needs` se abre al llegar a esa ciudad
-  R.machineLocked = (m, save) => !!m.needs && !R.cityVisited(save, m.needs);
+  // una máquina con `needs` se abre al llegar a esa ciudad; con `pop`, al llegar a esos humanos
+  R.machineLocked = (m, save) => (!!m.needs && !R.cityVisited(save, m.needs)) || (!!m.pop && R.savePop(save) < m.pop);
 
   // ---------- modelo ----------
   class Workshop {

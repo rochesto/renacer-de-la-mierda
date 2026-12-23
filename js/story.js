@@ -27,6 +27,14 @@
     { id: 'huertos', where: 'ciudad', text: 'Aquí cae poco hielo: construye 2 huertos', max: 2, val: (s) => s.city.list('huerto').length },
     { id: 'atm', where: 'lluvia', text: 'Sube la atmósfera del desierto al 25%', max: 25, val: (s) => s.city.atm },
     { id: 'pop', where: 'lluvia', text: 'Que vivan 12 humanos en el desierto', max: 12, val: (s) => s.city.pop },
+  ], helada: [
+    { id: 'carbon', where: 'lluvia', text: 'Recoge 40 de carbón. Ojo: con la ventisca el robot patina', max: 40, val: (s) => s.made('carbon') },
+    { id: 'calor', where: 'taller', text: 'Enciende la caldera: haz 4 de calor', max: 4, val: (s) => s.made('calor') },
+    { id: 'estufa', where: 'ciudad', text: 'Construye una gran estufa: lo helado no funciona', done: has('estufa') },
+    { id: 'caliente', where: 'ciudad', text: 'Ten 2 viviendas calientes, junto a una estufa', max: 2, val: (s) => s.city.working('vivienda') },
+    { id: 'servicio', where: 'ciudad', text: 'Los humanos piden servicios: construye 2 junto a una estufa', max: 2, val: (s) => s.city.services },
+    { id: 'atm', where: 'lluvia', text: 'Sube la atmósfera helada al 30%', max: 30, val: (s) => s.city.atm },
+    { id: 'pop', where: 'lluvia', text: 'Que vivan 16 humanos en la ciudad helada', max: 16, val: (s) => s.city.pop },
   ] };
 
   class Story {

@@ -94,6 +94,33 @@
       p.plate(2, 32, 36, 5, M.slice(0, 4), k); p.rect(3, 32, 34, 0.5, M[4]);
       p.plate(26, 27, 11, 2, ramp(t, '4c3020 74502c 9c7040', '5c3824 8c5c34 c08c50', '7c4420 b8743c f0b464'), k); for (const x of [27, 35]) p.rect(x, 29, 1, 3, 0x5c3824);
     },
+    hormigonera(p, t) {
+      const M = steel(t), O = paint(t), k = 0.5 * smooth(t), Y = yellow(t);
+      p.plate(3, 32, 34, 5, M.slice(0, 4), k); p.rect(4, 32, 32, 0.5, M[4]); p.draw(4, 34, 36, 35.5, null, stripes(Y));
+      p.draw(4, 14, 36, 33, (x, y) => { const d = Math.abs(x - 19) - (y - 18) * 0.62; return y > 18 && Math.abs(d) < 1.4; }, M[2]);
+      p.plate(29, 20, 8, 12, O, k); p.rect(30, 22, 6, 1, M[0]); p.rect(30, 24, 6, 1, M[0]); p.rect(30, 26, 6, 1, M[0]);
+      // cubeta
+      p.draw(3, 2, 33, 30, (x, y) => { const u = (x - 18) * 0.94 + (y - 17) * 0.34, v = (y - 17) * 0.94 - (x - 18) * 0.34; return Math.abs(v) < (u < -6 ? 6 + (u + 6) * 0.35 + (u < -12 ? 1 : 0) : 8.5 - Math.max(0, u - 5) * 0.8) && u > -13.5 && u < 11; }, (x, y, b) => { const u = (x - 18) * 0.94 + (y - 17) * 0.34, v = (y - 17) * 0.94 - (x - 18) * 0.34; return u < -12.5 ? M[4] : Math.abs(u) < 1 ? M[1] : step(0.6 - v * 0.055, O, k, b); });
+      p.ball(29, 21, 2, 2, M[3], 0, M[0]);
+    },
+    electro(p, t) {
+      const M = steel(t), k = 0.5 * smooth(t);
+      p.plate(3, 31, 34, 6, M.slice(0, 4), k); p.rect(4, 31, 32, 0.5, M[4]); rivets(p, M, [[5, 34], [14, 34], [24, 34]]);
+      p.plate(4, 13, 13, 19, 0x14365c, 0, undefined, 2); p.plate(23, 13, 13, 19, 0x14365c, 0, undefined, 2);
+      for (const x of [4, 23]) { p.plate(x - 1, 10, 15, 4, M, k); p.rect(x + 5, 7, 3, 4, M[2]); }
+      p.rect(9, 5, 22, 2, M[3]); p.rect(9, 6.5, 22, 0.5, M[1]); p.plate(16, 2, 8, 8, paint(t), k); p.draw(16, 2, 24, 10, (x, y) => Math.abs(x - 20 + (y - 6) * 0.5) < 1 && y > 3 && y < 9, 0xffe860);
+      p.rect(17, 24, 6, 2, M[3]);
+    },
+    caldera(p, t) {
+      const M = steel(t), O = paint(t), B = brick(t), k = 0.5 * smooth(t);
+      p.plate(9, 1, 6, 12, M.slice(0, 4), k); p.rect(8, 1, 8, 1.5, M[3]);
+      p.plate(4, 9, 26, 24, O, k, undefined, 5); for (const y of [13, 28]) { p.rect(4, y, 26, 1.5, M[1]); p.rect(4, y, 26, 0.5, M[3]); } rivets(p, M, [[6, 13], [12, 13], [20, 13], [27, 13], [6, 28], [27, 28]]);
+      p.plate(9, 17, 14, 10, M[0], 0, undefined, 2); p.rect(10, 18, 12, 8, 0x2a1210);
+      p.ball(26, 20, 2.4, 2.4, 0xf8f4e0, 0, M[0]); p.rect(26, 18.5, 0.5, 2, 0xd83c30);
+      bricks(p, 2, 32, 30, 5, B, k, 0);
+      p.plate(31, 30, 8, 7, ramp(t, '3c2818 5c4024 7c5a34', '5c3c24 8c6438 b88c54', '8c5020 c88438 f8bc64'), k); for (const [x, y] of [[33, 29.5], [35.5, 29], [37, 30]]) p.ball(x, y, 1.7, 1.5, [0x1c1a28, 0x3c3850, 0x8c88a8], 0);
+      p.rect(29, 11, 5, 2, M[3]); p.rect(32, 11, 2, 9, M[3]); p.rect(33.5, 12, 0.5, 8, M[1]);
+    },
     cerrada(p, t) {
       const M = steel(t), k = 0.5 * smooth(t), W = ramp(t, '2c2018 483424 644a32 80603e', '3c281c 64442c 8c6440 b48858', '5c3420 8c5830 c08448 f0b870');
       p.plate(4, 9, 32, 28, W, k); for (let x = 9; x < 35; x += 5) p.rect(x, 10, 0.5, 26, W[0]);
@@ -145,6 +172,24 @@
       if (working) for (let i = 0; i < 7; i++) { const q = (time * 0.7 + i * 0.37) % 1; dot(c, '#e8fcff', 9 + ((i * 5) % 12) + Math.sin(q * 7 + i) * 0.5, 30 - q * (lvl - 1), i % 3 ? 0.5 : 1, i % 3 ? 0.5 : 1); }
       dot(c, 'rgba(255,255,255,0.55)', 8.5, 9, 1, 13); dot(c, 'rgba(255,255,255,0.35)', 10.5, 9, 0.5, 9);
       if (working) { const q = (time * 1.1) % 1; dot(c, '#5ccaff', 2, 31 + q * 5, 1.5, 1.5); }
+    } else if (id === 'hormigonera') {
+      // las aspas giran en la cubeta y cae mezcla
+      for (let i = 0; i < 3; i++) { const q = ((working ? time * 1.3 : 0) + i / 3) % 1, v = -7 + q * 14; for (let u = -4; u < 6; u += 0.5) dot(c, M[4], 18 + u * 0.94 - v * 0.34, 17 + u * 0.34 + v * 0.94 + u * 0.25, 0.5, 1); }
+      if (working) for (let i = 0; i < 4; i++) { const q = (time * 1.2 + i / 4) % 1; dot(c, i % 2 ? '#bcb0a0' : '#94887c', 5 + Math.sin(i * 3) * 0.8, 15 + q * 16, 1.5, 1.5); }
+      R.blit(c, icon('bloque'), 1, 25);
+    } else if (id === 'electro') {
+      for (const x of [5, 24]) {
+        const lvl = 15 - (working ? k * 5 : 0);
+        dot(c, '#2c8ce8', x, 31 - lvl, 11, lvl); dot(c, '#a8f0ff', x, 31 - lvl, 11, 0.5); dot(c, M[3], x + 4.5, 14, 2, 14);
+        if (working) for (let i = 0; i < 8; i++) { const q = (time * 0.9 + i * 0.29) % 1; dot(c, '#ffffff', x + 1 + ((i * 3) % 9), 30 - q * (lvl - 1), i % 2 ? 1 : 0.5, i % 2 ? 1 : 0.5); }
+        dot(c, 'rgba(255,255,255,0.45)', x + 0.5, 15, 1, 12);
+      }
+      if (working && Math.sin(time * 23) > 0) for (const s of [-1, 1]) for (let i = 0; i < 8; i++) dot(c, i % 2 ? '#ffffff' : '#ffe860', 20 + s * (4 + i), 4 + ((i * 7 + Math.floor(time * 12)) % 3), 1, 0.5);
+    } else if (id === 'caldera') {
+      if (working) { dot(c, '#5c1810', 10, 18, 12, 8); fire(c, 10, 26, 12, 8, time, 1, 40); for (let i = 0; i < 3; i++) { const q = (time * 0.6 + i / 3) % 1; c.globalAlpha = 0.6 * (1 - q); dot(c, '#d8d0d8', 11 + Math.sin(q * 6 + i) - q, 1 - q * 1.5 + 0.5, 2 + q, 1); } c.globalAlpha = 1; }
+      else for (let i = 0; i < 4; i++) dot(c, '#5c2418', 11 + i * 2.7, 24.5, 2, 1.5);
+      for (let x = 12; x < 22; x += 3) dot(c, M[0], x, 18, 0.5, 8);
+      if (k > 0.3 || !working) R.blit(c, icon('calor'), 28, 20);
     } else {
       if (working) { dot(c, '#4c1410', 8.5, 23, 10, 4); fire(c, 8.5, 27, 10, 9, time, 0.95, 20); } else dot(c, '#5c2418', 10, 26, 7, 1);
       // vidrio soplado: crece al final de la caña
@@ -153,7 +198,7 @@
       for (let j = -g; j < g; j += 0.5) { const w = R.snap(Math.sqrt(Math.max(0, g * g - j * j))); dot(c, working && k < 0.4 ? '#ffb060' : '#6ce0cc', x - w, y + j, w * 2, 0.5); }
       dot(c, '#ffffff', x - g * 0.5, y - g * 0.5, 0.5, 1.5); dot(c, '#6ce0cc', x - 1, y - g - 1.5, 2, 2); dot(c, '#d8fff4', x - 1.5, y - g - 2, 3, 0.5);
     }
-    const L = { prensa: [33.5, 5], horno: [8, 34], fusor: [32, 34], vidrio: [32, 34] }[id];
+    const L = { prensa: [33.5, 5], horno: [8, 34], fusor: [32, 34], vidrio: [32, 34], hormigonera: [32, 29], electro: [32, 34], caldera: [6, 24] }[id];
     lamp(c, L[0], L[1], working, time);
     if (flash > 0) { c.globalCompositeOperation = 'source-atop'; dot(c, `rgba(255,255,230,${(flash * 1.1).toFixed(2)})`, 0, 0, MW, MW); c.globalCompositeOperation = 'source-over'; }
   };
@@ -169,6 +214,13 @@
     if (m === 'grava') {
       const C = f('94582c c88a48 eeb86c ffecb4');
       for (const [x, y, a, b] of [[0.6, -1.8, 2.6, 2.1], [-2.3, 1.7, 2.4, 2.2], [2.4, 2.1, 2.3, 1.9]]) p.ball(x, y, a, b, C, 0, 0x58301c);
+    } else if (m === 'carbon') {
+      const C = f('2a2638 484460 746f94 b8b4d4');
+      for (const [x, y, a, b] of [[0.4, -1.8, 2.7, 2.1], [-2.3, 1.6, 2.4, 2.2], [2.4, 2, 2.3, 2]]) p.ball(x, y, a, b, C, 0, 0x0c0a16);
+      for (const [x, y] of [[0, -1.5], [-2.5, 2], [2.5, 2.5]]) { p.rect(x, y, 1, 0.5, 0xffb040); p.rect(x + 0.5, y + 0.5, 0.5, 0.5, 0xff6a28); }
+    } else if (m === 'calor') {
+      p.plate(-3, -3.5, 6, 8, f('8c2c1c d84c24 ff8c38 ffc870'), 0, undefined, 1); p.rect(-1.5, -4.5, 3, 1, 0xd8dcec); p.rect(-3, 3, 6, 0.5, 0x8c2c1c);
+      p.draw(-3, -3, 3, 4, (x, y) => { const d = Math.hypot(x, y - 1.2); return (y > 0 && d < 1.8) || (y <= 0 && y > -2.6 && Math.abs(x - 0.2) < (y + 2.6) * 0.6); }, (x, y) => (Math.hypot(x, y - 1.7) < 0.9 ? 0xffffff : 0xffee80));
     } else if (m === 'arena') {
       p.draw(-5, -4, 5, 4, (x, y) => y < 3.5 && y > -3.5 + Math.abs(x) * 1.1 + Math.max(0, Math.abs(x) - 3) * 0.6, (x, y) => ((Math.floor(x * 2) * 7 + Math.floor(y * 2) * 3) % 11 === 0 ? 0xc88c3c : x < -y * 0.3 - 0.4 ? 0xffe8a8 : x > 1.6 ? 0xd8a048 : 0xf4c468));
     } else if (m === 'bloque') {

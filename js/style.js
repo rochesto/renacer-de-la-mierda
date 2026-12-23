@@ -110,6 +110,7 @@
     ice: ['0f2c34 1c5c68 34949c 70c8c4 b8f0e0 ffffff', '0f2440 18629c 30a0c8 70d4e4 c0f8f0 ffffff', '0e0f1f 1468c8 28a8f0 70e0ff c8fbff ffffff'],
     sand: ['24140c 6e4420 a87034 d8a454 f4d088 fff0c4', '24161c 8c5828 c88c3c f0bc5c ffe098 fff6d0', '0e0f1f a8642c e09c40 ffcc64 ffe8a0 fffbe0'],
     gas: ['2c1030 5c2050 983c70 d06c88 f4a8a0 ffe0c8', '28103c 74207c b43ca4 e874c0 ffb4cc fff0e0', '0e0f1f 8a1ca0 d03cd0 ff78e8 ffb8f4 ffffff'],
+    coal: ['0c080c 1c161c 2e2830 463e48 6c6470 a49ca4', '0c0a16 1e1c2c 322f46 4c4864 746f92 b4b0cc', '0a0a1c 1e2040 34386a 505894 7c88c4 c4d0f4'],
   };
   const rampAt = (t, list) => key(t, ...list.map(pal));
 
@@ -121,7 +122,7 @@
     const rnd = R.rng(seed), p = new Px(2 * r + 4, 2 * r + 4, r + 2, r + 2);
     const C = rampAt(t, ramps), out = C[0], ramp = C.slice(1), k = 0.6 * smooth(t);
     const all = (on, light) => p.shape(-r - 1, -r - 1, r + 1, r + 1, on, (x, y, b) => step(light(x, y), ramp, k, b), out);
-    if (type === 'rock' || type === 'sand') {
+    if (type === 'rock' || type === 'sand' || type === 'coal') {
       const a = rnd() * 6.3, c = rnd() * 6.3, holes = [];
       if (type === 'rock') for (let i = 0; i < Math.max(1, r / 2.4); i++) {
         const an = rnd() * 6.3, q = rnd() * 0.6 * r;
@@ -138,6 +139,8 @@
         }
         return L;
       });
+      // brasas en las grietas del carbón
+      if (type === 'coal') p.draw(-r, -r, r, r, (x, y) => Math.hypot(x, y) < R0(x, y) - 0.8, (x, y) => { const q = Math.abs(noise(x + 40, y + 40, Math.max(1.6, r / 2.6), seed + 3) - 0.5); return q < 0.035 ? 0xffd860 : q < 0.075 ? 0xff7a28 : -1; });
     } else if (type === 'gas') {
       const blobs = [];
       for (let i = 0; i < 7; i++) {
@@ -199,6 +202,7 @@
   const ROBOT_OX = 15, ROBOT_OY = 31;
   R.drawRobot = (ctx, img, x, y) => R.blit(ctx, img, x - ROBOT_OX, y - ROBOT_OY);
 
+  let paint = []; // ciudades cuyos humanos ya han pintado al robot
   // o: { stun, blink, antenna, look: -1|0|1, tread: 0|1 }
   function makeRobot(t, o) {
     const p = new Px(30, 32, ROBOT_OX, ROBOT_OY), out = key(t, '#140c0e', '#161020', '#0e0f1f'), k = 0.5;
@@ -243,6 +247,20 @@
     }
     p.rect(-1 + dx, -15.5, 2, 0.5, eye);
     p.draw(-4, -21, 6, -15, (x, y) => Math.abs(x + (y + 18) * 0.7 - 1) < 0.75, 0xffffff, 0.16);
+    // lo que han pintado los humanos: un sol, unas olas, un copo y una bufanda
+    const has = (id) => (o.paint || paint).includes(id);
+    if (has('piedra')) {
+      p.rect(-4.5, -11.5, 9, 5, 0x3c9cf4);
+      p.draw(-4.5, -11.5, 4.5, -6.5, (x, y) => { const d = Math.hypot(x, y + 9); return d < 1.45 || (d < 3.6 && d > 1.95 && Math.abs(Math.sin(Math.atan2(y + 9, x) * 4)) < 0.36); }, 0xffe03c);
+    }
+    if (has('desierto')) p.draw(-7, -9, 7, -5.8, (x, y) => y > -7.3 + 0.55 * Math.sin(x * 1.7) && Math.abs(x) < 6.8, (x, y) => (y < -6.8 + 0.55 * Math.sin(x * 1.7) ? 0xe8fcff : 0x2478e8));
+    if (has('helada')) {
+      p.ball(-10.75, -12, 2.2, 2, 0x2c6cd8, 0, out);
+      p.draw(-13, -14, -8.5, -10, (x, y) => { const u = Math.floor((x + 10.75) * 2), v = Math.floor((y + 12) * 2); return Math.max(Math.abs(u), Math.abs(v)) < 4 && (!u || !v || (Math.abs(u) === Math.abs(v) && Math.abs(u) < 3)); }, 0xffffff);
+      const knit = (x, y) => (Math.floor(x + y * 0.5 + 40) % 5 === 0 ? 0xfff0dc : 0xe83c4c);
+      p.plate(-8.5, -13.5, 17, 2.5, 0xe83c4c, 0, out, 0.5); p.draw(-8, -13.5, 8, -11, null, knit);
+      p.plate(4, -11.5, 3, 5.5, 0xe83c4c, 0, out, 0); p.draw(4, -11.5, 7, -6, (x, y) => x >= 4 && x < 7 && y < -6, (x, y) => (y > -7 ? (Math.floor(x * 2) % 2 ? 0xfff0dc : -1) : Math.floor((y + 40) / 1.5) % 2 ? 0xfff0dc : 0xe83c4c));
+    }
     // antena
     if (o.antenna) { p.rect(-1, -27, 1.5, 3, out); p.rect(-0.5, -27.5, 0.5, 3.5, M[4]); p.ball(-0.25, -28.5, 1.5, 1.5, [0xb02430, 0xff5a4d, 0xffd0b0], k, out); }
     return p.canvas();
@@ -266,6 +284,7 @@
   const SKY = {
     piedra: ['1c0f12 38181a 5e2a20 8c4526 bb6a30 e09a48 f3c87c', '2f6a86 4f8c94 86ac94 c4c88a f0d98a ffd27a ffb765', '1d49c8 2f78ea 4298f8 62b8ff 8cd4ff b8eaff e4faff'],
     desierto: ['1a1014 38201c 684024 98642c c88c3c e8b458 f8d88c', '3c5c94 6c84a0 a49ca0 dcb48c fcc878 ffb860 ff9c58', '1c62c4 2c8ce4 50b4f0 88d4f4 c4eee8 fcecb8 ffdc88'],
+    helada: ['12121a 242430 3c3840 5c4c50 84685c b08c74 d8b898', '1c2c64 34509c 5c78bc 8c9ccc c0b4d4 e8c4cc ffd8c0', '143cac 2464dc 3c90f0 68b8fc 9cd8ff ccf0ff f4fdff'],
   };
   function cloud(p, x, y, s, ramp, k) {
     const B = [[-20, 3, 6], [-12, -2, 9], [-2, -8, 12], [9, -3, 10], [19, 2, 7], [4, 2, 8]];
@@ -279,13 +298,20 @@
 
   R.makeBackground = function (W, H, gy, t, theme) {
     t = clamp(t);
-    const p = new Px(W, H), desert = theme === 'desierto', S = smooth(t), rnd = R.rng(4);
+    const p = new Px(W, H), desert = theme === 'desierto', ice = theme === 'helada', S = smooth(t), rnd = R.rng(4);
     const all = (y0, y1, on, col, al) => p.draw(0, y0, W, y1, on, col, al);
 
     // cielo
-    const sky = rampAt(t, desert ? SKY.desierto : SKY.piedra);
+    const sky = rampAt(t, SKY[theme] || SKY.piedra);
     all(0, gy, null, (x, y, b) => step(y / gy + (noise(x, y, 26, 3) - 0.5) * 0.12 * S + (0.02 * Math.sin(x / 16) + 0.01 * Math.sin(x / 5)) * t, sky, S, b));
     if (t < 0.45) for (let i = 0; i < 60; i++) p.rect(R.snap(rnd() * W), R.snap(rnd() * gy * 0.45), 0.5, 0.5, i % 3 ? 0xb88870 : 0xffe8c8, (0.45 - t) * 2);
+
+    // aurora: aparece cuando el cielo de la ciudad helada se abre
+    if (ice && t > 0.2) for (const [y0, col, ph] of [[58, 0x5cffb0, 0], [82, 0x8c9cff, 2]]) {
+      const mid = (x) => y0 + 13 * Math.sin(x / 27 + ph) + 5 * Math.sin(x / 11 + ph * 2);
+      p.draw(0, y0 - 45, W, y0 + 20, (x, y) => { const d = mid(x) - y; return d > 0 && d < 16 + 16 * noise(x, 3, 3, 40 + ph) && noise(x, 7, 2, 44 + ph) > d / 40; }, col, 0.34 * clamp((t - 0.2) * 2.5));
+      p.draw(0, y0 - 20, W, y0 + 20, (x, y) => Math.abs(y - mid(x)) < 0.6, mix(col, 0xffffff, 0.5), 0.5 * clamp((t - 0.2) * 2.5));
+    }
 
     // sol: bajo y velado entre el polvo, alto y limpio al final
     const sx = 128 + 18 * t, sy = gy - 66 - (gy - 66 - 58) * t * t, sr = 21 - 7 * t, sun = key(t, '#f8d890', '#fff0b8', '#ffe03c');
@@ -307,6 +333,7 @@
       const top = (x) => gy - base - amp * Math.sin(x * k + ph) - amp * 0.35 * Math.sin(x * k * 2.3 + ph * 2);
       all(gy - base - amp * 1.4, gy, (x, y) => y > top(x), (x, y, b) => { const d = y - top(x); return d < 1.5 || b < S * (0.6 - d / 14) ? hi : col; });
     };
+    if (ice) for (const [x0, h, w] of [[20, 74, 52], [96, 58, 44], [160, 84, 58]]) p.draw(x0 - w, gy - h, x0 + w, gy, (x, y) => y > gy - h + (Math.abs(x - x0) * h) / w + (noise(x, y, 5, 71) - 0.5) * 7, (x, y, b) => { const d = y - (gy - h), snow = d < h * (0.35 + 0.3 * t) + (noise(x, y, 4, 72) - 0.5) * 22; const lit = x < x0 + (noise(x, y, 6, 73) - 0.5) * 10; return snow ? key(t, lit ? '#a89c98' : '#746c70', lit ? '#e8e4f0' : '#a8b4d8', lit ? '#ffffff' : '#b0d4fc') : key(t, lit ? '#544848' : '#3c3438', lit ? '#7484b0' : '#5c6898', lit ? '#74a4e4' : '#5484cc'); });
     if (desert) dune(30, 8, 0.035, 1, key(t, '#7c4028', '#d09860', '#f0b860'), key(t, '#a05a34', '#e8b878', '#ffdc90'));
 
     // Edificios: cada uno está en ruinas hasta que la partida llega a su momento.
@@ -319,6 +346,7 @@
         if (gone) continue; // lo ruinoso de delante se retira
         const on = (a, b) => a >= x0 && a < x0 + w && (ok ? b >= top || (b >= top - 3 && a > x0 + 3 && a < x0 + w - 3) || (b >= top - 9 && a >= x0 + (w >> 1) - 0.5 && a < x0 + (w >> 1) + 0.5) : b > top + noise(a, b, 4, sd) * 18);
         p.draw(x0, top - 9, x0 + w, gy, on, (a, b) => (a < x0 + 1.5 || !on(a, b - 0.5) ? hi : a > x0 + w * 0.7 ? lo : col));
+        if (ice) p.draw(x0, top - 3, x0 + w, gy, (a, b) => on(a, b) && !on(a, b - 1.5 - noise(a, 2, 2, 8) * 2.5), key(t, '#988c8c', '#e4e4f4', '#ffffff')); // nieve en los tejados
         // hierros retorcidos en lo roto
         if (!ok && h > 24) for (let i = 0; i < 3; i++) { const a = x0 + 3 + i * (w / 3), s = lit() - 0.5; for (let q = 0; q < 9; q += 0.5) p.rect(R.snap(a + s * q * 0.7), top + 3 + q, 0.5, 0.5, hi); }
         for (let yy = top + 7; yy < gy - 4; yy += 6)
@@ -342,14 +370,23 @@
 
     // colinas que reverdecen
     if (desert) dune(13, 6, 0.05, 4, key(t, '#5e3020', '#c08848', '#f0a848'), key(t, '#8c5030', '#e0b068', '#ffd078'));
-    else if (t > 0.25) {
+    else if (ice) {
+      dune(14, 7, 0.06, 1, key(t, '#544a4c', '#b4bcdc', '#c4e4ff'), key(t, '#847678', '#e8e8f8', '#ffffff'));
+      dune(5, 5, 0.1, 3, key(t, '#40383c', '#94a4cc', '#98ccfc'), key(t, '#6c6064', '#d4dcf0', '#f0faff'));
+      for (let i = 0; i < 11; i++) { // abetos
+        const x = 4 + i * 17 + rnd() * 9, h = 11 + rnd() * 9, y = gy - 3;
+        if (x > 60 && x < 122) continue;
+        p.draw(x - 6, y - h, x + 6, y + 3, (a, b) => { const v = (b - y + h) / h; return v >= 0 && v < 1 && Math.abs(a - x) < (((v * 3) % 1) * 0.55 + 0.25 + v * 0.7) * 3; }, (a, b) => { const v = ((b - y + h) / h * 3) % 1; return v < 0.32 && a < x + 1 ? key(t, '#a49894', '#e8ecf8', '#ffffff') : key(t, '#2c2826', '#2c5c5c', '#1c8c74'); });
+        p.rect(x - 0.5, y, 1, 3, key(t, '#241c1a', '#4c3430', '#7c4c34'));
+      }
+    } else if (t > 0.25) {
       const g = clamp((t - 0.25) / 0.5);
       dune(20 * g - 6, 7, 0.07, 1, key(t, '#54281f', '#8c9850', '#3aa85a'), key(t, '#54281f', '#b4b860', '#7fdc5a'));
       dune(10 * g - 5, 5, 0.11, 3, key(t, '#34191a', '#6c7c40', '#1f7f58'), key(t, '#34191a', '#98a450', '#3fb868'));
     }
 
     // Suelo: escombro que se va cubriendo de bloques nuevos (aquí va el dedo)
-    const D = key(t, pal('1f1210 3c211a 613825 8c5730 b88246'), pal('2a1c14 4c3420 76552c a07c3c c8a656'), pal('4a2418 6e3820 96562c c07c3c e0a050'));
+    const D = ice ? key(t, pal('141216 262228 3c343a 584a4c 80706c'), pal('1c2444 34406c 54649c 7c90c4 b4c4e4'), pal('143478 2454a8 3c80d4 68b0f4 b0e0ff')) : key(t, pal('1f1210 3c211a 613825 8c5730 b88246'), pal('2a1c14 4c3420 76552c a07c3c c8a656'), pal('4a2418 6e3820 96562c c07c3c e0a050'));
     all(gy, H, null, (x, y, b) => step(0.9 - ((y - gy) / Math.max(58, (H - gy) * 0.8)) * 0.9 + (noise(x, y, 7, 2) - 0.5) * 0.35 + (noise(x, y, 2, 6) - 0.5) * 0.28, D, 0.8, b));
     for (let i = 0; i < 34; i++) {
       const x = Math.floor(rnd() * W), y = gy + 5 + Math.floor(rnd() * (H - gy - 8)), w = 2 + rnd() * 5, c = D[3 + (i % 2)];
@@ -361,7 +398,7 @@
       p.rect(x + 1, gy + 35, w - 2, 0.5, 0xb89070);
       for (let q = x + 3; q < x + w - 2; q += 6) p.rect(q, gy + 38.5, 1, 1, 0x2a1814);
     }
-    const T = desert ? pal('8a5424 d89848 f4c070 ffe4a0').map(hex) : pal('5a2c1c a0582c d98a3c ffc46a').map(hex);
+    const T = ice ? pal('3468b8 68a8ec a4d8ff f0fcff').map(hex) : desert ? pal('8a5424 d89848 f4c070 ffe4a0').map(hex) : pal('5a2c1c a0582c d98a3c ffc46a').map(hex);
     const B = T.map((c, i) => key(t, css(mix(D[Math.min(4, i + 1)], c, 0.4)), css(mix(D[Math.min(4, i + 1)], c, 0.7)), css(c)));
     for (let j = 0; gy + j * 13 < H; j++)
       for (let i = -1; i < 13; i++) {
@@ -374,13 +411,13 @@
     p.rect(0, gy, W, 0.5, key(t, '#e8b468', '#dcd070', '#ffe4a0'));
 
     // la hierba (o los brotes, en el desierto) avanza a manchas
-    const cover = clamp((t - 0.12) * 1.5), G = desert ? pal('a07838 d8b058 f0d880') : pal('1f6a38 2fa83c 7fe83c d0ff7a');
-    const gc = G.map((c, i) => key(t, ['#4c5c28', '#6c7c30', '#94a83c', '#c8c860'][i], ['#4c6c30', '#6c9038', '#9cc048', '#dcdc70'][i], c));
+    const cover = ice ? 0.55 + t * 0.6 : clamp((t - 0.12) * 1.5), G = ice ? pal('88bcf0 b8dcfc e8f6ff ffffff') : desert ? pal('a07838 d8b058 f0d880') : pal('1f6a38 2fa83c 7fe83c d0ff7a');
+    const gc = ice ? G.map((c, i) => key(t, ['#5c5254', '#80746f', '#a49890', '#c8bcb0'][i], ['#7c90c0', '#a8b8dc', '#d4dcf0', '#f4f4fc'][i], c)) : G.map((c, i) => key(t, ['#4c5c28', '#6c7c30', '#94a83c', '#c8c860'][i], ['#4c6c30', '#6c9038', '#9cc048', '#dcdc70'][i], c));
     if (!desert && cover > 0) {
       const has = (x) => noise(x, 9, 9, 14) < cover * 1.05;
       all(gy, gy + 9, (x, y) => has(x) && y < gy + 5 + noise(x, 1, 1.4, 3) * 3.4, (x, y) => { const d = y - gy; return d < 0.5 ? gc[3] : d < 2.5 ? gc[2] : d < 4 + noise(x, 4, 1.2, 5) * 2 ? gc[1] : gc[0]; });
-      for (let x = 0; x < W; x += 0.5) if (has(x) && rnd() < 0.7) { const h = R.snap(rnd() * 2.4); p.rect(x, gy - h, 0.5, h, gc[1 + Math.floor(rnd() * 3)]); }
-      if (t > 0.55) for (let i = 0; i < 26 * (t - 0.4); i++) {
+      for (let x = 0; x < W; x += 0.5) if (!ice && has(x) && rnd() < 0.7) { const h = R.snap(rnd() * 2.4); p.rect(x, gy - h, 0.5, h, gc[1 + Math.floor(rnd() * 3)]); }
+      if (t > 0.55 && !ice) for (let i = 0; i < 26 * (t - 0.4); i++) {
         const x = Math.floor(rnd() * W), y = gy + 1.5 + Math.floor(rnd() * 3), c = [0xffffff, 0xffd03c, 0xff6a8c][i % 3];
         p.rect(x - 0.5, y, 1.5, 0.5, c); p.rect(x, y - 0.5, 0.5, 1.5, c); p.rect(x, y, 0.5, 0.5, 0xfff0a0);
       }
@@ -411,6 +448,12 @@
   // ---------- aplicar un aspecto ----------
   const TYPES = Object.keys(RAMPS);
   let current = -1;
+  R.setPaint = function (list) {
+    if (list.join() === paint.join()) return;
+    paint = list; current = -1; // hay que volver a dibujar el robot
+    if (R.look !== undefined) R.setLook(R.look);
+  };
+  R.robotWith = (look, list, blink) => makeRobot(clamp(look), { antenna: true, tread: 0, paint: list, blink });
   R.TRAIL_FRAMES = 4;
   R.setLook = function (t) {
     t = Math.round(clamp(t) * 50) / 50; // no se rehacen los sprites por cambios que no se ven
@@ -434,7 +477,7 @@
     R.shieldSprites = {};
     // lo que está lejos se funde con el aire de cada momento
     R.haze = css(key(t, '#5e2a20', '#d8b078', '#9cd0f4'));
-    R.soil = { piedra: css(key(t, '#3c211a', '#76702c', '#2f9a4c')), desierto: css(key(t, '#54301c', '#c08848', '#f0a848')) };
+    R.soil = { piedra: css(key(t, '#3c211a', '#76702c', '#2f9a4c')), desierto: css(key(t, '#54301c', '#c08848', '#f0a848')), helada: css(key(t, '#80746f', '#d4dcf0', '#f0faff')) };
     R.shieldColor = css(key(t, '#ffd860', '#9cf0c0', '#3cf0ff'));
   };
   R.shieldSprite = (r) => R.shieldSprites[r] || (R.shieldSprites[r] = makeShield(r, current));

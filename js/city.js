@@ -14,6 +14,7 @@
   const PLANT_BASE = 1, GAS_PER = 2, PLANT_GAS = 6; // +1% siempre y +1% más por cada 2 gas
   // desgaste que avería un edificio en una misma lluvia: 2 medianos, o 1 mediano y 30 pequeños
   const WEAR_MAX = 60, WEAR = { 1: 1, 2: 30 };
+  const SERVICE_PER = 6;     // humanos por cada servicio que piden
   const RUIN_MIN = 4;        // con menos edificios nada se destruye del todo
 
   const OK = 'ok', BROKEN = 'averiado', RUIN = 'destruido';
@@ -22,11 +23,15 @@
   R.CITIES = {
     piedra: {
       name: 'Ciudad de piedra', short: 'Piedra', next: 'desierto', meteors: [['rock', 50], ['metal', 25], ['ice', 15], ['gas', 10]],
-      ending: 'Los humanos han vuelto a encender las ventanas. Uno de ellos ha pintado un sol en la chapa del robot.',
+      ending: 'Los humanos han vuelto a encender las ventanas. Uno de ellos ha pintado un sol en la chapa del robot.', gift: 'UN SOL',
     },
     desierto: {
-      name: 'Ciudad del desierto', short: 'Desierto', after: 'piedra', wind: true, extra: { vivienda: { vidrio: 3 } }, meteors: [['sand', 35], ['rock', 25], ['metal', 20], ['ice', 10], ['gas', 10]],
-      ending: 'Bajo las cúpulas hay sombra, agua y música. Los humanos han dibujado olas en la arena: dicen que echan de menos el mar.',
+      name: 'Ciudad del desierto', short: 'Desierto', after: 'piedra', next: 'helada', wind: true, extra: { vivienda: { vidrio: 3 } }, meteors: [['sand', 35], ['rock', 25], ['metal', 20], ['ice', 10], ['gas', 10]],
+      ending: 'Bajo las cúpulas hay sombra, agua y música. Los humanos echan de menos el mar, así que le han pintado unas olas al robot.', gift: 'UNAS OLAS',
+    },
+    helada: {
+      name: 'Ciudad helada', short: 'Ciudad helada', after: 'desierto', cold: true, extra: { vivienda: { calor: 1 } }, meteors: [['ice', 30], ['coal', 27], ['rock', 22], ['metal', 13], ['gas', 8]],
+      ending: 'La nieve se queda fuera. Los humanos le han pintado un copo al robot y le han tejido una bufanda. Las máquinas no pasan frío, pero no se la quita.', gift: 'UN COPO Y UNA BUFANDA',
     },
   };
   R.cityVisited = (save, id) => save.at === id || !!(save.cities && save.cities[id]);
@@ -35,6 +40,10 @@
     vivienda: { name: 'Vivienda', short: 'Vivienda', cost: { bloque: 4, acero: 1 }, desc: `Casa para ${HOUSE} humanos.` },
     huerto: { name: 'Huerto', short: 'Huerto', cost: { bloque: 2, aguaL: 4 }, desc: 'Cada lluvia da 2 agua y 1 oxígeno. Los agricultores lo mejoran.' },
     cupula: { name: 'Cúpula de cristal', short: 'Cúpula', needs: 'desierto', cost: { vidrio: 6, acero: 2 }, desc: 'Protege de los meteoritos las 8 casillas de alrededor. Ella sí se puede romper.' },
+    estufa: { name: 'Gran estufa', short: 'Estufa', only: 'helada', cost: { calor: 3, acero: 2 }, desc: 'Deshiela las 8 casillas de alrededor. En esta ciudad, lo que está helado no funciona.' },
+    escuela: { name: 'Escuela', short: 'Escuela', pop: 5, service: 1, cost: { bloque: 4, acero: 2 }, desc: 'Servicio. Las máquinas del taller van un 10% más rápido.' },
+    bomberos: { name: 'Parque de bomberos', short: 'Bomberos', pop: 7, service: 1, cost: { bloque: 4, acero: 2, aguaL: 3 }, desc: 'Servicio. Después de cada lluvia repara gratis un edificio con averías.' },
+    plaza: { name: 'Plaza con fuente', short: 'Plaza', pop: 10, service: 2, cost: { bloque: 5, aguaL: 4, niquel: 3 }, desc: 'Vale por dos servicios.' },
     mural: { name: 'Mural', short: 'Mural', cost: { bloque: 3, niquel: 4 }, desc: 'Atrae a un humano más por lluvia.' },
   };
   R.HUMANS = {
@@ -42,6 +51,10 @@
     agricultor: { name: 'Agricultores', one: 'agricultor', color: '#3ddc84', desc: '+1 agua por lluvia cada uno (hasta 2 por huerto)' },
     artista: { name: 'Artistas', one: 'artista', color: '#ff7ab8', desc: 'cada uno pinta una vivienda' },
   };
+
+  // humanos de todas las ciudades de una partida
+  R.savePop = (save) => [save.city].concat(Object.values(save.cities || {}).map((c) => c.city))
+    .reduce((n, c) => n + Object.values((c && c.humans) || {}).reduce((a, b) => a + b, 0), 0);
 
   // ---------- modelo ----------
   class City {
@@ -72,9 +85,20 @@
     get pop() { return Object.values(this.d.humans).reduce((a, b) => a + b, 0); }
     at(c, r) { return this.d.buildings.find((b) => b.c === c && b.r === r) || null; }
     list(type) { return this.d.buildings.filter((b) => b.type === type); }
-    working(type) { return this.list(type).filter((b) => b.state === OK).length; }
+    works(b) { return b.state === OK && !this.frozen(b); }
+    working(type) { return this.list(type).filter((b) => this.works(b)).length; }
+    // en la ciudad helada solo funciona lo que está junto a una estufa en marcha
+    warm(c, r) { return this.list('estufa').some((e) => e.state === OK && Math.abs(e.c - c) <= 1 && Math.abs(e.r - r) <= 1); }
+    frozen(b) { return !!this.def.cold && b.type !== 'estufa' && !this.warm(b.c, b.r); }
+    // servicios: si hay bastantes, la ciudad está contenta y atrae a un humano más
+    get services() { let n = 0; for (const k in R.BUILDINGS) if (R.BUILDINGS[k].service) n += R.BUILDINGS[k].service * this.working(k); return n; }
+    get servicesNeeded() { return Math.floor(this.pop / SERVICE_PER); }
+    get happy() { return this.servicesNeeded > 0 && this.services >= this.servicesNeeded; }
+    // lo que se puede construir aquí
+    offers(type) { const d = R.BUILDINGS[type]; return (!d.needs || R.cityVisited(this.save, d.needs)) && (!d.only || d.only === this.id); }
+    unlocked(type) { return this.offers(type) && this.totalPop >= (R.BUILDINGS[type].pop || 0); }
     get free() { return Math.max(0, this.working('vivienda') * HOUSE - this.pop); }
-    get machineSpeed() { return Math.min(2, 1 + 0.05 * (this.d.humans.ingeniero + this.others('ingeniero'))); }
+    get machineSpeed() { return Math.min(2, 1 + 0.05 * (this.d.humans.ingeniero + this.others('ingeniero'))) + Math.min(0.5, 0.1 * this.working('escuela')); }
     // los humanos ocupan las viviendas en el orden en que se construyeron
     occupied(b) { return b.type === 'vivienda' && this.list('vivienda').indexOf(b) * HOUSE < this.pop; }
     painted(b) { return b.type === 'vivienda' && this.list('vivienda').indexOf(b) < this.d.humans.artista; }
@@ -86,7 +110,7 @@
 
     build(type, c, r) {
       const cost = this.cost(type);
-      if (this.at(c, r) || !this.canPay(cost)) return false;
+      if (!this.unlocked(type) || this.at(c, r) || !this.canPay(cost)) return false;
       this.pay(cost);
       this.d.buildings.push({ type, c, r, state: OK });
       this.version++;
@@ -160,7 +184,11 @@
     // un turno: se llama al acabar cada lluvia
     turn() {
       const s = this.save.stock, h = this.d.humans;
-      const rep = { agua: 0, oxigeno: 0, atm: 0, gas: 0, arrivals: [] };
+      const rep = { agua: 0, oxigeno: 0, atm: 0, gas: 0, arrivals: [], fixed: [] };
+      for (let i = this.working('bomberos'); i > 0; i--) {
+        const b = this.d.buildings.find((o) => o.state === BROKEN);
+        if (b) { b.state = OK; rep.fixed.push(b); }
+      }
       const orch = this.working('huerto');
       rep.agua = orch * 2 + Math.min(orch * 2, h.agricultor);
       rep.oxigeno = orch;
@@ -174,7 +202,7 @@
         this.d.atm += up; rep.atm += up;
       }
 
-      let coming = 1 + this.working('mural');
+      let coming = 1 + this.working('mural') + (this.happy ? 1 : 0);
       while (coming-- > 0) {
         const n = this.arrivalNeeds();
         if (!n.casa || !n.agua || !n.aire) break;
@@ -242,7 +270,7 @@
     x.fillStyle = R.soil[city.id]; x.fillRect(0, R.TOWN_H - 5, W, 5);
     for (const b of [...city.d.buildings].sort(byDepth)) {
       const rise = Math.floor((2 * N - 2 - b.c - b.r) / 2);
-      R.blit(x, R.buildingSprite(b.type, b.state, city.painted(b), R.look), 90 + (b.c - b.r) * (TW / 2) - SW / 2, R.TOWN_H - SH - rise + 1);
+      R.blit(x, R.buildingSprite(b.type, b.state, city.painted(b), R.look, city.frozen(b)), 90 + (b.c - b.r) * (TW / 2) - SW / 2, R.TOWN_H - SH - rise + 1);
     }
     // algo fundido con el aire, para que los meteoritos y el robot se lean bien
     x.globalCompositeOperation = 'source-atop';
@@ -300,6 +328,7 @@
         this.floor = R.makePlatform(N, TW, TH, this.look, city.id, (c, r) => {
           let g = this.atm * 0.5 + this.look * 0.12;
           for (const o of orch) g += Math.max(0, 0.7 - 0.22 * Math.hypot(o.c - c, o.r - r));
+          if (city.def.cold) return city.warm(c, r) ? Math.min(1, 0.6 + g * 0.5) : 0; // el resto es nieve
           return Math.min(1, g);
         });
       }
@@ -322,7 +351,7 @@
           continue;
         }
         const b = it.b, p = this.pos(b.c, b.r);
-        R.blit(ctx, R.buildingSprite(b.type, b.state, city.painted(b), this.look), p.x - SW / 2, p.y + TH - SH + 1);
+        R.blit(ctx, R.buildingSprite(b.type, b.state, city.painted(b), this.look, city.frozen(b)), p.x - SW / 2, p.y + TH - SH + 1);
         const puff = (col, px, py, sp, rise = 14) => {
           for (let i = 0; i < 4; i++) {
             const k = (this.t * sp + i / 4) % 1, q = R.snap(1 + k * 1.6);
@@ -333,7 +362,8 @@
           ctx.globalAlpha = 1;
         };
         if (b.state === BROKEN) puff('#4a4450', p.x, p.y - 6, 0.6);
-        else if (b.state === OK && b.type === 'planta' && city.save.stock.gas > 0) puff('#f0e4ff', p.x - 3.5, p.y - 13, 0.45);
+        else if (b.type === 'estufa') puff('#ffb050', p.x, p.y - 17, 0.7);
+        else if (city.works(b) && b.type === 'planta' && city.save.stock.gas > 0) puff('#f0e4ff', p.x - 3.5, p.y - 13, 0.45);
       }
     }
   }

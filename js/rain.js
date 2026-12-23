@@ -12,7 +12,7 @@
   const COLLECT_SPEED = 85;  // velocidad del robot al recoger
   const ARMED_TIME = 0.7;    // segundos en los que un trozo rompe lo que toca
 
-  R.MATS = ['grava', 'hierro', 'niquel', 'agua', 'gas', 'arena'];
+  R.MATS = ['grava', 'hierro', 'niquel', 'agua', 'gas', 'arena', 'carbon'];
   R.MAT_INFO = {
     grava: { name: 'Grava', color: '#c98a4c' },
     hierro: { name: 'Hierro', color: '#b8d0ea' },
@@ -20,6 +20,7 @@
     agua: { name: 'Hielo', color: '#5cd6f0' },
     gas: { name: 'Gas', color: '#e08cf0' },
     arena: { name: 'Arena', color: '#ffe0a0' },
+    carbon: { name: 'Carbón', color: '#5c5468' },
   };
 
   // pop: humanos que hacen falta para que sepan construirla; cost: lo que se paga una vez
@@ -53,6 +54,7 @@
       this.city = cfg.city || null;
       this.def = this.city ? this.city.def : R.CITIES.piedra;
       this.wind = 0; this.windDir = 1; this.windT = rand(7, 11); // tormentas de arena
+      this.ice = 0; this.iceT = rand(8, 12); this.slip = 0; // ventiscas: el robot patina
       // primera lluvia: más corta, sin ráfagas y con instrucciones paso a paso
       this.lesson = cfg.lesson ? { step: 0, t: 0 } : null;
       this.waves = this.lesson ? 2 : WAVES;
@@ -197,6 +199,7 @@
       if (type === 'rock') return 'grava';
       if (type === 'ice') return 'agua';
       if (type === 'sand') return 'arena';
+      if (type === 'coal') return 'carbon';
       return Math.random() < 0.7 ? 'hierro' : 'niquel';
     }
 
@@ -395,7 +398,11 @@
       }
       if (rb.shield && rb.stun <= 0) {
         const d = rb.targetX - rb.x, step = this.speed * dt;
-        rb.x += Math.abs(d) <= step ? d : Math.sign(d) * step;
+        if (this.ice > 0) {
+          // sobre el hielo cuesta arrancar y cuesta frenar
+          this.slip += (Math.max(-1, Math.min(1, d / 14)) * this.speed - this.slip) * Math.min(1, dt * 3.2);
+          rb.x += this.slip * dt;
+        } else rb.x += Math.abs(d) <= step ? d : Math.sign(d) * step;
         rb.x = Math.max(11, Math.min(this.W - 11, rb.x));
         if (Math.abs(d) > 1) rb.walk += dt;
       }
@@ -404,6 +411,7 @@
       const scy = this.shieldCY;
       if (this.up.iman) this.pullGround(dt);
       if (this.def.wind && !this.demo) this.updateWind(dt, falling);
+      if (this.def.cold && !this.demo) this.updateIce(dt, falling);
 
       const n = this.bodies.length;
       for (let i = 0; i < n; i++) {
@@ -491,6 +499,20 @@
       this.blowT += dt;
       if (this.blowT > 0.3) { this.blowT = 0; this.slide(() => this.windDir); }
       for (let i = 0; i < 2; i++) this.parts.push({ x: this.windDir > 0 ? -2 : this.W + 2, y: rand(20, this.groundY), vx: this.windDir * rand(140, 240), vy: rand(-4, 8), life: 1.2, max: 1.2, g: 0, c: Math.random() < 0.5 ? '#f5dc9a' : '#c79a5b' });
+    }
+
+    // ventisca: durante 5 s nieva fuerte, el suelo se hiela y el robot patina
+    updateIce(dt, falling) {
+      if (this.ice <= 0) {
+        if (falling) this.iceT -= dt;
+        if (this.iceT > 0) return;
+        this.ice = 5; this.iceT = rand(10, 15); this.slip = 0; this.windDir = Math.random() < 0.5 ? -1 : 1;
+        this.popup(this.W / 2, 74, 'VENTISCA: PATINAS!', '#c8f4ff', 1);
+        R.audio.play('steam');
+        return;
+      }
+      this.ice -= dt;
+      for (let i = 0; i < 5; i++) this.parts.push({ x: rand(-30, this.W + 30), y: -2, vx: this.windDir * rand(40, 90), vy: rand(110, 190), life: 2, max: 2, g: 0, c: Math.random() < 0.6 ? '#ffffff' : '#b8e4ff' });
     }
 
     gotTotal() { let n = 0; for (const m of R.MATS) n += this.got[m]; return n; }
@@ -663,6 +685,13 @@
       if (this.wind > 0) {
         ctx.fillStyle = `rgba(217,168,92,${(0.16 * Math.min(1, this.wind, 5.5 - this.wind)).toFixed(3)})`;
         ctx.fillRect(0, 0, W, gy);
+      }
+
+      if (this.ice > 0) {
+        const a = Math.min(1, this.ice, 5.5 - this.ice);
+        ctx.fillStyle = `rgba(190,230,255,${(0.16 * a).toFixed(3)})`; ctx.fillRect(0, 0, W, gy);
+        ctx.fillStyle = `rgba(214,246,255,${(0.85 * a).toFixed(3)})`; ctx.fillRect(0, gy, W, 1.5);
+        ctx.fillStyle = `rgba(255,255,255,${(0.9 * a).toFixed(3)})`; for (let x = 4; x < W; x += 23) ctx.fillRect(x, gy, 9, 0.5);
       }
 
       this.fx.draw(ctx, rb.x);
