@@ -50,11 +50,12 @@
   };
   // la primera vez que pasa algo se explica arriba y el tiempo va más despacio; cada aviso sale una sola vez
   const TIP_TIME = 3.4, TIP_SLOW = 0.3, TIP_AIM = 1.6; // TIP_AIM: cámara lenta de más con una munición nueva
-  // dificultad: qué rompe a qué. shots: tus tiros rompen cualquier tamaño; sky: también los que chocan solos
+  // dificultad: qué rompe a qué. shots: tus tiros rompen cualquier tamaño; sky: también los que chocan solos;
+  // slow: cuánto dura la cámara lenta
   R.MODES = {
     facil: { name: 'Fácil', shots: true, sky: true, tip: 'TODO LO QUE CHOCA SE ROMPE', text: 'Todo lo que choca se rompe, sea del tamaño que sea.' },
     normal: { name: 'Normal', shots: true, sky: false, tip: 'ROMPE LOS DE CUALQUIER TAMANO', text: 'Tus tiros rompen cualquier tamaño.' },
-    dificil: { name: 'Difícil', shots: false, sky: false, tip: 'DOS IGUALES SE ROMPEN LAS DOS', text: 'Uno pequeño no rompe a uno más grande: lo desvía.' },
+    dificil: { name: 'Difícil', slow: 0.8, shots: false, sky: false, tip: 'DOS IGUALES SE ROMPEN LAS DOS', text: 'Uno pequeño no rompe a uno más grande: lo desvía. Menos cámara lenta.' },
   };
   const TIPS = R.TIPS = {
     rock: ['ROCA', 'DOS IGUALES SE ROMPEN LAS DOS'],
@@ -143,6 +144,7 @@
       this.tide = 0; this.tideT = rand(8, 12); this.tideH = 0; this.wells = []; this.sentry = null; this.sentryT = rand(6, 9); // mareas: el agua frena al robot y a lo que cae
       // primera lluvia: más corta, sin ráfagas y con instrucciones paso a paso
       this.mode = R.MODES[cfg.mode] || R.MODES.dificil;
+      this.slowMax = SLOW_MAX * (this.mode.slow || 1);
       this.tips = cfg.tips || null; this.tipNow = null; this.tipT = 0; // avisos ya vistos (se guardan con la partida)
       this.lesson = cfg.lesson ? { step: 0, t: 0 } : null;
       this.waves = this.lesson ? 2 : WAVES;
@@ -693,8 +695,8 @@
         this.text(ctx, m.text, Math.max(half, Math.min(this.W - half, rx)), gy + 11 * this.zoom, m.c, 'center');
       }
       // lo que queda de cámara lenta
-      if (aiming && this.slowT < SLOW_MAX && !this.demo) {
-        const w = 24 * Math.min(1, 1 - this.slowT / SLOW_MAX);
+      if (aiming && this.slowT < this.slowMax && !this.demo) {
+        const w = 24 * Math.min(1, 1 - this.slowT / this.slowMax);
         ctx.fillStyle = '#14161f'; ctx.fillRect(rx - 13, gy + 4, 26, 3);
         ctx.fillStyle = R.shieldColor; ctx.fillRect(rx - 12, gy + 4.5, w, 2);
       }
@@ -798,7 +800,7 @@
           this.slowT += dt;
           this.aimA += (this.aimAngle() - this.aimA) * (1 - Math.exp(-25 * dt));
         }
-        const k = Math.min(1, Math.max(0, (this.slowT - SLOW_MAX + SLOW_OUT) / SLOW_OUT));
+        const k = Math.min(1, Math.max(0, (this.slowT - this.slowMax + SLOW_OUT) / SLOW_OUT));
         dt *= SLOW + (1 - SLOW) * k * k;
       }
       this.updateFx(dt);
