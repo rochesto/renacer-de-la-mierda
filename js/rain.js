@@ -29,8 +29,11 @@
   const KNOCK_G = 70;        // gravedad de lo que se ha desviado, para que vuelva a caer
   const HIT_PAD = 3;         // margen del proyectil al dar
   const SLING_ARMED = 1.1;   // los trozos rompen en cadena más rato que con los otros controles
-  // tras atrapar, el dedo aún no apunta: al menos GRACE segundos, y mientras siga moviéndose hasta GRACE_MAX
+  const SLOW_OUT = 0.4;      // el tiempo vuelve a su ritmo poco a poco en este rato final
+  // si atrapas con el dedo en marcha, no apunta hasta que se para, gira o baja (GRACE_MAX como mucho).
+  // Soltar antes de GRACE no lanza: aún no te ha dado tiempo a ver qué tienes
   const GRACE = 0.12, GRACE_MAX = 0.3, STILL = 60;
+  const PULL_X = 40, PULL_Y = 34; // recorrido que hace falta para apuntar; si el borde no lo deja, el tirón cuenta más
   const DEAD = 2;            // tirón de lado que se ignora, para poder tirar recto
   const MIN_PULL = 16;       // tirón mínimo hacia atrás: basta con mover el dedo a un lado para inclinar el tiro
   const MAX_TILT = 1.3;      // inclinación máxima desde la vertical (radianes)
@@ -108,7 +111,7 @@
       this.capacity = up.bodega ? 180 : 120;
       this.shieldR = (up.escudo ? 24 : 18) + (this.sling ? 4 : 0);
       this.sling = cfg.control !== 'escudo';
-      this.held = null; this.anchor = null; this.finger = { x: 0, y: 0 }; this.aimT = 0; this.slowT = 0; this.settled = false; this.shotHits = 0;
+      this.held = null; this.anchor = null; this.finger = { x: 0, y: 0 }; this.aimT = 0; this.slowT = 0; this.settled = false; this.shotHits = 0; this.aimA = 0; this.drift = 0; this.fingerV = 0; this.lastX = 0;
       this.speed = (up.motor ? 240 : 150) * (this.sling ? SLING_MOVE : 1);
       this.city = cfg.city || null;
       this.def = this.city ? this.city.def : R.CITIES.piedra;
@@ -152,8 +155,8 @@
       if (y < this.stripTop && !this.held) { this.hintT = 1.2; return false; }
       this.pointerActive = true; this.everTouched = true;
       this.finger = { x, y };
-      if (this.held) { this.anchor = { x, y }; this.settled = true; this.slowT = 0; return true; }
-      this.aim(x);
+      if (this.held) { this.anchor = { x, y }; this.settled = true; this.slowT = 0; this.aimT = 1; this.aimA = 0; return true; }
+      this.aim(x); this.lastX = x; this.fingerV = 0;
       if (this.sling) return true;
       if (this.phase === 'cae') this.robot.shield = true;
       R.audio.play('shield');
@@ -165,11 +168,16 @@
       if (!this.held) this.aim(x);
     }
     aim(x) { this.robot.targetX = Math.max(11, Math.min(this.W - 11, x)); }
-    pointerUp() {
+    // cancel: el móvil ha cortado el gesto (una llamada, un aviso): no se lanza
+    pointerUp(cancel) {
       if (!this.pointerActive) return;
       this.pointerActive = false; this.robot.shield = false;
       if (this.sling) {
-        if (this.held && this.anchor && this.settled) this.launch(this.aimAngle());
+        if (this.held && this.anchor && this.settled && this.aimT > GRACE && !cancel) {
+          // al levantar el dedo siempre se mueve un poco: sale por donde se veía, salvo que sea un gesto rápido
+          const a = this.aimAngle();
+          this.launch(Math.abs(a - this.aimA) < 0.2 ? this.aimA : a);
+        }
         this.anchor = null;
         return;
       }
@@ -379,9 +387,10 @@
     grab(b) {
       b.dead = true;
       this.held = { type: b.type, size: b.size, r: b.r, spr: b.spr };
-      this.slowT = 0; this.aimT = 0; this.stillT = 0; this.settled = false;
-      this.lastFinger = this.finger;
+      this.slowT = 0; this.aimT = 0; this.stillT = 0; this.aimA = 0;
       this.anchor = this.pointerActive ? Object.assign({}, this.finger) : null;
+      this.drift = Math.abs(this.fingerV) > STILL ? Math.sign(this.fingerV) : 0; // hacia dónde iba el dedo
+      this.settled = !this.drift;
       this.robot.targetX = this.robot.x; this.slip = 0;
       this.fx.shieldHit((b.x - this.robot.x) / 20, -1);
       R.audio.play('grab', b.size);
@@ -390,10 +399,22 @@
     // el tiro sale al contrario que el tirón; devuelve el ángulo desde la vertical
     aimAngle() {
       if (!this.anchor) return 0;
-      let dx = this.finger.x - this.anchor.x;
-      dx = Math.sign(dx) * Math.max(0, Math.abs(dx) - DEAD * this.zoom);
-      const dy = Math.max(0, this.finger.y - this.anchor.y);
+      const p = this.anchor, z = this.zoom, gain = (need, room) => Math.min(4, Math.max(1, (need * z) / Math.max(1, room)));
+      let dx = this.finger.x - p.x;
+      dx = Math.sign(dx) * Math.max(0, Math.abs(dx) - DEAD * z) * gain(PULL_X, dx < 0 ? p.x : this.W - p.x);
+      const dy = Math.max(0, this.finger.y - p.y) * gain(PULL_Y, this.H - p.y);
       return Math.max(-MAX_TILT, Math.min(MAX_TILT, Math.atan2(-dx, dy + MIN_PULL * this.zoom)));
+    }
+    // de moverse a apuntar: el dedo sigue con el impulso que llevaba, y eso no debe torcer el tiro
+    settleAim(dt) {
+      const p = this.anchor, f = this.finger, z = this.zoom;
+      this.stillT = Math.abs(this.fingerV) < STILL ? this.stillT + dt : 0;
+      const back = (p.x - f.x) * this.drift, down = f.y - p.y;
+      // gira o baja: ya está tirando, y el tirón cuenta desde donde empezó
+      if (back > 2 * z || down > 4 * z) { this.settled = true; return; }
+      if (back < 0) p.x = f.x;
+      p.y = Math.min(p.y, f.y);
+      if (this.stillT > 0.05 || this.aimT > GRACE_MAX) { this.anchor = { x: f.x, y: f.y }; this.settled = true; }
     }
     shotFrom(a) {
       const h = this.held, m = AMMO[h.type], v = SHOT_SPEED * (m.speed || 1);
@@ -611,7 +632,7 @@
         this.fx.drawShield(ctx, rx, this.shieldCY, this.shieldR);
         return;
       }
-      const aiming = !!this.anchor && this.settled, a = aiming ? this.aimAngle() : 0;
+      const aiming = !!this.anchor && this.settled, a = aiming ? this.aimA : 0;
       if (aiming) {
         this.angles(a).forEach((q, i, all) => this.drawPath(ctx, q, all.length > 1));
         ctx.globalAlpha = 1;
@@ -735,21 +756,22 @@
     // ---------- bucle ----------
     update(dt) {
       const rb = this.robot;
+      if (this.pointerActive && dt > 0) { // velocidad del dedo, suavizada: no avisa en cada fotograma
+        this.fingerV += ((this.finger.x - this.lastX) / dt - this.fingerV) * (1 - Math.exp(-30 * dt));
+        this.lastX = this.finger.x;
+      }
       // al romper algo grande todo se congela un instante
       if (this.fx.stop > 0 && !this.ended) { this.fx.stop -= dt; return; }
       // cámara lenta mientras se apunta, con un límite para que no se pueda abusar
       if (this.held && this.anchor && !this.ended) {
         this.aimT += dt;
-        if (!this.settled) {
-          // el punto de partida acompaña al dedo hasta que se para, para que el impulso de moverse no tuerza el tiro
-          const f = this.finger, speed = Math.hypot(f.x - this.lastFinger.x, f.y - this.lastFinger.y) / Math.max(dt, 1e-3);
-          this.anchor = { x: f.x, y: f.y }; this.lastFinger = f;
-          // el dedo no avisa en cada fotograma: está parado si lleva un momento sin moverse
-          this.stillT = speed < STILL ? this.stillT + dt : 0;
-          this.settled = this.aimT > GRACE && (this.stillT > 0.06 || this.aimT > GRACE_MAX);
+        if (!this.settled) this.settleAim(dt);
+        else {
+          this.slowT += dt;
+          this.aimA += (this.aimAngle() - this.aimA) * (1 - Math.exp(-25 * dt));
         }
-        this.slowT += dt;
-        if (this.slowT < SLOW_MAX) dt *= SLOW;
+        const k = Math.min(1, Math.max(0, (this.slowT - SLOW_MAX + SLOW_OUT) / SLOW_OUT));
+        dt *= SLOW + (1 - SLOW) * k * k;
       }
       this.updateFx(dt);
       if (this.ended) {

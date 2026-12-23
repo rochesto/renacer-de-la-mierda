@@ -386,7 +386,7 @@
   const release = (e) => {
     if (e.pointerId !== activePointer) return;
     activePointer = null;
-    if (game) game.pointerUp();
+    if (game) game.pointerUp(e.type === 'pointercancel');
   };
   canvas.addEventListener('pointerup', release);
   canvas.addEventListener('pointercancel', release);
