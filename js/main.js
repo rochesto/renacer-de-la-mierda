@@ -64,7 +64,7 @@
   // ---------- estado ----------
   let state = 'title';
   let game = null;
-  const SCREENS = ['title', 'results', 'taller', 'gesture', 'ciudad', 'final'];
+  const SCREENS = ['title', 'results', 'taller', 'gesture', 'ciudad', 'final', 'novedades'];
   // mejoras del robot: las compradas y, para probar, las del Laboratorio
   function activeUpgrades() {
     const out = {};
@@ -165,6 +165,7 @@
   function startRain() {
     R.audio.init();
     if (finalPending()) return showFinal();
+    if (newsPending()) return showNews(startRain);
     markCycle(); justDone = [];
     const z = rainZoom();
     H = computeH(); sizeCanvas(z);
@@ -176,7 +177,7 @@
     game = new R.Rain(Math.round(W * z), Math.round(H * z), {
       zoom: z,
       atm: totalAtm(), look, lookFrom, city, lesson: story.firstRain, townMax: city.id === 'piedra' && !story.finished ? 1 : 0,
-      upgrades: activeUpgrades(), control: control(),
+      upgrades: activeUpgrades(), control: control(), tips: save.tips || (save.tips = {}),
       onEnd: showResults,
     });
   }
@@ -269,9 +270,44 @@
     cityKey = '';
   }
 
+  // ---------- novedades: lo nuevo de cada ciudad, al llegar ----------
+  const newsPending = () => !!R.NEWS[city.id] && !save.story.news && save.story.step === 0;
+  let newsNext = null;
+  function newsIcon(cv, id) {
+    const c = cv.getContext('2d'), [kind, what] = id.split(':'), look = lookNow();
+    c.imageSmoothingEnabled = false;
+    if (kind === 'bld') return R.drawBuildingIcon(c, what, look);
+    c.setTransform(R.PX, 0, 0, R.PX, 0, 0); // 28 × 32 lógicos
+    const dot = (col, x, y, w, h) => { c.fillStyle = col; c.fillRect(x, y, w, h); };
+    const mid = (img) => R.blit(c, img, 14 - img.width / R.PX / 2, 16 - img.height / R.PX / 2);
+    if (kind === 'met') mid(R.meteorSprites[what][3][0]);
+    else if (kind === 'sentry') mid(R.sentrySprite(false));
+    else if (kind === 'wind') [[4, 8, 17], [2, 14, 23], [7, 20, 16], [3, 25, 12]].forEach(([x, y, w], i) => { dot(i % 2 ? '#d9a85c' : '#f5dc9a', x, y, w, 1.5); dot('#ffffff', x + w, y - 1, 1.5, 3.5); });
+    else if (kind === 'snow') for (let i = 0; i < 22; i++) dot(i % 3 ? '#ffffff' : '#8cd8ff', (i * 7.3 + i * i) % 26, (i * 5.7) % 29, 1.5 + (i % 2), 1.5 + (i % 2));
+    else if (kind === 'tide') for (let x = 0; x < 28; x += 0.5) { const y = 13 + Math.sin(x * 0.7) * 2; dot('#1c6c94', x, y, 0.5, 19); dot('#38a4bc', x, y, 0.5, 7); dot('#f0fff4', x, y, 0.5, 1.5); }
+    else if (kind === 'mat') { c.canvas.style.display = 'none'; c.canvas.insertAdjacentHTML('afterend', `<span class="n-mat">${R.matIcon(what)}</span>`); }
+  }
+  function showNews(next) {
+    state = 'novedades'; newsNext = next;
+    save.story.news = true; persist();
+    $('n-title').textContent = city.def.name.toUpperCase();
+    const box = $('n-list'); box.innerHTML = '';
+    for (const [icon, title, text] of R.NEWS[city.id]) {
+      const el = document.createElement('div');
+      el.className = 'new';
+      el.innerHTML = `<canvas width="56" height="64"></canvas><div><b>${title}</b><span>${text}</span></div>`;
+      box.appendChild(el);
+      newsIcon(el.querySelector('canvas'), icon);
+    }
+    showOnly('novedades');
+    $('novedades').scrollTop = 0;
+  }
+  $('n-ok').addEventListener('click', () => { const f = newsNext || showCity; newsNext = null; f(); });
+
   function showCity() {
     R.audio.init();
     if (finalPending()) return showFinal();
+    if (newsPending()) return showNews(showCity);
     state = 'ciudad';
     H = computeH(); sizeCanvas();
     openView();
@@ -289,6 +325,7 @@
     $('ciudad').classList.toggle('sel', !!sel);
     const h = city.d.humans, rules = R.CITY_RULES;
     const extra = Math.round(totalAtm() * 100) - city.atm;
+    $('c-news').classList.toggle('hidden', !R.NEWS[city.id]);
     $('c-name').textContent = (city.def.name.length > 20 ? city.def.short : city.def.name).toUpperCase();
     $('c-pop').textContent = `Humanos ${city.pop}/${city.list('vivienda').length * rules.HOUSE}`;
     $('c-atm-bar').style.width = Math.round(totalAtm() * 100) + '%';
@@ -402,6 +439,7 @@
   $('t-menu').addEventListener('click', showTitle);
   for (const id of ['btn-ciudad', 'btn-to-ciudad', 't-ciudad']) $(id).addEventListener('click', showCity);
   $('c-rain').addEventListener('click', startRain);
+  $('c-news').addEventListener('click', () => showNews(showCity));
   $('c-taller').addEventListener('click', showTaller);
   $('f-travel').addEventListener('click', () => travel(city.def.next));
   $('f-city').addEventListener('click', showCity);

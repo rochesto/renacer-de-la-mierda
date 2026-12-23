@@ -170,3 +170,14 @@ h3 { margin: 0; font-size: 17px; color: #ffd24d; }
 #test-on.hidden { display: none; }
 #test-cities { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
 #test-resume { margin-bottom: 8px; }
+#novedades { background: rgba(5,6,12,0.94); }
+#n-title { text-align: center; }
+#n-list { display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: 320px; }
+.new { display: flex; align-items: center; gap: 12px; background: var(--card); border: 2px solid var(--lo); padding: 8px 10px; text-align: left; }
+.new canvas { flex: none; width: 56px; height: 64px; image-rendering: pixelated; }
+.new b { display: block; color: #ffd24d; font-size: 15px; }
+.new span { font-size: 13px; line-height: 1.35; color: #e8ecf5; }
+.n-mat { flex: none; display: grid; place-items: center; width: 56px; height: 64px; }
+.n-mat .ic { transform: scale(1.8); }
+#c-news { padding: 0; width: 30px; height: 30px; margin: 0 auto 0 8px; font-size: 15px; background: rgba(10,10,24,0.6); color: #ffd24d; pointer-events: auto; }
+#c-news.hidden { display: none; }

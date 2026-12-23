@@ -295,6 +295,11 @@ cadena durante 0,7 s en vez de 2.
   edificios, sus humanos, sus misiones y su atmósfera, que **empieza en 0%**.
 - **Para probar:** el Laboratorio salta a cualquier ciudad en una partida de prueba, guardada aparte, con las
   anteriores terminadas y los materiales y mejoras habituales a esas alturas.
+- **Novedades:** al llegar por primera vez a una ciudad, una pantalla enseña lo nuevo (3 o 4 cosas). Se vuelve a
+  abrir con el botón **?** de la Ciudad.
+- **Avisos en la lluvia:** la primera vez que pasa algo (viento, ventisca, marea, centinela, desviar uno más grande)
+  sale una franja arriba durante 3,4 s y el tiempo va al 30%. La primera vez que atrapas cada munición, además, la
+  cámara lenta dura 1,6 s más. Cada aviso sale una sola vez por partida y nunca se pisa con la lluvia guiada.
 - Los humanos de todas las ciudades cuentan para abrir mejoras, y los ingenieros de todas
   aceleran el taller.
 

@@ -48,6 +48,23 @@
     salt: { text: 'SAL: CRISTALES QUE PERSIGUEN', c: '#ffb4a8', hits: () => 1, seek: 3 },
     sat: { text: 'SATELITE: ATRAE A LOS DEMAS', c: '#5cf0c8', hits: () => 1, pull: 95 },
   };
+  // la primera vez que pasa algo se explica arriba y el tiempo va más despacio; cada aviso sale una sola vez
+  const TIP_TIME = 3.4, TIP_SLOW = 0.3, TIP_AIM = 1.6; // TIP_AIM: cámara lenta de más con una munición nueva
+  const TIPS = R.TIPS = {
+    rock: ['ROCA', 'DOS IGUALES SE ROMPEN LAS DOS'],
+    metal: ['METAL', 'LO ATRAVIESA TODO: BUSCA UNA FILA'],
+    gas: ['GAS', 'EXPLOTA Y ROMPE HASTA LOS GRANDES'],
+    ice: ['HIELO', 'DEJA QUIETO LO QUE HAY ALREDEDOR'],
+    sand: ['ARENISCA', 'SALE EN ABANICO: TIRA A UN GRUPO'],
+    coal: ['CARBON', 'LO QUE ROMPE EXPLOTA TAMBIEN'],
+    salt: ['SAL', 'SUELTA CRISTALES QUE PERSIGUEN'],
+    sat: ['SATELITE', 'ATRAE LO QUE HAY CERCA: TIRA AL MEDIO'],
+    small: ['ES MAS GRANDE QUE EL TUYO', 'NO SE ROMPE: CAMBIA DE RUMBO'],
+    wind: ['VIENTO', 'ARRASTRA TUS MONTONES Y LO QUE CAE'],
+    snow: ['VENTISCA', 'EL ROBOT PATINA: FRENA ANTES'],
+    tide: ['MAREA ALTA', 'VAS MAS LENTO Y NADA APLASTA'],
+    sentry: ['CENTINELA', 'NO ES MALO: DALE CON UN TIRO'],
+  };
   const PULL_TIME = 1.4, PULL_ACC = 420; // pozo del satélite: junta lo que hay alrededor y choca entre sí
   // centinelas de la capital: radio, segundos que se quedan, cada cuánto tiran y a cuántos rompen si los convences
   const SENTRY_R = 9, SENTRY_TIME = 13, SENTRY_THROW = 4.5, SENTRY_HELP = 5;
@@ -119,6 +136,7 @@
       this.ice = 0; this.iceT = rand(8, 12); this.slip = 0; // ventiscas: el robot patina
       this.tide = 0; this.tideT = rand(8, 12); this.tideH = 0; this.wells = []; this.sentry = null; this.sentryT = rand(6, 9); // mareas: el agua frena al robot y a lo que cae
       // primera lluvia: más corta, sin ráfagas y con instrucciones paso a paso
+      this.tips = cfg.tips || null; this.tipNow = null; this.tipT = 0; // avisos ya vistos (se guardan con la partida)
       this.lesson = cfg.lesson ? { step: 0, t: 0 } : null;
       this.waves = this.lesson ? 2 : WAVES;
       this.waveLen = this.lesson ? 25 : WAVE_TIME;
@@ -155,7 +173,7 @@
       if (y < this.stripTop && !this.held) { this.hintT = 1.2; return false; }
       this.pointerActive = true; this.everTouched = true;
       this.finger = { x, y };
-      if (this.held) { this.anchor = { x, y }; this.settled = true; this.slowT = 0; this.aimT = 1; this.aimA = 0; return true; }
+      if (this.held) { this.anchor = { x, y }; this.settled = true; this.slowT = Math.min(0, this.slowT); this.aimT = 1; this.aimA = 0; return true; }
       this.aim(x); this.lastX = x; this.fingerV = 0;
       if (this.sling) return true;
       if (this.phase === 'cae') this.robot.shield = true;
@@ -391,6 +409,7 @@
       this.anchor = this.pointerActive ? Object.assign({}, this.finger) : null;
       this.drift = Math.abs(this.fingerV) > STILL ? Math.sign(this.fingerV) : 0; // hacia dónde iba el dedo
       this.settled = !this.drift;
+      if (this.tip(b.type)) this.slowT = -TIP_AIM;
       this.robot.targetX = this.robot.x; this.slip = 0;
       this.fx.shieldHit((b.x - this.robot.x) / 20, -1);
       R.audio.play('grab', b.size);
@@ -513,7 +532,7 @@
           if (o.size > s.power && !m.blast) {
             this.shotHits++;
             this.clank(s, o, HIT_PAD);
-            if (!this.demo) this.popup(o.x, o.y - o.r - 8, 'DESVIADO!', '#c8d0dc');
+            if (!this.demo) { this.popup(o.x, o.y - o.r - 8, 'DESVIADO!', '#c8d0dc'); this.tip('small'); }
             if (m.freeze || --s.hits <= 0) { this.spend(s, nx, ny); break; }
             continue;
           }
@@ -668,7 +687,7 @@
       }
       // lo que queda de cámara lenta
       if (aiming && this.slowT < SLOW_MAX && !this.demo) {
-        const w = 24 * (1 - this.slowT / SLOW_MAX);
+        const w = 24 * Math.min(1, 1 - this.slowT / SLOW_MAX);
         ctx.fillStyle = '#14161f'; ctx.fillRect(rx - 13, gy + 4, 26, 3);
         ctx.fillStyle = R.shieldColor; ctx.fillRect(rx - 12, gy + 4.5, w, 2);
       }
@@ -762,8 +781,10 @@
       }
       // al romper algo grande todo se congela un instante
       if (this.fx.stop > 0 && !this.ended) { this.fx.stop -= dt; return; }
+      const aimSlow = this.held && this.anchor && !this.ended;
+      if (this.tipT > 0) { this.tipT -= dt; if (!aimSlow && !this.held) dt *= TIP_SLOW; }
       // cámara lenta mientras se apunta, con un límite para que no se pueda abusar
-      if (this.held && this.anchor && !this.ended) {
+      if (aimSlow) {
         this.aimT += dt;
         if (!this.settled) this.settleAim(dt);
         else {
@@ -956,7 +977,7 @@
         if (falling) this.windT -= dt;
         if (this.windT > 0) return;
         this.wind = 5; this.windT = rand(9, 14); this.windDir = Math.random() < 0.5 ? -1 : 1; this.blowT = 0;
-        this.popup(this.W / 2, 74 * this.zoom, this.windDir > 0 ? 'VIENTO >>>' : '<<< VIENTO', '#f5dc9a', 2);
+        if (!this.tip('wind')) this.popup(this.W / 2, 74 * this.zoom, this.windDir > 0 ? 'VIENTO >>>' : '<<< VIENTO', '#f5dc9a', 2);
         R.audio.play('steam');
         return;
       }
@@ -972,7 +993,7 @@
         if (falling) this.iceT -= dt;
         if (this.iceT > 0) return;
         this.ice = 5; this.iceT = rand(10, 15); this.slip = 0; this.windDir = Math.random() < 0.5 ? -1 : 1;
-        this.popup(this.W / 2, 74 * this.zoom, 'VENTISCA: PATINAS!', '#c8f4ff', 1);
+        if (!this.tip('snow')) this.popup(this.W / 2, 74 * this.zoom, 'VENTISCA: PATINAS!', '#c8f4ff', 1);
         R.audio.play('steam');
         return;
       }
@@ -988,7 +1009,7 @@
       if (falling) this.tideT -= dt;
       if (this.tideT > 0) return;
       this.tide = TIDE_TIME; this.tideT = rand(11, 16);
-      this.popup(this.W / 2, 74 * this.zoom, 'MAREA ALTA', '#8ce8f4', 2);
+      if (!this.tip('tide')) this.popup(this.W / 2, 74 * this.zoom, 'MAREA ALTA', '#8ce8f4', 2);
       R.audio.play('wave');
     }
 
@@ -997,7 +1018,7 @@
     callSentry() {
       const dir = Math.random() < 0.5 ? 1 : -1;
       this.sentry = { x: dir > 0 ? -16 : this.W + 16, y: this.groundY * rand(0.24, 0.34), t: 0, throwT: 3.2, friend: false, zapT: 0.35, left: SENTRY_HELP, away: false };
-      this.popup(this.W / 2, 74 * this.zoom, 'CENTINELA!', '#ff6b6b', 2);
+      if (!this.tip('sentry')) this.popup(this.W / 2, 74 * this.zoom, 'CENTINELA!', '#ff6b6b', 2);
       R.audio.play('sentry');
     }
     // el montón más grande, o el robot si el suelo está vacío
@@ -1067,6 +1088,22 @@
       this.phase = 'cae'; this.waveT = 0; this.spawnT = 0.5;
       this.robot.shield = this.pointerActive && !this.sling; // si no has soltado el dedo, sigues con el escudo
       if (this.robot.shield) R.audio.play('shield');
+    }
+
+    // aviso de algo nuevo; devuelve si lo ha enseñado. Si no puede ahora, queda para la próxima vez
+    tip(id) {
+      if (!this.tips || this.demo || this.tips[id] || this.tipT > 0 || (this.lesson && this.lesson.step < 4)) return false;
+      this.tips[id] = true; this.tipNow = id; this.tipT = TIP_TIME;
+      return true;
+    }
+    drawTip(ctx, W) {
+      const [a, b] = TIPS[this.tipNow], k = Math.min(1, (TIP_TIME - this.tipT) * 6, this.tipT * 4);
+      ctx.globalAlpha = Math.max(0, k);
+      ctx.fillStyle = 'rgba(5,6,12,0.82)'; ctx.fillRect(0, 39, W, 26);
+      ctx.fillStyle = '#ffd24d'; ctx.fillRect(0, 39, W, 1); ctx.fillRect(0, 64, W, 1);
+      R.drawText(ctx, a, W / 2, 44, '#ffd24d', 'center');
+      R.drawText(ctx, b, W / 2, 54, '#ffffff', 'center');
+      ctx.globalAlpha = 1;
     }
 
     // cada paso de la lección se supera haciéndolo
@@ -1330,6 +1367,7 @@
       R.drawText(ctx, 'ATM ' + Math.round(this.atm * 100) + '%', 5, 19, '#d8ecff');
 
       if (this.lesson && !this.ended) this.drawLesson(ctx, W);
+      if (this.tipT > 0 && !this.ended) this.drawTip(ctx, W);
       if (this.ended && !this.reported) {
         ctx.fillStyle = 'rgba(5,6,12,0.75)';
         ctx.fillRect(0, H / 2 - 20, W, 34);

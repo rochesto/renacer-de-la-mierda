@@ -43,6 +43,31 @@
       ending: 'Las máquinas y los humanos han firmado la paz. Nadie ha ganado esta vez, y por eso han ganado todos. Al robot le han pintado un corazón. Dice que no sabe para qué sirve, pero que no se lo quiten.', gift: 'UN CORAZON',
     },
   };
+  // lo nuevo de cada ciudad, que se explica al llegar: [dibujo, título, texto]
+  R.NEWS = {
+    desierto: [
+      ['met:sand', 'Arenisca', 'Al lanzarla sale en abanico. Rota, deja arena.'],
+      ['wind', 'Viento', 'De vez en cuando empuja lo que cae y arrastra tus montones hacia un lado.'],
+      ['mat:vidrio', 'Vidrio', 'El horno de vidrio lo hace con arena. Aquí casi todos los edificios lo piden.'],
+      ['bld:cupula', 'Cúpula', 'Protege de los meteoritos las 8 casillas de alrededor.'],
+    ],
+    helada: [
+      ['met:coal', 'Carbón', 'Al lanzarlo, lo que rompe explota también. En la caldera da calor.'],
+      ['snow', 'Ventisca', 'El suelo se hiela y el robot patina: frena antes de llegar.'],
+      ['bld:estufa', 'Gran estufa', 'Lo que está helado no funciona. La estufa deshiela las 8 casillas de alrededor.'],
+    ],
+    costa: [
+      ['met:salt', 'Sal', 'Al romperse suelta cristales que persiguen a otros meteoritos.'],
+      ['tide', 'Marea alta', 'Vas más lento, pero mientras dura nada aplasta tus montones ni daña la ciudad.'],
+      ['bld:muelle', 'Muelle', 'Hay poca tierra. Toca una casilla de mar junto a la orilla para ganarla.'],
+      ['bld:faro', 'Faro', 'Con él, la marea ya no te frena.'],
+    ],
+    capital: [
+      ['met:sat', 'Satélite', 'Al romperse atrae lo que tiene cerca y lo hace chocar. Deja circuitos.'],
+      ['sentry', 'Centinela', 'Tira rocas a tus montones. No es malo: dale con cualquier tiro y se hará amigo.'],
+      ['bld:nave', 'Nave', 'Casa para máquinas. Los humanos solo vienen si hay más máquinas que ellos.'],
+    ],
+  };
   R.cityVisited = (save, id) => save.at === id || !!(save.cities && save.cities[id]);
   R.BUILDINGS = {
     planta: { name: 'Planta de atmósfera', short: 'Planta', cost: { bloque: 3, acero: 3 }, desc: `Cada lluvia da +${PLANT_BASE}% de atmósfera, y +1% más por cada ${GAS_PER} gas (gasta hasta ${PLANT_GAS}).` },
