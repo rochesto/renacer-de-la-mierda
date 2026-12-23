@@ -87,7 +87,7 @@
   }
 
   // los materiales de cada ciudad no se enseñan hasta conocerla
-  const FROM = { arena: 'desierto', vidrio: 'desierto', carbon: 'helada', calor: 'helada', sal: 'costa', coral: 'costa' };
+  const FROM = { arena: 'desierto', vidrio: 'desierto', carbon: 'helada', calor: 'helada', sal: 'costa', coral: 'costa', chip: 'capital', nucleo: 'capital' };
   const shown = (m) => !FROM[m] || R.cityVisited(save, FROM[m]);
   // se puede ir a una ciudad ya visitada, o a la siguiente si esta está terminada
   const canTravel = (id) => id !== save.at && (R.cityVisited(save, id) || (R.CITIES[id].after === save.at && story.finished));
@@ -199,6 +199,7 @@
     save.runs++;
     save.bestChain = Math.max(save.bestChain, res.bestChain);
     for (const m of R.MATS) { save.stock[m] += res.cargo[m]; story.add(m, res.cargo[m]); }
+    story.add('amigo', res.stats.friends);
     const ups = Object.keys(activeUpgrades());
     const perMin = res.time > 0 ? Math.round((res.load / res.time) * 60) : 0;
     save.history.unshift({ ctl: control(), atm: Math.round(res.atm * 100), ups: ups.join(','), load: res.load, perMin, chain: res.bestChain });
@@ -252,6 +253,7 @@
     if (t.fixed.length) out.push(`Los bomberos han reparado: ${t.fixed.map((b) => R.BUILDINGS[b.type].short.toLowerCase()).join(', ')}.`);
     if (t.atm) out.push(`Atmósfera +${t.atm}%${t.gas ? ` (−${t.gas} gas)` : ''}.`);
     if (t.agua) out.push(`Huertos: +${t.agua} agua, +${t.oxigeno} oxígeno.`);
+    if (t.robots) out.push(`Se muda${t.robots > 1 ? 'n' : ''} ${t.robots} máquina${t.robots > 1 ? 's' : ''}.`);
     if (t.arrivals.length) out.push(`¡Llegan humanos! ${t.arrivals.map((k) => '+1 ' + R.HUMANS[k].one).join(', ')}.`);
     for (const u of t.unlocked) out.push(`Ya saben construir una mejora del robot: ${u.name} (en el Taller).`);
     for (const m of t.machines) out.push(`Han inventado una máquina: ${m.name} (en el Taller).`);
@@ -279,7 +281,7 @@
 
   function refreshCity() {
     // en el desierto el vidrio ocupa el sitio del gas, que solo usan las plantas
-    const CITY_MATS = ['bloque', 'acero', 'aguaL', 'oxigeno', city.def.sea ? 'coral' : city.def.cold ? 'calor' : shown('vidrio') ? 'vidrio' : 'gas', 'niquel'];
+    const CITY_MATS = ['bloque', 'acero', 'aguaL', 'oxigeno', city.def.peace ? 'nucleo' : city.def.sea ? 'coral' : city.def.cold ? 'calor' : shown('vidrio') ? 'vidrio' : 'gas', 'niquel'].concat(city.def.peace ? ['vidrio', 'calor', 'coral'] : []); // el monumento pide algo de cada ciudad
     const sel = view.sel;
     const key = [save.at, story.finished, city.version, sel ? sel.c + ':' + sel.r : '-', CITY_MATS.map((m) => save.stock[m])].join('|');
     if (key === cityKey) return;
@@ -287,10 +289,10 @@
     $('ciudad').classList.toggle('sel', !!sel);
     const h = city.d.humans, rules = R.CITY_RULES;
     const extra = Math.round(totalAtm() * 100) - city.atm;
-    $('c-name').textContent = city.def.name.toUpperCase();
+    $('c-name').textContent = (city.def.name.length > 20 ? city.def.short : city.def.name).toUpperCase();
     $('c-pop').textContent = `Humanos ${city.pop}/${city.list('vivienda').length * rules.HOUSE}`;
     $('c-atm-bar').style.width = Math.round(totalAtm() * 100) + '%';
-    $('c-atm-text').textContent = `Atmósfera ${city.atm}%` + (extra ? ` (+${extra}% del Laboratorio)` : '');
+    $('c-atm-text').textContent = `Atmósfera ${city.atm}%` + (extra ? ` (+${extra}% del Laboratorio)` : '') + (city.def.peace ? ` · Máquinas ${city.machines}/${city.list('nave').length * rules.HOUSE}` : '');
     $('c-stock').innerHTML = CITY_MATS.map((m) =>
       `<div>${R.matIcon(m)}<span>${R.MAT_INFO[m].short || R.MAT_INFO[m].name}</span><b>${save.stock[m]}</b></div>`).join('');
 
@@ -335,6 +337,7 @@
       const kinds = Object.entries(R.HUMANS).filter(([k]) => h[k]);
       box.innerHTML = '<div><b>Toca una casilla</b> para construir, reparar o quitar.</div>' +
         '<div class="small">Al acabar cada lluvia llegan humanos si hay:</div><ul class="check">' +
+        (city.def.peace ? li(n.paz, `Más máquinas que humanos (${city.machines} y ${city.pop})`) : '') +
         li(n.casa, `Vivienda libre (${city.free} plazas)`) +
         li(n.agua, `${rules.WATER} agua por humano`) +
         li(n.aire, city.atm >= rules.BREATHABLE ? 'Aire respirable' : `1 oxígeno por humano (o ${rules.BREATHABLE}% de atmósfera)`) + '</ul>' +
@@ -462,6 +465,7 @@
       Object.assign(s.stock, { grava: 40, hierro: 12, niquel: 10, bloque: 30, acero: 16, aguaL: 60, oxigeno: 35 });
       if (n > 1) s.stock.vidrio = 20;
       if (n > 2) s.stock.calor = 20;
+      if (n > 3) s.stock.coral = 20;
       Object.keys(R.UPGRADES).slice(0, n > 1 ? 5 : 4).forEach((k) => { s.robot[k] = true; });
     }
     return s;

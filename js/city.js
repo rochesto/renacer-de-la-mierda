@@ -35,8 +35,12 @@
       ending: 'La nieve se queda fuera. Los humanos le han pintado un copo al robot y le han tejido una bufanda. Las máquinas no pasan frío, pero no se la quita.', gift: 'UN COPO Y UNA BUFANDA',
     },
     costa: {
-      name: 'Ciudad de la costa', short: 'Costa', after: 'helada', sea: true, extra: { vivienda: { coral: 3 }, planta: { coral: 3 }, huerto: { coral: 2 }, mural: { coral: 2 }, escuela: { coral: 2 }, bomberos: { coral: 2 }, plaza: { coral: 4 } }, meteors: [['salt', 30], ['rock', 24], ['metal', 20], ['ice', 16], ['gas', 10]],
+      name: 'Ciudad de la costa', short: 'Costa', after: 'helada', next: 'capital', sea: true, extra: { vivienda: { coral: 3 }, planta: { coral: 3 }, huerto: { coral: 2 }, mural: { coral: 2 }, escuela: { coral: 2 }, bomberos: { coral: 2 }, plaza: { coral: 4 } }, meteors: [['salt', 30], ['rock', 24], ['metal', 20], ['ice', 16], ['gas', 10]],
       ending: 'El mar vuelve a estar limpio y hay barcos en el puerto. Los humanos le han puesto al robot una gorra de capitán. No sabe nadar, pero ya le están construyendo un bote.', gift: 'UNA GORRA DE CAPITAN',
+    },
+    capital: {
+      name: 'Capital de las máquinas', short: 'Capital', after: 'costa', peace: true, extra: { vivienda: { nucleo: 2 }, planta: { nucleo: 3 }, huerto: { nucleo: 1 }, mural: { nucleo: 1 }, escuela: { nucleo: 2 }, bomberos: { nucleo: 2 }, plaza: { nucleo: 3 } }, meteors: [['sat', 28], ['rock', 21], ['metal', 17], ['ice', 10], ['gas', 9], ['sand', 5], ['coal', 5], ['salt', 5]],
+      ending: 'Las máquinas y los humanos han firmado la paz. Nadie ha ganado esta vez, y por eso han ganado todos. Al robot le han pintado un corazón. Dice que no sabe para qué sirve, pero que no se lo quiten.', gift: 'UN CORAZON',
     },
   };
   R.cityVisited = (save, id) => save.at === id || !!(save.cities && save.cities[id]);
@@ -47,6 +51,8 @@
     cupula: { name: 'Cúpula de cristal', short: 'Cúpula', needs: 'desierto', cost: { vidrio: 6, acero: 2 }, desc: 'Protege de los meteoritos las 8 casillas de alrededor. Ella sí se puede romper.' },
     estufa: { name: 'Gran estufa', short: 'Estufa', only: 'helada', cost: { calor: 3, acero: 2 }, desc: 'Deshiela las 8 casillas de alrededor. En esta ciudad, lo que está helado no funciona.' },
     muelle: { name: 'Muelle', short: 'Muelle', only: 'costa', pier: true, cost: { coral: 1, bloque: 3 }, desc: 'Gana una casilla al mar. Encima se puede construir.' },
+    nave: { name: 'Nave de máquinas', short: 'Nave', only: 'capital', cost: { nucleo: 3, acero: 3 }, desc: `Casa para ${HOUSE} máquinas. Los humanos solo vienen si hay más máquinas que humanos.` },
+    monumento: { name: 'Monumento a la paz', short: 'Monumento', only: 'capital', cost: { vidrio: 5, calor: 5, coral: 5, nucleo: 5 }, desc: 'Hecho con algo de cada ciudad. Aquí se firma la paz.' },
     faro: { name: 'Faro', short: 'Faro', only: 'costa', service: 1, cost: { coral: 4, acero: 3 }, desc: 'Servicio. Su luz guía al robot: con la marea alta ya no va más lento.' },
     escuela: { name: 'Escuela', short: 'Escuela', pop: 5, service: 1, cost: { bloque: 4, acero: 2 }, desc: 'Servicio. Las máquinas del taller van un 10% más rápido.' },
     bomberos: { name: 'Parque de bomberos', short: 'Bomberos', pop: 7, service: 1, cost: { bloque: 4, acero: 2, aguaL: 3 }, desc: 'Servicio. Después de cada lluvia repara gratis un edificio con averías.' },
@@ -74,6 +80,7 @@
       d.buildings = d.buildings.filter((b) => b && R.BUILDINGS[b.type] && b.c >= 0 && b.c < N && b.r >= 0 && b.r < N);
       d.piers = (Array.isArray(d.piers) ? d.piers : []).filter((p) => p && p.c >= 0 && p.c < N && p.r >= 0 && p.r < N);
       if (typeof d.atm !== 'number') d.atm = 0;
+      if (typeof d.machines !== 'number') d.machines = 0; // máquinas que viven en la capital
       if (!d.humans) d.humans = {};
       for (const k in R.HUMANS) if (typeof d.humans[k] !== 'number') d.humans[k] = 0;
       this.walkers = [];
@@ -92,6 +99,10 @@
     get totalPop() { return this.pop + this.others(); }
     get pop() { return Object.values(this.d.humans).reduce((a, b) => a + b, 0); }
     at(c, r) { return this.d.buildings.find((b) => b.c === c && b.r === r) || null; }
+    // capital: máquinas y humanos se mudan a la par
+    get machines() { return this.d.machines; }
+    get peace() { return Math.min(this.pop, this.machines); }
+    mixed(b) { return this.list('nave').some((n) => Math.abs(n.c - b.c) <= 1 && Math.abs(n.r - b.r) <= 1); }
     // en la costa casi todo es mar: se construye en la orilla o sobre muelles
     pier(c, r) { return this.d.piers.some((p) => p.c === c && p.r === r); }
     sea(c, r) { return !!this.def.sea && c + r > SHORE && !this.pier(c, r); }
@@ -148,7 +159,10 @@
       this.version++;
       return true;
     }
-    canRemove(b) { return b.type !== 'vivienda' || (this.list('vivienda').length - 1) * HOUSE >= this.pop; }
+    canRemove(b) {
+      if (b.type === 'nave') return (this.list('nave').length - 1) * HOUSE >= this.machines;
+      return b.type !== 'vivienda' || (this.list('vivienda').length - 1) * HOUSE >= this.pop;
+    }
     refund(b) {
       const out = {};
       if (b.state !== RUIN) for (const [k, v] of Object.entries(this.cost(b.type))) out[k] = Math.floor(v / 2);
@@ -181,7 +195,7 @@
       }
       const isNew = !run.hit.has(b);
       if (isNew && run.hit.size >= (run.max || Math.max(1, Math.ceil(this.d.buildings.length / 3)))) return null;
-      const safe = this.d.buildings.length < RUIN_MIN || b.type === 'mural' || this.occupied(b);
+      const safe = this.d.buildings.length < RUIN_MIN || ['mural', 'nave', 'monumento'].includes(b.type) || this.occupied(b);
       // hacen falta dos golpes grandes para destruirlo: el primero solo lo avería
       if (size === 3 && b.state === BROKEN && !safe && !run.ruined) { b.state = RUIN; run.ruined = b; }
       else if (b.state === OK) b.state = BROKEN;
@@ -195,6 +209,7 @@
       const s = this.save.stock;
       return {
         casa: this.free > 0,
+        paz: !this.def.peace || this.pop < this.machines,
         agua: s.aguaL >= WATER,
         aire: this.atm >= BREATHABLE || s.oxigeno >= 1,
       };
@@ -203,7 +218,7 @@
     // un turno: se llama al acabar cada lluvia
     turn() {
       const s = this.save.stock, h = this.d.humans;
-      const rep = { agua: 0, oxigeno: 0, atm: 0, gas: 0, arrivals: [], fixed: [] };
+      const rep = { agua: 0, oxigeno: 0, atm: 0, gas: 0, arrivals: [], fixed: [], robots: 0 };
       for (let i = this.working('bomberos'); i > 0; i--) {
         const b = this.d.buildings.find((o) => o.state === BROKEN);
         if (b) { b.state = OK; rep.fixed.push(b); }
@@ -221,10 +236,11 @@
         this.d.atm += up; rep.atm += up;
       }
 
+      if (this.def.peace) { rep.robots = Math.max(0, Math.min(3, this.working('nave') * HOUSE - this.machines)); this.d.machines += rep.robots; }
       let coming = 1 + this.working('mural') + (this.happy ? 1 : 0);
       while (coming-- > 0) {
         const n = this.arrivalNeeds();
-        if (!n.casa || !n.agua || !n.aire) break;
+        if (!n.casa || !n.agua || !n.aire || !n.paz) break;
         s.aguaL -= WATER;
         if (this.atm < BREATHABLE) s.oxigeno--;
         const kind = this.nextHuman();
@@ -244,6 +260,7 @@
     updateWalkers(dt) {
       const kinds = [];
       for (const k in R.HUMANS) for (let i = 0; i < this.d.humans[k]; i++) kinds.push(k);
+      for (let i = 0; i < this.machines; i++) kinds.push('maquina');
       const n = Math.min(18, kinds.length);
       // van por los bordes de las casillas; en la costa, sin pisar el agua
       const dry = (c, r) => c >= 0 && r >= 0 && c < N && r < N && !this.sea(c, r);

@@ -14,7 +14,7 @@
     const rnd = R.rng(12), strokes = [];
     for (let i = 0; i < 26; i++) strokes.push({ x: 2 + rnd() * 26, y: 14 + (i / 26) * 14 + rnd() * 4, t: 2.4 + i * 0.11 });
     const bits = Array.from({ length: 40 }, (_, i) => ({ x: rnd() * W, v: 16 + rnd() * 22, p: rnd() * 6, c: ['#ffd03c', '#ff6a8c', '#5ff4ff', '#7fe83c', '#ffffff'][i % 5] }));
-    const gift = R.CITIES[at].gift, helpers = [['artista', -30, 0], ['agricultor', -46, 1], ['artista', 30, 2], ['ingeniero', 47, 3]];
+    const gift = R.CITIES[at].gift, helpers = [['artista', -30, 0], ['agricultor', -46, 1], ['artista', 30, 2], ['ingeniero', 47, 3]].concat(R.CITIES[at].peace ? [['maquina', -62, 4], ['maquina', 63, 5], ['maquina', -76, 6], ['maquina', 77, 7]] : []);
     let t = 0;
     return function (dt) {
       t += dt;

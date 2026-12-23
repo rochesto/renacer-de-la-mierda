@@ -43,6 +43,15 @@
     { id: 'puerto', where: 'ciudad', text: 'Ten 2 viviendas sobre muelles', max: 2, val: (s) => s.city.list('vivienda').filter((b) => s.city.pier(b.c, b.r)).length },
     { id: 'atm', where: 'lluvia', text: 'Sube la atmósfera de la costa al 35%', max: 35, val: (s) => s.city.atm },
     { id: 'pop', where: 'lluvia', text: 'Que vivan 20 humanos en la costa', max: 20, val: (s) => s.city.pop },
+  ], capital: [
+    { id: 'chip', where: 'lluvia', text: 'Recoge 40 circuitos de los satélites viejos', max: 40, val: (s) => s.made('chip') },
+    { id: 'nucleo', where: 'taller', text: 'Enciende la ensambladora: haz 4 núcleos', max: 4, val: (s) => s.made('nucleo') },
+    { id: 'nave', where: 'ciudad', text: 'Construye una nave: las máquinas también necesitan casa', done: has('nave') },
+    { id: 'amigo', where: 'lluvia', text: 'Convence a 3 centinelas de la guerra: dales con un tiro', max: 3, val: (s) => s.made('amigo') },
+    { id: 'vecinos', where: 'ciudad', text: 'Ten 2 viviendas pegadas a una nave: que se conozcan', max: 2, val: (s) => s.city.list('vivienda').filter((b) => s.city.mixed(b)).length },
+    { id: 'atm', where: 'lluvia', text: 'Sube la atmósfera de la capital al 40%', max: 40, val: (s) => s.city.atm },
+    { id: 'pop', where: 'lluvia', text: 'Que vivan 16 humanos y 16 máquinas', max: 16, val: (s) => s.city.peace },
+    { id: 'paz', where: 'ciudad', text: 'Construye el monumento a la paz, con algo de cada ciudad', done: has('monumento') },
   ] };
 
   class Story {

@@ -112,6 +112,7 @@
     gas: ['2c1030 5c2050 983c70 d06c88 f4a8a0 ffe0c8', '28103c 74207c b43ca4 e874c0 ffb4cc fff0e0', '0e0f1f 8a1ca0 d03cd0 ff78e8 ffb8f4 ffffff'],
     salt: ['2c1a1c 70484c a87c7c d8b0a4 f4dccc ffffff', '3c1c2c 9c5460 d88c88 f8bcac ffe4d4 ffffff', '0e0f1f c0506c f48484 ffb4a4 ffdccc ffffff'],
     coal: ['0c080c 1c161c 2e2830 463e48 6c6470 a49ca4', '0c0a16 1e1c2c 322f46 4c4864 746f92 b4b0cc', '0a0a1c 1e2040 34386a 505894 7c88c4 c4d0f4'],
+    sat: ['1c140c 503c20 84642c b89040 e0c070 fff0c0', '241808 6c4c1c a87c28 dcac3c f8d870 fff8d0', '0e0f1f 94600c d8981c ffcc38 ffec80 fffce0'],
   };
   const rampAt = (t, list) => key(t, ...list.map(pal));
 
@@ -142,6 +143,14 @@
       });
       // brasas en las grietas del carbón
       if (type === 'coal') p.draw(-r, -r, r, r, (x, y) => Math.hypot(x, y) < R0(x, y) - 0.8, (x, y) => { const q = Math.abs(noise(x + 40, y + 40, Math.max(1.6, r / 2.6), seed + 3) - 0.5); return q < 0.035 ? 0xffd860 : q < 0.075 ? 0xff7a28 : -1; });
+    } else if (type === 'sat') {
+      // satélite: cuerpo dorado con dos paneles solares
+      const an = rnd() * 3.1, ca = Math.cos(an), sa = Math.sin(an), U = (x, y) => [x * ca + y * sa, y * ca - x * sa];
+      const box = (u, v) => Math.abs(u) < r * 0.42 && Math.abs(v) < r * 0.62, wing = (u, v) => Math.abs(u) < r && Math.abs(v) < r * 0.4;
+      all((x, y) => { const [u, v] = U(x, y); return box(u, v) || wing(u, v); }, (x, y) => 0.55 - ((x + y) / r) * 0.28);
+      const P = rampAt(t, ['1c3c48 2c6470 58a098', '183c84 2c6cc4 6cb8f4', '1440b8 2c7cf8 8cd4ff']);
+      p.draw(-r, -r, r, r, (x, y) => { const [u, v] = U(x, y); return wing(u, v) && !box(u, v) && Math.abs(u) < r - 0.5; }, (x, y) => { const [u, v] = U(x, y), q = Math.max(1.2, r / 4); return ((u + 40) % q) < 0.5 || Math.abs(v) < 0.26 ? P[0] : u + v < 0 ? P[2] : P[1]; });
+      p.ball(0, 0, r * 0.2, r * 0.2, 0x5cf0c8, 0);
     } else if (type === 'gas') {
       const blobs = [];
       for (let i = 0; i < 7; i++) {
@@ -251,6 +260,11 @@
     p.draw(-4, -21, 6, -15, (x, y) => Math.abs(x + (y + 18) * 0.7 - 1) < 0.75, 0xffffff, 0.16);
     // lo que han pintado los humanos: un sol, unas olas, un copo y una bufanda
     const has = (id) => (o.paint || paint).includes(id);
+    if (has('capital')) {
+      // un corazón en el hombro
+      p.ball(10.75, -12, 2.2, 2, 0xfff0f4, 0, out);
+      p.draw(8, -14.5, 13.5, -9.5, (x, y) => { const u = Math.abs(x - 10.75), v = y + 12.1; return v < 0 ? Math.hypot(u - 0.75, v) < 0.9 : u < 1.6 - v; }, 0xff3c5c);
+    }
     if (has('costa')) {
       // gorra de capitán
       p.plate(-7.5, -27.5, 15, 3.5, [0xb8c4d8, 0xe8f0fc, 0xffffff], 0, out, 1.5);
@@ -275,6 +289,20 @@
     return p.canvas();
   }
 
+  // ---------- centinela ----------
+  const sentries = {};
+  R.sentrySprite = function (friend) {
+    const id = friend ? 1 : 0;
+    if (sentries[id]) return sentries[id];
+    const p = new Px(32, 26, 16, 12), out = 0x14101c, C = pal(friend ? '44607c 7c9cb8 b4d0e0 ecfcff' : '2c2430 4c4050 78687c a898a4').map(hex), E = friend ? 0x4cf08c : 0xff3c30;
+    for (const s of [-1, 1]) { p.plate(s > 0 ? 6 : -13, -5, 7, 2.5, C, 0, out, 0.5); p.rect(s * 11 - 0.5, -9, 1, 4, C[1]); p.plate(s * 7 - 1, 5, 2, 5, C, 0, out, 0.5); }
+    p.ball(0, 0, 8.5, 7.5, C, 0.3, out);
+    p.ball(0, 0.5, 4.8, 4.8, out, 0); p.ball(0, 0.5, 3.8, 3.8, E, 0); p.rect(-2, -1.5, 1.5, 1.5, 0xffffff);
+    if (friend) { p.draw(-4, -4, 4, 1, (x, y) => y < -0.5 && Math.hypot(x, y - 0.5) < 4.6, C[2]); p.draw(-4, -2, 4, 4, (x, y) => Math.abs(Math.hypot(x, y - 2.4) - 2.6) < 0.5 && y < 1, 0x14101c); }
+    else p.draw(-6, -6, 6, 0, (x, y) => y < -2.6 + Math.abs(x) * -0.35 + 1.2 && y > -4.2 - Math.abs(x) * 0.35 + 1.2 && Math.abs(x) < 5, out); // ceño
+    return (sentries[id] = p.canvas());
+  };
+
   // ---------- escudo ----------
   function makeShield(r, t) {
     const p = new Px(r * 2 + 4, r + 3, r + 2, r + 2), col = key(t, '#ffd860', '#9cf0c0', '#3cf0ff'), fill = key(t, '#ffb040', '#70d8b0', '#3cc8ff');
@@ -294,6 +322,7 @@
     piedra: ['1c0f12 38181a 5e2a20 8c4526 bb6a30 e09a48 f3c87c', '2f6a86 4f8c94 86ac94 c4c88a f0d98a ffd27a ffb765', '1d49c8 2f78ea 4298f8 62b8ff 8cd4ff b8eaff e4faff'],
     desierto: ['1a1014 38201c 684024 98642c c88c3c e8b458 f8d88c', '3c5c94 6c84a0 a49ca0 dcb48c fcc878 ffb860 ff9c58', '1c62c4 2c8ce4 50b4f0 88d4f4 c4eee8 fcecb8 ffdc88'],
     costa: ['141418 2c2a2c 4a403a 78604c a8845c d0ac78 ecd4a0', '2c4c84 4c74a0 7c9cb0 b4bcb0 f0cc98 ffb488 ff9c84', '1454c4 2478e4 3ca0f4 64c4fc 98e0ff ccf4ff f4fff8'],
+    capital: ['0c0a12 1c1420 38202c 5c2c30 8c4034 c06840 eca860', '1c2848 34406c 5c5c8c 9c7c94 e0a48c ffc484 ffdca0', '1044b8 1c6ce4 389cf8 68c4ff a0e4ff d4f8ff f8fffc'],
     helada: ['12121a 242430 3c3840 5c4c50 84685c b08c74 d8b898', '1c2c64 34509c 5c78bc 8c9ccc c0b4d4 e8c4cc ffd8c0', '143cac 2464dc 3c90f0 68b8fc 9cd8ff ccf0ff f4fdff'],
   };
   function cloud(p, x, y, s, ramp, k) {
@@ -347,6 +376,20 @@
     };
     if (ice) for (const [x0, h, w] of [[at(20), 74, 52 * wide], [at(96), 58, 44 * wide], [at(160), 84, 58 * wide]]) p.draw(x0 - w, gy - h, x0 + w, gy, (x, y) => y > gy - h + (Math.abs(x - x0) * h) / w + (noise(x, y, 5, 71) - 0.5) * 7, (x, y, b) => { const d = y - (gy - h), snow = d < h * (0.35 + 0.3 * t) + (noise(x, y, 4, 72) - 0.5) * 22; const lit = x < x0 + (noise(x, y, 6, 73) - 0.5) * 10; return snow ? key(t, lit ? '#a89c98' : '#746c70', lit ? '#e8e4f0' : '#a8b4d8', lit ? '#ffffff' : '#b0d4fc') : key(t, lit ? '#544848' : '#3c3438', lit ? '#7484b0' : '#5c6898', lit ? '#74a4e4' : '#5484cc'); });
     if (desert) dune(30, 8, 0.035, 1, key(t, '#7c4028', '#d09860', '#f0b860'), key(t, '#a05a34', '#e8b878', '#ffdc90'));
+
+    // La torre central de las máquinas. Su ojo vigila en rojo hasta que se fía de los humanos.
+    if (theme === 'capital') {
+      const cx = at(64), h = Math.min(118, gy - 34), C = rampAt(t, ['140e14 241820 382630 54383c', '3c4460 5c6484 8088a4 b0b4c4', '4c74b8 78a4e4 acd0fc e4f4ff']), top = gy - h;
+      const half = (y) => { const v = (gy - y) / h; return v > 0.72 ? 13 + (v - 0.72) * 22 : 11 + (0.72 - v) * 16; };
+      p.draw(cx - 26, top, cx + 26, gy, (x, y) => Math.abs(x - cx) < half(y), (x, y, b) => { const e = (x - cx) / half(y); return (y - top) % 11 < 0.6 || Math.abs(Math.abs(e) - 0.55) < 0.03 ? C[0] : step(0.6 - e * 0.45 + (noise(x, y, 5, 61) - 0.5) * 0.3 * S, C, S * 0.6, b); });
+      p.rect(cx - 0.5, top - 20, 1, 20, C[1]); p.rect(cx - 8, top - 9, 0.5, 9, C[1]); p.rect(cx + 7, top - 12, 0.5, 12, C[1]);
+      const eye = key(t, '#ff3c28', '#ffb84c', '#4cf0d0'), ey = top + 19;
+      p.draw(cx - 34, ey - 34, cx + 34, ey + 34, (x, y) => Math.hypot(x - cx, y - ey) < 34, (x, y, b) => (b < 0.55 * (1 - Math.hypot(x - cx, y - ey) / 34) ** 1.6 ? eye : -1), 0.6);
+      p.ball(cx, ey, 11, 11, C[0], 0); p.ball(cx, ey, 9, 9, eye, 0); p.ball(cx, ey, 5.5, 5.5, mix(eye, 0xffffff, 0.45), 0); p.ball(cx, ey, 2.6, 2.6, 0x14101c, 0); p.rect(cx - 4, ey - 5, 2, 2, 0xffffff);
+      for (let y = top + 44; y < gy - 4; y += 11) for (const d of [-7, -2, 3]) p.rect(cx + d, y, 3, 3, (y + d) % 3 < 1.4 ? eye : C[0]);
+      // cables hacia los lados
+      for (const d of [-1, 1]) p.draw(0, top + 30, W, gy, (x, y) => (x - cx) * d > 12 && Math.abs(y - (top + 34 + Math.abs(x - cx) * 0.25 + 9 * Math.sin((Math.abs(x - cx) / 46) * Math.PI % Math.PI))) < 0.4, C[0]);
+    }
 
     // Edificios: cada uno está en ruinas hasta que la partida llega a su momento.
     const city = (seed, C, mn, mx, near) => {
@@ -431,7 +474,7 @@
       p.rect(x + 1, gy + 35, w - 2, 0.5, 0xb89070);
       for (let q = x + 3; q < x + w - 2; q += 6) p.rect(q, gy + 38.5, 1, 1, 0x2a1814);
     }
-    const T = ice ? pal('3468b8 68a8ec a4d8ff f0fcff').map(hex) : coast ? pal('1c6c94 38a4bc 8cdcd8 f0fff4').map(hex) : desert ? pal('8a5424 d89848 f4c070 ffe4a0').map(hex) : pal('5a2c1c a0582c d98a3c ffc46a').map(hex);
+    const T = ice ? pal('3468b8 68a8ec a4d8ff f0fcff').map(hex) : theme === 'capital' ? pal('3c4c78 6c80b4 a4bce4 f0f8ff').map(hex) : coast ? pal('1c6c94 38a4bc 8cdcd8 f0fff4').map(hex) : desert ? pal('8a5424 d89848 f4c070 ffe4a0').map(hex) : pal('5a2c1c a0582c d98a3c ffc46a').map(hex);
     const B = T.map((c, i) => key(t, css(mix(D[Math.min(4, i + 1)], c, 0.4)), css(mix(D[Math.min(4, i + 1)], c, 0.7)), css(c)));
     for (let j = 0; gy + j * 13 < H; j++)
       for (let i = -1; i < Math.ceil(W / 16) + 1; i++) {
@@ -510,7 +553,7 @@
     R.shieldSprites = {};
     // lo que está lejos se funde con el aire de cada momento
     R.haze = css(key(t, '#5e2a20', '#d8b078', '#9cd0f4'));
-    R.soil = { piedra: css(key(t, '#3c211a', '#76702c', '#2f9a4c')), desierto: css(key(t, '#54301c', '#c08848', '#f0a848')), helada: css(key(t, '#80746f', '#d4dcf0', '#f0faff')), costa: css(key(t, '#5c4a38', '#d0b080', '#ffe4a8')) };
+    R.soil = { piedra: css(key(t, '#3c211a', '#76702c', '#2f9a4c')), desierto: css(key(t, '#54301c', '#c08848', '#f0a848')), helada: css(key(t, '#80746f', '#d4dcf0', '#f0faff')), costa: css(key(t, '#5c4a38', '#d0b080', '#ffe4a8')), capital: css(key(t, '#38303c', '#7c8068', '#4cac64')) };
     R.shieldColor = css(key(t, '#ffd860', '#9cf0c0', '#3cf0ff'));
   };
   R.shieldSprite = (r) => R.shieldSprites[r] || (R.shieldSprites[r] = makeShield(r, current));

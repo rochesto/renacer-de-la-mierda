@@ -24,6 +24,7 @@ Prototipo jugable de las fases de **Lluvia**, **Taller** y **Ciudad**, sin motor
 - **Ciudad del desierto**: arena, horno de vidrio, cúpulas que protegen y viento que arrastra el material.
 - **Ciudad helada**: carbón, caldera, estufas que deshielan lo que tienen alrededor y ventiscas en las que el robot patina.
 - **Ciudad de la costa**: sal, vivero de coral, muelles que ganan terreno al mar, un faro y mareas que frenan al robot pero también los golpes.
+- **Capital de las máquinas**: satélites que atraen a los demás, centinelas a los que convencer, casas para máquinas y humanos, y el monumento a la paz con el final del juego.
 - **Servicios** (escuela, bomberos y plaza) y máquinas nuevas que se abren al crecer la población.
 - **Regalos**: al terminar cada ciudad, los humanos pintan algo en el robot, y se queda.
 - **Mejoras del robot**: cinco, que se abren al crecer la población y se pagan en el Taller.

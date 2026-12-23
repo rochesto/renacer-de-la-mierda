@@ -285,7 +285,7 @@ cadena durante 0,7 s en vez de 2.
 
 ## 6. Ciudades
 
-1. ✅ Piedra (tutorial) · 2. ✅ Desierto · 3. ✅ Helada · 4. ✅ Costa · 5. Capital de las máquinas (firma de la paz).
+1. ✅ Piedra (tutorial) · 2. ✅ Desierto · 3. ✅ Helada · 4. ✅ Costa · 5. ✅ Capital de las máquinas (firma de la paz).
 
 ### 6.1 Reglas comunes ← *jugable en el prototipo*
 
@@ -362,6 +362,31 @@ Qué se corrigió: en la ciudad helada faltaba acero y un jugador lento se atasc
 metal y un golpe grande ya no destruye un edificio sano. El vidrio y el calor sobraban porque solo los pedían
 las viviendas; ahora los pide todo lo que se construye en su ciudad.
 
+### 6.6 Capital de las máquinas ← *jugable en el prototipo*
+
+- **Lluvia:** cae un poco de todo lo visto y, además, **satélites viejos** (28%), que dejan **circuitos**.
+- **Munición de satélite:** al romperse abre un pozo que durante 1,4 s atrae lo que hay alrededor y lo hace chocar entre sí.
+- **Centinelas:** máquinas de la guerra que no saben que ha terminado. Buscan el montón más grande y le tiran rocas
+  grandes cada 4,5 s; un foco rojo avisa de dónde. **No se destruyen:** si les das con un tiro de cualquier tamaño se
+  hacen amigos, rompen 5 meteoritos cercanos y dejan circuitos. Si no, se van a los 13 s. Con el escudo no aparecen.
+- **Núcleos:** 4 circuitos en la **ensambladora**. Casi todo lo que se construye aquí los pide.
+- **Nave** (3 núcleos + 3 acero): casa para 4 máquinas; se mudan hasta 3 por lluvia. Un humano solo viene si hay
+  **más máquinas que humanos**.
+- **Monumento a la paz:** 5 de vidrio, calor, coral y núcleos, algo de cada ciudad.
+- **8 misiones:** 40 circuitos → 4 núcleos → nave → 3 centinelas convencidos → 2 viviendas junto a una nave →
+  40% de atmósfera → 16 humanos y 16 máquinas → monumento. El regalo final es un corazón.
+- La torre del fondo vigila con un ojo rojo que cambia a verde según mejora el mundo.
+
+**Medición (2 partidas completas de un bot por fila, viniendo de las otras cuatro ciudades):**
+
+| Reacción | Lluvias en la capital |
+|---|---|
+| 0,35 s | 8–9 |
+| 0,6 s | 9–11 |
+| 1,2 s | 11–19 |
+
+Son pocas partidas: sirve de orientación. El bot apunta al centinela la mitad de las veces.
+
 ## 7. Riesgo principal: la atmósfera castiga el progreso
 
 Con más atmósfera caen trozos más pequeños y la lluvia rinde menos.
@@ -420,5 +445,5 @@ aplasta mucho menos material (§3.1).
 6. ✅ Mejoras del robot ligadas a la población.
 7. ✅ Ciudad del desierto y viaje entre ciudades.
 8. ✅ Ciudad helada, servicios, máquinas nuevas y regalos de los humanos.
-   Siguiente ciudad: la costa.
+   Después, la costa y la capital: las cinco ciudades están hechas.
 9. Empaquetado con Capacitor y pruebas en dispositivos reales.

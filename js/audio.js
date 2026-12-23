@@ -53,6 +53,11 @@
         case 'break_sand': this.noise(0.12 + n * 0.06, 0.08, 2600 - n * 400); break;
         case 'break_coal': this.noise(0.06 + n * 0.05, 0.08, 1100 - n * 230); this.noise(0.18, 0.025, 5200); break;
         case 'break_salt': this.noise(0.05 + n * 0.03, 0.06, 5200 - n * 700); for (let i = 0; i <= n; i++) this.tone(1900 - i * 330, 0.05, 'triangle', 0.045, -120, i * 0.025); break;
+        case 'break_sat': this.noise(0.05, 0.06, 2600); this.tone(1200 - n * 200, 0.05, 'square', 0.03, 0); this.tone(700 - n * 120, 0.09, 'square', 0.03, -200, 0.05); break;
+        case 'sentry': this.tone(180, 0.18, 'sawtooth', 0.05, 40); this.tone(180, 0.18, 'sawtooth', 0.05, 40, 0.28); break;
+        case 'friend': [523, 784, 1046, 1318].forEach((f, i) => this.tone(f, 0.1, 'triangle', 0.07, 0, i * 0.07)); break;
+        case 'pull': this.tone(90, 0.7, 'sine', 0.12, 260); this.noise(0.5, 0.03, 500); break;
+        case 'zap': this.tone(1800, 0.09, 'sawtooth', 0.035, -1300); break;
         case 'break_gas': this.tone(330, 0.2, 'sine', 0.07, 220); this.noise(0.2, 0.03, 2400); break;
         case 'settle': this.tone(1100 + Math.random() * 300, 0.025, 'triangle', 0.018); break;
         case 'big': this.noise(0.22, 0.14, 500); this.tone(90, 0.18, 'triangle', 0.08, -40); break;

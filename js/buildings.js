@@ -243,6 +243,32 @@
       p.draw(CX - 5, y - 13, CX + 5, y, (x, b) => { const u = Math.abs(x - CX), v = y - 12.4 + u * u * 0.62; return u < 4.6 && Math.abs(b - v) < 0.7; }, (x, b) => (Math.floor((x + b) * 2) % 3 ? A[2] : 0xffffff));
     },
   };
+  DRAW.nave = function (p, t) {
+    const M = ramp(t, '2c2830 48424c 6c6468 988c88', '3c4860 5c6c8c 8c9cb8 ccd8e4', '3c64a8 6c98e0 a8ccfc f0f8ff'), k = 0.3 + smooth(t) * 0.4, by = BY - 1.5, s = 11.5, N0 = key(t, '#ffa040', '#8cf0b0', '#5cf0c8'), D = darker(M, 0.25);
+    slab(p, t, 12.5);
+    const base = (C) => (u, v, b) => (v > 6.4 ? N0 : u % 3.8 < 0.4 ? C[0] : step(0.6, C, k, b));
+    // puerta con un robot asomado
+    const door = (u, v) => (u < 2.5 || u > 9 || v > 5.6 ? -1 : u < 3 || u > 8.5 || v > 5.1 ? M[3] : v > 1 && v < 4 && u > 4.3 && u < 7.3 ? (v > 2 && v < 3.3 && ((u > 4.7 && u < 5.5) || (u > 6.1 && u < 6.9)) ? 0x5ff4ff : 0x26304c) : 0x141020);
+    prism(p, CX, by, s, s, 7, over(base(M), door), over(base(D), (u, v) => windowAt(u, v, 2, 2.4, 2.6, 2.4, M[3], [0x2c98a8, 0x8cf4ec]), (u, v) => windowAt(u, v, 6.6, 2.4, 2.6, 2.4, M[3], [0x2c98a8, 0x8cf4ec])), M[2]);
+    // techo abovedado
+    for (let i = 0; i < 8; i += 0.5) { const q = Math.sqrt(1 - (i / 8) ** 2), g = s * q; plane(p, CX + (s - g) * 0.5, by - 7 - i - (s - g) * 0.25, s, g, (a, b2, d) => (a % 3.8 < 0.4 ? M[1] : step(0.5 + i * 0.05 - (b2 < 1 ? 0.2 : 0), M, k, d))); }
+    p.rect(CX - 4, by - 27, 0.5, 7, M[1]); p.ball(CX - 3.75, by - 27, 1.2, 1.2, N0, 0);
+  };
+  DRAW.monumento = function (p, t) {
+    const C = concrete(Math.max(t, 0.5)), by = BY - 0.5, G = pal('8c5410 d89820 ffd040 fff4a8').map(hex), S = pal('44608c 7ca0cc b8d8f0 ffffff').map(hex);
+    prism(p, CX, by, 13, 13, 1.5, C[2], C[1], (a, b, d) => ((Math.floor(a / 2.6) + Math.floor(b / 2.6)) % 2 ? C[3] : C[2]));
+    prism(p, CX, by - 4, 8, 8, 3, C[3], C[1], C[3]);
+    // un trozo de cada ciudad en las esquinas
+    for (const [x, y, c, l] of [[-10, -7.5, 0x5cd4bc, 0xe8fff8], [0, -2.6, 0xff6a70, 0xffc8bc], [10, -7.5, 0xff8c38, 0xffee80]]) { p.rect(CX + x - 1.5, by + y - 4, 3, 4, c); p.rect(CX + x - 1.5, by + y - 4, 3, 1, l); p.rect(CX + x - 1.5, by + y - 4, 0.5, 4, l); }
+    const y = by - 10.5;
+    // el robot y el humano, de la mano
+    p.plate(CX - 7.5, y - 6, 6, 6, S, 0, 0x1a1830, 1); p.plate(CX - 8, y - 12, 7, 6, S, 0, 0x1a1830, 1); p.rect(CX - 7, y - 10.5, 5, 3, 0x1c2c58); p.rect(CX - 6.5, y - 10, 1.5, 1.5, 0x5ff4ff); p.rect(CX - 4, y - 10, 1.5, 1.5, 0x5ff4ff);
+    p.rect(CX + 2, y - 4, 1.5, 4, G[0]); p.rect(CX + 4.5, y - 4, 1.5, 4, G[1]); p.plate(CX + 1.5, y - 8.5, 5, 5, G, 0, 0x3c2010, 0.5); p.ball(CX + 4, y - 10.5, 2.2, 2.2, G, 0, 0x3c2010);
+    p.rect(CX - 2, y - 5.5, 4.5, 1.2, G[2]); p.rect(CX - 2, y - 5.5, 2, 1.2, S[2]);
+    // núcleo encendido encima
+    p.draw(CX - 9, y - 24, CX + 9, y - 8, (x, q) => { const d = Math.hypot(x - CX, q - y + 16), a = Math.atan2(q - y + 16, x - CX); return d > 4 && d < 7 && Math.abs(Math.sin(a * 4)) < 0.25; }, 0xfff0a0);
+    p.ball(CX, y - 16, 3, 3, 0x5cf0c8, 0, 0x14504c); p.ball(CX - 0.6, y - 16.6, 1.4, 1.4, 0xffffff, 0);
+  };
   DRAW.muelle = function (p, t) {
     const W = ramp(t, '3a2418 54341f 70482a 8c603a', '54341f 7c5030 a06c40 c08c58', '7c4420 a8642c d08c40 f0b464'), A = [0x1c70a8, 0x2c98c8, 0x8ce0f0], by = BY - 5;
     p.draw(CX - 14, BY - 14, CX + 14, BY, (x, y) => Math.abs(x - CX) / 2 + Math.abs(y - BY + 7) < 7, (x, y) => (Math.sin(x * 0.9 + y * 2.3) > 0.8 ? A[2] : A[Math.floor(y) % 2]));
@@ -269,7 +295,7 @@
 
   // lo que queda de un edificio destruido
   function ruin(p, t, type) {
-    const C = concrete(t * 0.5), col = { planta: 0x8c34a4, vivienda: 0xb05c48, huerto: 0x4c7c34, cupula: 0x80c8d0, mural: 0xd06ca0, escuela: 0xd8a458, bomberos: 0xcc4840, plaza: 0x88a0b0, estufa: 0x80788c, faro: 0xd85048 }[type] || C[2], W = [mix(col, 0x140c10, 0.72), mix(col, 0x2c2020, 0.55), mix(col, 0x705c50, 0.5), mix(col, 0xa89880, 0.4)];
+    const C = concrete(t * 0.5), col = { planta: 0x8c34a4, vivienda: 0xb05c48, huerto: 0x4c7c34, cupula: 0x80c8d0, mural: 0xd06ca0, escuela: 0xd8a458, bomberos: 0xcc4840, plaza: 0x88a0b0, estufa: 0x80788c, faro: 0xd85048, nave: 0x6c84a8, monumento: 0xd8a040 }[type] || C[2], W = [mix(col, 0x140c10, 0.72), mix(col, 0x2c2020, 0.55), mix(col, 0x705c50, 0.5), mix(col, 0xa89880, 0.4)];
     slab(p, t * 0.5, 12);
     const by = BY - 2, s = 10, jag = (u, seed) => 3.5 + noise(u, seed, 1.7, 23) * 11;
     // paredes de atrás por dentro
@@ -338,7 +364,7 @@
   // green(c, r): 0 piedra, 1 hierba. Se dibuja una vez y se guarda.
   R.makePlatform = function (N, TW, TH, look, theme, green, tile = () => '') {
     const t = clamp(look), S = smooth(t), w = N * TW, h = N * TH + 12, p = new Px(w + 4, h + 4, w / 2 + 2, 2), desert = theme === 'desierto', ice = theme === 'helada', coast = theme === 'costa';
-    const T = desert || coast ? ramp(t, '5c3c24 7c5430 9c7040 b88c54', '8c6438 b08448 d0a460 e4c07c', 'b87c3c dca050 f8c46c ffe09c') : ramp(t, '38302e 4c423e 60544c 74665a', '585450 747068 908a7e a8a294', '7c84a0 a0a8c0 c4ccdc e4ecf4');
+    const T = theme === 'capital' ? ramp(t, '1c1a22 2c2a36 403c4a 585464', '3c4860 5c6884 7c88a4 a4b0c4', '6c84b4 94acd8 bcd0f0 ecf4ff') : desert || coast ? ramp(t, '5c3c24 7c5430 9c7040 b88c54', '8c6438 b08448 d0a460 e4c07c', 'b87c3c dca050 f8c46c ffe09c') : ramp(t, '38302e 4c423e 60544c 74665a', '585450 747068 908a7e a8a294', '7c84a0 a0a8c0 c4ccdc e4ecf4');
     const G = ramp(t, '34401c 485828 606c34 7c8444', '2c6034 448040 68a04c 98c060', '1c8c3c 38b848 70e054 b0ff70');
     const A = ramp(t, '1c2c2c 2c4440 446054 64806c', '1c4c74 2c7898 4ca4b8 a4dcd4', '0c60b8 1890dc 30c0ec b0f8ff'), P = ramp(t, '3a2418 54341f 70482a 8c603a', '54341f 7c5030 a06c40 c08c58', '7c4420 a8642c d08c40 f0b464');
     const D = desert ? ramp(t, '34200f 543418 744c26 946838', '54341c 7c5028 a07038 c09050', '7c4418 a86428 d08c40 f0b860') : ramp(t, '1c1412 2e211c 443028 5c4438', '342820 503c2e 70543e 907054', '4a2418 74401f a4602c d08840');
@@ -383,6 +409,14 @@
   R.personSprite = function (kind, frame) {
     const id = kind + frame;
     if (people[id]) return people[id];
+    if (kind === 'maquina') {
+      // vecino de la capital: un robot pequeño
+      const p = new Px(8, 11, 4, 10), M = [0x7488a8, 0xb4c8e0, 0xf0f8ff];
+      p.rect(-2.5, -1.5, 5, 1.5, 0x34405c); p.rect(-2.5 + (frame ? 0.5 : 0), -1, 1, 0.5, M[1]); p.rect(0.5 + (frame ? 0.5 : 0), -1, 1, 0.5, M[1]);
+      p.rect(-2, -4, 4, 2.5, 0xf4783c); p.rect(-2, -4, 4, 0.5, 0xffb070); p.rect(-2.5, -8, 5, 4, M[1]); p.rect(-2.5, -8, 5, 0.5, M[2]); p.rect(2, -8, 0.5, 4, M[0]);
+      p.rect(-2, -7, 4, 2, 0x16284c); p.rect(-1.5, -6.5, 1, 1, 0x5ff4ff); p.rect(0.5, -6.5, 1, 1, 0x5ff4ff); p.rect(0, -9.5, 0.5, 1.5, M[0]); p.rect(-0.25, -10, 1, 1, 0xff5a4d);
+      return (people[id] = p.outline(0x1a1220).canvas());
+    }
     const p = new Px(8, 11, 4, 10), shirt = hex(R.HUMANS[kind].color), skin = { ingeniero: 0xe8b48f, agricultor: 0x9c6444, artista: 0xf4c8a4 }[kind], hair = { ingeniero: 0x4a2c20, agricultor: 0x241820, artista: 0xc8642c }[kind];
     const legs = 0x34487c, a = frame ? 0.5 : 0;
     p.rect(-1.5, -2, 1, 2 - a, legs); p.rect(0.5, -2, 1, 2 - (frame ? 0 : 0.5), legs);

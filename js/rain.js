@@ -43,7 +43,11 @@
     ice: { text: 'HIELO: CONGELA', c: '#6ce8ff', hits: () => 1, freeze: 95 },
     sand: { text: 'ARENA: PERDIGONES', c: '#ffe08a', hits: () => 2, fan: 5 },
     salt: { text: 'SAL: CRISTALES QUE PERSIGUEN', c: '#ffb4a8', hits: () => 1, seek: 3 },
+    sat: { text: 'SATELITE: ATRAE A LOS DEMAS', c: '#5cf0c8', hits: () => 1, pull: 95 },
   };
+  const PULL_TIME = 1.4, PULL_ACC = 420; // pozo del satélite: junta lo que hay alrededor y choca entre sí
+  // centinelas de la capital: radio, segundos que se quedan, cada cuánto tiran y a cuántos rompen si los convences
+  const SENTRY_R = 9, SENTRY_TIME = 13, SENTRY_THROW = 4.5, SENTRY_HELP = 5;
   const SEEK_R = 170;        // hasta dónde buscan los cristales de sal
   const TIDE = 13, TIDE_TIME = 6, WADE = 0.55; // marea: altura del agua, segundos que dura y velocidad del robot dentro
   const FREEZE_TIME = 3.5;   // segundos que lo congelado se queda quieto en el aire
@@ -62,7 +66,7 @@
     return c;
   }
 
-  R.MATS = ['grava', 'hierro', 'niquel', 'agua', 'gas', 'arena', 'carbon', 'sal'];
+  R.MATS = ['grava', 'hierro', 'niquel', 'agua', 'gas', 'arena', 'carbon', 'sal', 'chip'];
   R.MAT_INFO = {
     grava: { name: 'Grava', color: '#c98a4c' },
     hierro: { name: 'Hierro', color: '#b8d0ea' },
@@ -72,6 +76,7 @@
     arena: { name: 'Arena', color: '#ffe0a0' },
     carbon: { name: 'Carbón', color: '#5c5468' },
     sal: { name: 'Sal', color: '#ffc8bc' },
+    chip: { name: 'Circuitos', color: '#3cc89c' },
   };
 
   // pop: humanos que hacen falta para que sepan construirla; cost: lo que se paga una vez
@@ -109,7 +114,7 @@
       this.def = this.city ? this.city.def : R.CITIES.piedra;
       this.wind = 0; this.windDir = 1; this.windT = rand(7, 11); // tormentas de arena
       this.ice = 0; this.iceT = rand(8, 12); this.slip = 0; // ventiscas: el robot patina
-      this.tide = 0; this.tideT = rand(8, 12); this.tideH = 0; // mareas: el agua frena al robot y a lo que cae
+      this.tide = 0; this.tideT = rand(8, 12); this.tideH = 0; this.wells = []; this.sentry = null; this.sentryT = rand(6, 9); // mareas: el agua frena al robot y a lo que cae
       // primera lluvia: más corta, sin ráfagas y con instrucciones paso a paso
       this.lesson = cfg.lesson ? { step: 0, t: 0 } : null;
       this.waves = this.lesson ? 2 : WAVES;
@@ -126,7 +131,7 @@
       this.cargo = emptyCargo(); this.load = 0;
       this.time = 0; this.spawnT = 0.8; this.burstT = rand(16, 22); this.burstLeft = 0; this.burstTick = 0;
       this.gen = 0; this.bestChain = 0;
-      this.stats = { meteors: 0, broken: 0, lostGround: 0, crushed: 0, burned: 0, spawnedMass: 0 };
+      this.stats = { meteors: 0, broken: 0, lostGround: 0, crushed: 0, burned: 0, spawnedMass: 0, friends: 0 };
       this.fx = new R.Fx(this.groundY, this.demo);
       this.shake = 0; this.ended = false; this.endT = 0; this.endReason = '';
       this.pointerActive = false; this.hintT = 0; this.everTouched = false;
@@ -299,6 +304,7 @@
       if (type === 'sand') return 'arena';
       if (type === 'coal') return 'carbon';
       if (type === 'salt') return 'sal';
+      if (type === 'sat') return 'chip';
       return Math.random() < 0.7 ? 'hierro' : 'niquel';
     }
 
@@ -471,6 +477,12 @@
         if (!s.shot || s.dead) continue;
         this.ceiling(s);
         if (!this.fx.calm) this.parts.push({ x: s.x + rand(-s.r, s.r) * 0.6, y: s.y + rand(-s.r, s.r) * 0.6, vx: 0, vy: 0, life: 0.25, max: 0.25, g: 0, c: AMMO[s.type].c });
+        const e = this.sentry;
+        if (e && !e.friend && Math.hypot(e.x - s.x, e.y - s.y) < SENTRY_R + s.r + HIT_PAD) {
+          this.befriend();
+          const v = Math.hypot(s.vx, s.vy) || 1; this.spend(s, s.vx / v, s.vy / v);
+          continue;
+        }
         for (const o of this.bodies) {
           // los trozos recién rotos van armados: son aliados, no gastan el tiro
           if (o === s || o.dead || o.shot || o.kind !== 'chunk' || o.armed > 0) continue;
@@ -515,6 +527,10 @@
         const T = Math.hypot(o.x - s.x, o.y - s.y) / 330, q = Math.atan2(o.y + o.vy * T - s.y, o.x + o.vx * T - s.x);
         this.bodies.push({ kind: 'chunk', shot: true, seeker: true, type: 'salt', size: 1, r: R.RADIUS[1], spr: s.spr, x: s.x, y: s.y, vx: Math.cos(q) * 330, vy: Math.sin(q) * 330, g: 20, chain: c, gen: ++this.gen, armed: 0, hits: 1, power: s.power });
       }
+      if (m.pull) {
+        this.wells.push({ x: s.x, y: s.y, r: m.pull + s.size * 9, t: PULL_TIME });
+        R.audio.play('pull');
+      }
       if (!m.freeze) return;
       const rad = m.freeze + s.size * 7;
       this.fx.blast(s.x, s.y, rad, m.c, true);
@@ -543,6 +559,8 @@
         if (s.x < s.r) { s.x = s.r; s.vx = Math.abs(s.vx) * 0.9; }
         if (s.x > this.W - s.r) { s.x = this.W - s.r; s.vx = -Math.abs(s.vx) * 0.9; }
         this.ceiling(s);
+        const e = this.sentry;
+        if (e && !e.friend && Math.hypot(e.x - s.x, e.y - s.y) < SENTRY_R + s.r + HIT_PAD) { ctx.globalAlpha = 1; ctx.fillStyle = '#7fff9c'; ring(e.x, e.y, SENTRY_R + 6); break; }
         const o = this.bodies.find((b) => b.kind === 'chunk' && !b.shot && !(b.armed > 0) && !seen.has(b) && Math.hypot(b.x - s.x, b.y - s.y) < b.r + s.r + HIT_PAD);
         if (o) {
           const big = o.size > this.held.size && !m.blast;
@@ -570,6 +588,7 @@
             ring(q.x, q.y, q.r + 3);
           }
           if (m.blast || m.freeze) ring(s.x, s.y, (m.blast || m.freeze) + this.held.size * 7);
+          if (m.pull) ring(s.x, s.y, m.pull + this.held.size * 9);
           if (o.size === this.held.size && this.held.type !== 'metal') break;
           if (--hits <= 0) break;
         }
@@ -809,6 +828,9 @@
       if (this.def.wind && !this.demo) this.updateWind(dt, falling);
       if (this.def.cold && !this.demo) this.updateIce(dt, falling);
       if (this.def.sea && !this.demo) this.updateTide(dt, falling);
+      if (this.def.peace && !this.demo && this.sling && !this.sentry && falling && (this.sentryT -= dt) <= 0) this.callSentry();
+      for (const q of this.wells) q.t -= dt;
+      this.wells = this.wells.filter((q) => q.t > 0);
 
       const n = this.bodies.length;
       for (let i = 0; i < n; i++) {
@@ -817,6 +839,13 @@
         if (b.frozen > 0) { b.frozen -= dt; continue; }
         b.vy += (b.kind === 'grain' ? GRAV : b.g) * dt;
         if (this.wind > 0) b.vx += this.windDir * (b.kind === 'grain' ? 90 : 60 / b.size) * dt;
+        if (b.kind === 'chunk' && !b.shot) for (const q of this.wells) {
+          const dx = q.x - b.x, dy = q.y - b.y, d = Math.hypot(dx, dy);
+          if (d > q.r || d < 1 || b.entering) continue;
+          const f = 1 - 2.2 * dt; // frena un poco, para que no dé vueltas sin chocar
+          b.gx = 0; b.vx = b.vx * f + (dx / d) * PULL_ACC * dt; b.vy = b.vy * f + (dy / d) * PULL_ACC * dt;
+          b.g = Math.max(b.g, KNOCK_G);
+        }
         if (b.gx) b.vx += b.gx * dt;
         b.x += b.vx * dt; b.y += b.vy * dt;
         // lo que viene de fuera no choca con el borde al entrar
@@ -941,6 +970,62 @@
       R.audio.play('wave');
     }
 
+    // Centinela: una máquina de la guerra que aún no sabe que ha terminado. Busca tus montones y les
+    // tira rocas. Si le das con un tiro se hace amiga, rompe lo que tiene cerca y te deja circuitos.
+    callSentry() {
+      const dir = Math.random() < 0.5 ? 1 : -1;
+      this.sentry = { x: dir > 0 ? -16 : this.W + 16, y: this.groundY * rand(0.24, 0.34), t: 0, throwT: 3.2, friend: false, zapT: 0.35, left: SENTRY_HELP, away: false };
+      this.popup(this.W / 2, 74 * this.zoom, 'CENTINELA!', '#ff6b6b', 2);
+      R.audio.play('sentry');
+    }
+    // el montón más grande, o el robot si el suelo está vacío
+    sentryAim() {
+      const p = this.piles; let best = 5, x = this.robot.x;
+      for (let i = 0; i < p.length; i++) {
+        let n = 0; for (let k = -4; k <= 4; k++) n += p[i + k] || 0;
+        if (n > best) { best = n; x = i * CW + 1; }
+      }
+      return Math.max(16, Math.min(this.W - 16, x));
+    }
+    befriend() {
+      const e = this.sentry;
+      e.friend = true; e.t = 0; this.stats.friends++;
+      this.popup(e.x, e.y - 16, 'AMIGO!', '#7fff9c', 2);
+      this.fx.blast(e.x, e.y, 26, '#7fff9c');
+      for (let i = 0; i < 4; i++) this.grain('chip', e.x + rand(-4, 4), e.y + 6, rand(-30, 30), rand(-40, 0));
+      R.audio.play('friend');
+    }
+    updateSentry(dt) {
+      const e = this.sentry; if (!e) return;
+      e.t += dt;
+      if (this.phase !== 'cae' || this.ended || (!e.friend && (e.t > SENTRY_TIME || this.waveT > this.waveLen))) e.away = true;
+      if (e.away) {
+        e.y -= 90 * dt;
+        if (e.y < -20) { this.sentry = null; this.sentryT = rand(9, 13); }
+        return;
+      }
+      if (e.friend) {
+        e.zapT -= dt;
+        if (e.zapT > 0) return;
+        const o = e.left > 0 && this.bodies.filter((b) => b.kind === 'chunk' && !b.dead && !b.shot && !(b.armed > 0) && b.y > 0 && b.y < this.groundY - 20)
+          .sort((a, b) => Math.hypot(a.x - e.x, a.y - e.y) - Math.hypot(b.x - e.x, b.y - e.y))[0];
+        if (!o) { if (e.left <= 0 || e.t > 2.5) e.away = true; return; }
+        e.left--; e.zapT = 0.28;
+        this.fx.link(e, o); this.fx.link(e, o);
+        this.breakBody(o, 1, 0, -0.5, 140);
+        R.audio.play('zap');
+        return;
+      }
+      const d = this.sentryAim() - e.x;
+      e.x += Math.sign(d) * Math.min(Math.abs(d), 62 * dt);
+      e.throwT -= dt;
+      if (e.throwT > 0 || e.x < 12 || e.x > this.W - 12) return;
+      e.throwT = SENTRY_THROW;
+      this.stats.meteors++;
+      this.bodies.push({ kind: 'chunk', type: 'rock', size: 3, r: R.RADIUS[3], x: e.x, y: e.y + 18, vx: 0, vy: 45, g: 30, chain: 0, gen: 0, armed: 0, spr: Math.floor(Math.random() * 3) });
+      R.audio.play('sling', 3);
+    }
+
     gotTotal() { let n = 0; for (const m of R.MATS) n += this.got[m]; return n; }
     gotX() { return Math.max(24, Math.min(this.W - 24, this.robot.x)); }
 
@@ -986,6 +1071,7 @@
 
     updateFx(dt) {
       this.fx.update(dt, this.robot.x);
+      this.updateSentry(dt);
       this.tideH += ((this.tide > 0 && this.phase === 'cae' ? TIDE : 0) - this.tideH) * Math.min(1, dt * 3);
       for (const p of this.parts) { p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; }
       this.parts = this.parts.filter((p) => p.life > 0);
@@ -1076,6 +1162,27 @@
             ctx.fillStyle = 'rgba(255,230,150,0.9)';
             ctx.fillRect(Math.round(b.x), Math.round(b.y - b.r - 1), 1, 1);
           }
+        }
+      }
+
+      // pozos: aros que se cierran hacia el centro
+      for (const q of this.wells) for (let k = 0; k < 3; k++) {
+        const rad = q.r * (((q.t * 1.4 + k / 3) % 1 + 1) % 1), n = Math.ceil(rad * 1.3);
+        ctx.fillStyle = k ? '#5cf0c8' : '#ffffff'; ctx.globalAlpha = 0.3 + 0.5 * (1 - rad / q.r);
+        for (let i = 0; i < n; i++) { const an = (i / n) * Math.PI * 2 + q.t * 3; ctx.fillRect(R.snap(q.x + Math.cos(an) * rad), R.snap(q.y + Math.sin(an) * rad), 1, 1); }
+        ctx.globalAlpha = 1;
+      }
+      if (this.sentry) {
+        const e = this.sentry, img = R.sentrySprite(e.friend), y = e.y + Math.sin(this.time * 3) * 1.5;
+        R.blit(ctx, img, R.snap(e.x) - 16, R.snap(y) - 12);
+        // hélices
+        ctx.fillStyle = '#e8f4ff'; ctx.globalAlpha = 0.7;
+        for (const s of [-1, 1]) { const w = 3 + 4 * Math.abs(Math.sin(this.time * 40 + s)); ctx.fillRect(R.snap(e.x + s * 11 - w), R.snap(y - 9), w * 2, 0.5); }
+        ctx.globalAlpha = 1;
+        // el foco avisa de dónde va a tirar
+        if (!e.friend && !e.away && e.throwT < 1.5) {
+          ctx.fillStyle = Math.floor(this.time * 10) % 2 ? 'rgba(255,90,80,0.55)' : 'rgba(255,90,80,0.25)';
+          for (let q = y + 10; q < gy; q += 6) ctx.fillRect(R.snap(e.x) - 0.5, R.snap(q), 1, 3);
         }
       }
 
