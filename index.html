@@ -28,6 +28,10 @@
         <div id="mode-list"></div>
         <p id="mode-text" class="small"></p>
       </div>
+      <div class="actions">
+        <button id="btn-music" class="ghost mini"></button>
+        <button id="btn-fx" class="ghost mini"></button>
+      </div>
       <div class="howto">
         <p><b class="c-shield">Dedo abajo</b> para moverte. Tu imán atrapa el meteorito que te cae encima.</p>
         <p><b class="c-shield">Arrastra hacia atrás</b> para apuntar y <b class="c-shield">suelta</b> para lanzarlo contra los demás. Rebota en los bordes.</p>
@@ -47,7 +51,6 @@
         <label class="row">Aspecto <input id="look" type="range" min="-5" max="100" step="5" value="-5"> <span id="look-val">auto</span></label>
         <div id="upgrades"></div>
         <label class="row"><input id="old-shield" type="checkbox"> Jugar con el escudo original</label>
-        <label class="row"><input id="mute" type="checkbox"> Silenciar</label>
         <p class="small">Sube la atmósfera para ver el riesgo principal: trozos más pequeños y menos material. Activa mejoras gratis, sin comprarlas, para ver si lo compensan. Los resultados guardan unidades por minuto de cada prueba.</p>
         <p id="lab-cycles" class="small"></p>
         <button id="btn-reset" class="ghost">Borrar progreso</button>
@@ -138,6 +141,7 @@
   <script src="js/machines.js"></script>
   <script src="js/ending.js"></script>
   <script src="js/audio.js"></script>
+  <script src="js/music.js"></script>
   <script src="js/fx.js"></script>
   <script src="js/rain.js"></script>
   <script src="js/workshop.js"></script>

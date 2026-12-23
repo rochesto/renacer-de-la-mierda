@@ -409,6 +409,25 @@ Son pocas partidas: sirve de orientación. El bot apunta al centinela la mitad d
 Normal y Difícil duran casi lo mismo: cambia la puntería que piden, no los costes. El bot no elige qué atrapar ni desvía a propósito.
 Se midió antes de acortar la cámara lenta en Difícil.
 
+### 6.8 Música
+
+Generada con código, sin archivos (`js/music.js`). Un tema de 16 compases por ciudad, con su escala, ritmo y timbre:
+
+| Ciudad | Carácter | Pulso |
+|---|---|---|
+| Piedra | La menor, melancólico | 92 |
+| Desierto | Frigio dominante, aire árabe | 100 |
+| Helada | Lidio, campanas espaciadas | 78 |
+| Costa | Sol mayor, ligero | 104 |
+| Capital | Do menor, mecánico | 118 |
+| Final | La melodía de Piedra, en mayor | 96 |
+
+- **Capas:** en la ciudad y los menús, solo acordes, arpegio y melodía. En la lluvia entran bajo y bombo; en la 2ª oleada,
+  la caja; en la 3ª, el arpegio va al doble. Al recoger se quita la percusión.
+- **Mundo:** en ruinas la melodía deja huecos; al mejorar suena entera y más brillante.
+- **Al apuntar** la música se oye apagada, como la cámara lenta.
+- Música y efectos se apagan por separado en el menú.
+
 ## 7. Riesgo principal: la atmósfera castiga el progreso
 
 Con más atmósfera caen trozos más pequeños y la lluvia rinde menos.

@@ -57,6 +57,7 @@ js/buildings.js dibujo de edificios, suelo de la ciudad y habitantes
 js/machines.js  dibujo del Taller, iconos de materiales, gestos y colores de los menús
 js/ending.js    la escena del final de cada ciudad
 js/audio.js     efectos sintetizados con WebAudio
+js/music.js     la música: un tema por ciudad, por capas
 js/fx.js        efectos de romper y recoger (solo dibujo y sonido)
 js/rain.js      la fase de Lluvia (reglas, física, dibujo)
 js/workshop.js  el Taller: máquinas, colas y reglas de los gestos

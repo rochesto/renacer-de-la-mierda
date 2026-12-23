@@ -16,7 +16,9 @@
   }
   let save, mine = null; // mine: tu partida, apartada mientras juegas una de prueba
   try { save = Object.assign(freshSave(), JSON.parse(localStorage.getItem(SAVE_KEY) || '{}')); } catch (e) { save = freshSave(); }
-  function persist() { try { localStorage.setItem(mine ? TEST_KEY : SAVE_KEY, JSON.stringify(save)); } catch (e) { /* sin almacenamiento */ } }
+  function persist() { try { localStorage.setItem(mine ? TEST_KEY : SAVE_KEY, JSON.stringify(save));
+      if (mine) localStorage.setItem(SAVE_KEY, JSON.stringify(mine)); // los ajustes son comunes a las dos
+    } catch (e) { /* sin almacenamiento */ } }
   const ALL_MATS = R.MATS.concat(R.PRODUCTS);
   function fixSave() {
     if (!save.robot || typeof save.robot !== 'object') save.robot = {};
@@ -490,9 +492,24 @@
     upBox.appendChild(l);
   }
 
-  const mute = $('mute');
-  mute.checked = R.audio.muted = !!save.settings.muted;
-  mute.addEventListener('change', () => { R.audio.muted = save.settings.muted = mute.checked; persist(); });
+  // sonido: la música y los efectos se apagan por separado (settings.muted son los efectos)
+  function refreshSound() {
+    const s = save.settings;
+    if (typeof s.music !== 'boolean') s.music = !s.muted; // quien lo tenía todo en silencio sigue en silencio
+    R.audio.muted = !!s.muted; R.music.on = s.music;
+    $('btn-music').textContent = 'Música: ' + (s.music ? 'sí' : 'no'); $('btn-music').setAttribute('aria-pressed', s.music);
+    $('btn-fx').textContent = 'Efectos: ' + (s.muted ? 'no' : 'sí'); $('btn-fx').setAttribute('aria-pressed', !s.muted);
+  }
+  refreshSound();
+  $('btn-music').addEventListener('click', () => { save.settings.music = !save.settings.music; persist(); refreshSound(); });
+  $('btn-fx').addEventListener('click', () => { save.settings.muted = !save.settings.muted; persist(); refreshSound(); R.audio.play('catch'); });
+  // el navegador solo deja sonar tras el primer toque
+  for (const ev of ['pointerup', 'keydown']) document.addEventListener(ev, () => R.audio.init(), true);
+  function updateMusic() {
+    const rain = state === 'rain' && game && !game.ended;
+    const level = !rain ? 0 : game.phase === 'recoge' ? 1 : 2 + Math.min(2, game.lesson ? 0 : game.wave);
+    R.music.set(state === 'final' ? 'final' : city.id, level, lookNow(), !!(rain && game.held && game.anchor && game.slowT < game.slowMax));
+  }
 
   $('btn-reset').addEventListener('click', () => {
     const keep = save.settings;
@@ -741,6 +758,7 @@
     if (state === 'final' && ending) ending(dt);
     if (state === 'taller') updateTaller(now / 1000);
     if (state === 'gesture') updateGesture(dt);
+    updateMusic();
     if (cycleT >= 0) cycleT += dt;
     uiT += dt;
     if (uiT > 0.25) { uiT = 0; if (state !== 'rain') refreshMissions(); const n = workshop.jobs(); $('badge').textContent = n ? n : ''; }
