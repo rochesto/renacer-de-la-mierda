@@ -166,3 +166,7 @@ h3 { margin: 0; font-size: 17px; color: #ffd24d; }
 #title button.ghost { background: rgba(10,10,24,0.6); color: #e8ecf5; }
 
 .ice { color: #8fdcff; }
+#test-on { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; max-width: 320px; box-sizing: border-box; padding: 6px 10px; background: rgba(20,22,31,0.85); border: 2px dashed #ffd24d; font-size: 13px; text-align: left; }
+#test-on.hidden { display: none; }
+#test-cities { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+#test-resume { margin-bottom: 8px; }

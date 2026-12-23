@@ -2,7 +2,7 @@
 (function () {
   const R = window.R;
   const W = 180; // ancho lógico en píxeles; el alto depende de la pantalla
-  const SAVE_KEY = 'renacer.v1';
+  const SAVE_KEY = 'renacer.v1', TEST_KEY = 'renacer.prueba'; // la partida de prueba se guarda aparte
 
   const $ = (id) => document.getElementById(id);
   const canvas = $('game');
@@ -14,9 +14,9 @@
     const stock = {}; for (const m of R.MATS) stock[m] = 0;
     return { stock, runs: 0, bestChain: 0, history: [], settings: { atm: 0, upgrades: {}, muted: false } };
   }
-  let save;
+  let save, mine = null; // mine: tu partida, apartada mientras juegas una de prueba
   try { save = Object.assign(freshSave(), JSON.parse(localStorage.getItem(SAVE_KEY) || '{}')); } catch (e) { save = freshSave(); }
-  function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { /* sin almacenamiento */ } }
+  function persist() { try { localStorage.setItem(mine ? TEST_KEY : SAVE_KEY, JSON.stringify(save)); } catch (e) { /* sin almacenamiento */ } }
   const ALL_MATS = R.MATS.concat(R.PRODUCTS);
   function fixSave() {
     if (!save.robot || typeof save.robot !== 'object') save.robot = {};
@@ -184,7 +184,7 @@
   function showTitle() {
     state = 'title';
     showOnly('title');
-    refreshStock();
+    refreshStock(); refreshTest();
     refreshCycles();
     startDemo();
   }
@@ -440,10 +440,59 @@
 
   $('btn-reset').addEventListener('click', () => {
     const keep = save.settings;
-    save = freshSave(); save.settings = keep; fixSave(); workshop = new R.Workshop(save); city = new R.City(save);
-    save.story = { step: 0, made: {} }; story = new R.Story(save, city); track(); justDone = []; missionKey = ''; cycleT = -1; refreshCycles();
-    buildTaller(); buildRobot(); persist(); refreshStock(); startDemo();
+    const s = freshSave(); s.settings = keep; s.story = { step: 0, made: {} };
+    useSave(s);
   });
+  function useSave(s) {
+    save = s; fixSave(); workshop = new R.Workshop(save); city = new R.City(save);
+    story = new R.Story(save, city); track(); justDone = []; missionKey = ''; cycleT = -1; refreshCycles();
+    buildTaller(); buildRobot(); persist(); refreshStock(); refreshTest(); startDemo();
+  }
+
+  // ---------- partida de prueba: saltar a cualquier ciudad sin tocar la tuya ----------
+  // llega con las ciudades anteriores terminadas y lo que suele tener un jugador a esas alturas
+  function testSave(id) {
+    const s = freshSave(), ids = Object.keys(R.CITIES), n = ids.indexOf(id);
+    s.at = id; s.cities = {}; s.story = { step: 0, made: {} }; s.robot = {};
+    for (const p of ids.slice(0, n)) {
+      const at = [['vivienda', 0, 0], ['vivienda', 1, 0], ['vivienda', 0, 1], ['vivienda', 1, 2], ['huerto', 2, 0], ['planta', 0, 2], ['planta', 3, 0], ['mural', 2, 1], [p === 'helada' ? 'estufa' : 'escuela', 1, 1]];
+      s.cities[p] = { story: { step: R.MISSIONS[p].length, made: {}, seen: true }, city: { atm: 25, humans: { ingeniero: 5, agricultor: 5, artista: 4 }, buildings: at.map(([type, c, r]) => ({ type, c, r, state: 'ok' })) } };
+    }
+    if (n) {
+      Object.assign(s.stock, { grava: 40, hierro: 12, niquel: 10, bloque: 30, acero: 16, aguaL: 60, oxigeno: 35 });
+      if (n > 1) s.stock.vidrio = 20;
+      if (n > 2) s.stock.calor = 20;
+      Object.keys(R.UPGRADES).slice(0, n > 1 ? 5 : 4).forEach((k) => { s.robot[k] = true; });
+    }
+    return s;
+  }
+  function startTest(s) {
+    if (!mine) { persist(); mine = save; }
+    s.settings = mine.settings;
+    useSave(s);
+  }
+  function endTest() {
+    if (!mine) return;
+    persist();
+    const s = mine; s.settings = save.settings; mine = null;
+    useSave(s);
+  }
+  function storedTest() { try { return JSON.parse(localStorage.getItem(TEST_KEY)); } catch (e) { return null; } }
+  function refreshTest() {
+    $('test-on').classList.toggle('hidden', !mine);
+    $('test-name').textContent = city.def.name;
+    const old = mine ? null : storedTest();
+    $('test-resume').classList.toggle('hidden', !old);
+    if (old) $('test-resume').textContent = 'Seguir la prueba: ' + (R.CITIES[old.at] || R.CITIES.piedra).short;
+  }
+  for (const [id, c] of Object.entries(R.CITIES)) {
+    const el = document.createElement('button');
+    el.className = 'mini'; el.textContent = c.short; el.dataset.city = id;
+    el.addEventListener('click', () => { startTest(testSave(id)); $('title').scrollTop = 0; });
+    $('test-cities').appendChild(el);
+  }
+  $('test-resume').addEventListener('click', () => { const s = storedTest(); if (s) startTest(Object.assign(freshSave(), s)); $('title').scrollTop = 0; });
+  $('test-back').addEventListener('click', endTest);
 
 
   // ---------- taller ----------
@@ -646,6 +695,7 @@
   resize();
   if (!game) startDemo();
   refreshStock();
+  refreshTest();
   refreshCycles();
   refreshMissions();
   requestAnimationFrame(frame);

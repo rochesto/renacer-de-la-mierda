@@ -292,6 +292,8 @@ cadena durante 0,7 s en vez de 2.
 - Al terminar una ciudad se puede **viajar** a la siguiente, y volver cuando se quiera.
 - El almacén, las máquinas y las mejoras viajan con el robot. Cada ciudad tiene sus
   edificios, sus humanos, sus misiones y su atmósfera, que **empieza en 0%**.
+- **Para probar:** el Laboratorio salta a cualquier ciudad en una partida de prueba, guardada aparte, con las
+  anteriores terminadas y los materiales y mejoras habituales a esas alturas.
 - Los humanos de todas las ciudades cuentan para abrir mejoras, y los ingenieros de todas
   aceleran el taller.
 

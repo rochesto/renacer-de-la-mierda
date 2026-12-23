@@ -17,6 +17,7 @@
     <section id="title" class="screen">
       <h1>RENACER</h1>
       <p class="lore">Las máquinas ganaron la guerra. Ahora quieren que los humanos vuelvan.</p>
+      <div id="test-on" class="hidden"><span>Partida de prueba: <b id="test-name"></b></span><button id="test-back" class="mini">Volver a la mía</button></div>
       <div class="mission"></div>
       <button id="btn-play" class="big">Empezar lluvia</button>
       <div class="actions">
@@ -34,6 +35,10 @@
 
       <details id="lab">
         <summary>Laboratorio (pruebas de diseño)</summary>
+        <p><b>Saltar a una ciudad</b></p>
+        <div id="test-cities"></div>
+        <button id="test-resume" class="mini hidden"></button>
+        <p class="small">Empieza una partida de prueba con las ciudades anteriores terminadas. La tuya se queda guardada y vuelves cuando quieras.</p>
         <label class="row">Atmósfera extra <input id="atm" type="range" min="0" max="100" step="5" value="0"> <span id="atm-val">0%</span></label>
         <label class="row">Aspecto <input id="look" type="range" min="-5" max="100" step="5" value="-5"> <span id="look-val">auto</span></label>
         <div id="upgrades"></div>
