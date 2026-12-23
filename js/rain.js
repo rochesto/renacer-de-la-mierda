@@ -21,6 +21,7 @@
   const ROPE_SPEED = 440;    // lo que sube por segundo (px)
   const ROPE_MOVE = 1.2;     // el robot corre algo más, porque tiene más recorrido
   const ROPE_FALL = 1.2;     // y lo que cae también, porque viene de más alto
+  const SLANT = [0.4, 0.75]; // inclinación al caer: px de lado por cada px que baja (22-37 grados)
   const ROPE_PAD = 2.5;      // margen a cada lado de la cuerda, para que acertar a lo pequeño sea justo
   const ROPE_RATE = 0.72;    // caen menos meteoritos que con el escudo: cada uno pide varios tiros
   const HOPS = [0, 2, 3];    // botes de cada tamaño antes de deshacerse en el suelo
@@ -148,9 +149,28 @@
       };
       if (this.rope) b.vy *= ROPE_FALL;
       if (this.demo) b.vy *= 0.8;
+      if (this.rope) this.slant(b, easy);
       this.stats.meteors++;
       this.stats.spawnedMass += size === 3 ? 18 : size === 2 ? 6 : 3;
       this.bodies.push(b);
+    }
+
+    // con la cuerda los meteoritos caen en diagonal: se elige dónde van a dar y de qué lado vienen.
+    // Pueden entrar por un lateral, pero no tan bajos que no dé tiempo a verlos.
+    slant(b, easy) {
+      const land = b.x, fall = this.groundY - b.r - b.y, out = 40 * this.zoom;
+      let k = rand(SLANT[0], SLANT[1]) * (easy ? 0.6 : 1), dir = Math.random() < 0.5 ? -1 : 1;
+      const room = (d) => (d > 0 ? land + out : this.W + out - land); // sitio del lado del que viene
+      if (room(dir) < k * fall && room(-dir) > room(dir)) dir = -dir;
+      k = Math.min(k, room(dir) / fall) * dir;
+      b.x = land - k * fall;
+      b.vx = b.vy * k; b.gx = b.g * k; // acelera también de lado, para que la trayectoria sea recta
+      b.entering = true;
+    }
+    // dónde va a tocar el suelo algo que cae del cielo
+    landing(b) {
+      if (!b.gx && !b.entering) return b.x;
+      return Math.max(b.r, Math.min(this.W - b.r, b.x + (b.vx / b.vy) * Math.max(0, this.groundY - b.r - b.y)));
     }
 
     grain(mat, x, y, vx, vy) {
@@ -485,7 +505,7 @@
         for (const b of this.bodies) if (b.kind === 'chunk' && b.vy > 0 && (!low || b.y > low.y)) low = b;
         if (!this.rope) rb.shield = !!low;
         else if (low && !this.ropes.length) rb.fire = true;
-        if (low) this.aim(low.x);
+        if (low) this.aim(low.x + low.vx * 0.4);
       }
 
       // robot: solo se mueve mientras atiende al dedo
@@ -521,14 +541,18 @@
         if (b.dead) continue;
         b.vy += (b.kind === 'grain' ? GRAV : b.g) * dt;
         if (this.wind > 0) b.vx += this.windDir * (b.kind === 'grain' ? 90 : 60 / b.size) * dt;
+        if (b.gx) b.vx += b.gx * dt;
         b.x += b.vx * dt; b.y += b.vy * dt;
+        // lo que viene de fuera no choca con el borde al entrar
+        if (b.entering && ((b.x >= b.r && b.x <= this.W - b.r) || b.vx * (this.W / 2 - b.x) <= 0)) b.entering = false;
         if (b.armed > 0) b.armed -= dt;
-        if (b.x < b.r) { b.x = b.r; b.vx = Math.abs(b.vx) * 0.9; }
-        if (b.x > this.W - b.r) { b.x = this.W - b.r; b.vx = -Math.abs(b.vx) * 0.9; }
+        if (!b.entering && b.x < b.r) { b.x = b.r; b.vx = Math.abs(b.vx) * 0.9; b.gx = 0; }
+        if (!b.entering && b.x > this.W - b.r) { b.x = this.W - b.r; b.vx = -Math.abs(b.vx) * 0.9; b.gx = 0; }
 
         // chispas que suelta la estela
         if (b.kind === 'chunk' && b.gen === 0 && b.type !== 'gas' && Math.random() < 0.15) {
-          this.parts.push({ x: b.x + rand(-b.r, b.r) * 0.6, y: b.y - b.r * rand(1, 2.5), vx: rand(-8, 8), vy: -5, life: 0.4, max: 0.4, g: 0, c: Math.random() < 0.5 ? '#ffd048' : '#fc8024' });
+          const back = b.r * rand(1, 2.5);
+          this.parts.push({ x: b.x + rand(-b.r, b.r) * 0.6 - (this.rope ? (back * b.vx) / b.vy : 0), y: b.y - back, vx: rand(-8, 8), vy: -5, life: 0.4, max: 0.4, g: 0, c: Math.random() < 0.5 ? '#ffd048' : '#fc8024' });
         }
         if (b.burnY && b.y > b.burnY) {
           b.dead = true; this.stats.burned++;
@@ -721,8 +745,8 @@
       if (!this.demo) for (const b of this.bodies) {
         if (b.kind !== 'chunk' || !(b.size === 3 || (b.size === 2 && b.hops === 0)) || b.type === 'gas' || b.vy <= 0) continue;
         ctx.fillStyle = Math.floor(this.time * 8) % 2 ? '#ff6b6b' : '#8f2f35';
-        const x0 = Math.max(0, Math.round(b.x) - CRUSH[b.size]);
-        ctx.fillRect(x0, gy, Math.min(W, Math.round(b.x) + CRUSH[b.size]) - x0, 2);
+        const lx = Math.round(this.landing(b)), x0 = Math.max(0, lx - CRUSH[b.size]);
+        ctx.fillRect(x0, gy, Math.min(W, lx + CRUSH[b.size]) - x0, 2);
       }
 
       // cuerpos
@@ -737,7 +761,13 @@
           // la estela, solo en lo que cae del cielo
           if (tr && b.gen === 0) {
             const f = tr[Math.floor(this.time * 11 + b.spr) % R.TRAIL_FRAMES];
-            R.blit(ctx, f, R.snap(b.x) - f.width / R.PX / 2, R.snap(b.y - b.r * 0.2) - f.height / R.PX);
+            if (this.rope) {
+              // la estela apunta hacia el sitio del que viene
+              ctx.save();
+              ctx.translate(R.snap(b.x), R.snap(b.y)); ctx.rotate(Math.atan2(-b.vx, b.vy));
+              R.blit(ctx, f, -f.width / R.PX / 2, -b.r * 0.2 - f.height / R.PX);
+              ctx.restore();
+            } else R.blit(ctx, f, R.snap(b.x) - f.width / R.PX / 2, R.snap(b.y - b.r * 0.2) - f.height / R.PX);
           }
           R.blit(ctx, s, R.snap(b.x) - s.width / R.PX / 2, R.snap(b.y) - s.height / R.PX / 2);
           if (b.armed > 0 && b.chain >= 1) {
