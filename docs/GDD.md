@@ -50,6 +50,21 @@ aire. Al probarlo resultó muy difícil de manejar.
 | Bodega | 120 u (180 con mejora). |
 | Ritmo | De ~0,9 a ~2,2 meteoritos/s a lo largo de la lluvia, más ráfagas de "LLUVIA FUERTE" cada ~20 s. |
 
+**Control de tirachinas [prueba]** (se elige en el menú; misma cámara alejada y misma caída en diagonal que la cuerda):
+
+| Cosa | Regla |
+|---|---|
+| Atrapar | El imán del robot atrapa lo que le cae encima: lo que viene del cielo y los trozos medianos. Los trozos pequeños los convierte en material. |
+| Apuntar | Con algo atrapado, el dedo tira hacia atrás y el tiro sale al contrario. Se ve la trayectoria con sus rebotes y lo primero que tocará. El tiempo va al 18% durante 1,8 s como máximo. |
+| Lanzar | Al soltar. Rompe tantos como su tamaño más uno, y luego se rompe él. Los trozos rompen en cadena durante 1,1 s. |
+| Fallar | El meteorito vuelve a caer. Se puede atrapar otra vez. |
+| Munición | Roca y arenisca: normales. Metal: rompe dos más. Gas y carbón: explotan al primer golpe. Hielo: se rompe en astillas que siguen la cadena. |
+| Riesgo | Mientras sujetas uno no te mueves, y lo mediano o grande que te caiga encima te golpea. |
+| Mejora | El *Equipo reforzado* da más imán y una trayectoria más larga. |
+
+Medición (12 lluvias de un bot por fila, sin mejoras): 63, 54 y 53 u/min con reacción de 0,1, 0,35 y 0,6 s
+sin atmósfera; 53 y 47 u/min con 100% de atmósfera (0,1 y 0,6 s). Cadenas de x6–7.
+
 **Control de cuerda [prueba]** (como en *Pang*; se elige en el menú, y el escudo sigue disponible para comparar):
 
 | Cosa | Regla |

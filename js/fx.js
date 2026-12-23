@@ -111,6 +111,13 @@
       this.stop = t; this.stopGap = STOP_GAP;
     }
 
+    // explosión: varias ondas y humo hasta el radio r
+    blast(x, y, r) {
+      for (const k of [1, 0.75, 0.5]) this.rings.push({ x, y, r0: 4, r1: r * k, life: 0.4, max: 0.4, c: k === 1 ? '#ffffff' : '#ffd24d' });
+      for (let i = 0; i < 14; i++) { const a = rand(0, 6.28), d = rand(0, r * 0.7); this.puffs.push({ x: x + Math.cos(a) * d, y: y + Math.sin(a) * d, vx: Math.cos(a) * 20, vy: Math.sin(a) * 20, r: rand(3, 7), life: 0.5, max: 0.5, c: i % 2 ? '#ffb347' : '#ff6b3d' }); }
+      this.freeze(0.05);
+    }
+
     // rayo entre el trozo que rompe y lo que ha roto
     link(a, b) { this.links.push({ x0: a.x, y0: a.y, x1: b.x, y1: b.y, life: 0.14 }); }
 

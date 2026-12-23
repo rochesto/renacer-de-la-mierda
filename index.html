@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <title>Renacer — prototipo</title>
-  <meta name="claude:search" content="Prototipo jugable de un juego en pixel art de 16 bits para móvil vertical, con un solo dedo. Un robot rompe meteoritos lanzando una cuerda hacia arriba, como en el clásico Pang, o con un escudo; protege el material que queda en el suelo y lo recoge entre oleadas; en el taller lo transforma en bloques, acero y agua, y con eso construye una ciudad isométrica a la que vuelven los humanos. Tiene misiones que enseñan a jugar, mejoras del robot servicios para los humanos y tres ciudades: una de piedra, otra en el desierto con tormentas de arena y otra helada con ventiscas. Mezcla de arcade y construcción de ciudades. El mundo pasa de ruinas oxidadas a una ciudad limpia y verde según se avanza.">
+  <meta name="claude:search" content="Prototipo jugable de un juego en pixel art de 16 bits para móvil vertical, con un solo dedo. Un robot rompe meteoritos atrapándolos y lanzándolos con un tirachinas, con una cuerda como en el clásico Pang o con un escudo; protege el material que queda en el suelo y lo recoge entre oleadas; en el taller lo transforma en bloques, acero y agua, y con eso construye una ciudad isométrica a la que vuelven los humanos. Tiene misiones que enseñan a jugar, mejoras del robot servicios para los humanos y tres ciudades: una de piedra, otra en el desierto con tormentas de arena y otra helada con ventiscas. Mezcla de arcade y construcción de ciudades. El mundo pasa de ruinas oxidadas a una ciudad limpia y verde según se avanza.">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -24,10 +24,13 @@
         <button id="btn-ciudad" class="ghost">Ciudad</button>
       </div>
       <div id="control" role="group" aria-label="Control de la lluvia">
-        <button data-c="cuerda" class="ghost">Cuerda (prueba)</button>
+        <button data-c="tiro" class="ghost">Tirachinas</button>
+        <button data-c="cuerda" class="ghost">Cuerda</button>
         <button data-c="escudo" class="ghost">Escudo</button>
       </div>
       <div class="howto">
+        <p data-c="tiro"><b class="c-shield">Dedo abajo</b> para moverte. Tu imán atrapa el meteorito que te cae encima.</p>
+        <p data-c="tiro"><b class="c-shield">Arrastra hacia atrás</b> para apuntar y <b class="c-shield">suelta</b> para lanzarlo contra los demás. Rebota en los bordes.</p>
         <p data-c="cuerda"><b class="c-shield">Arrastra abajo</b> para moverte. Al <b class="c-shield">soltar</b>, el robot lanza una cuerda hacia arriba.</p>
         <p data-c="cuerda">Lo que toca se parte en dos trozos que rebotan. Remátalos y no dejes que te golpeen.</p>
         <p data-c="escudo"><b class="c-shield">Dedo abajo</b> = escudo. Te mueves y rompes meteoritos. Los trozos rompen lo que tocan.</p>
