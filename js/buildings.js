@@ -243,11 +243,33 @@
       p.draw(CX - 5, y - 13, CX + 5, y, (x, b) => { const u = Math.abs(x - CX), v = y - 12.4 + u * u * 0.62; return u < 4.6 && Math.abs(b - v) < 0.7; }, (x, b) => (Math.floor((x + b) * 2) % 3 ? A[2] : 0xffffff));
     },
   };
+  DRAW.muelle = function (p, t) {
+    const W = ramp(t, '3a2418 54341f 70482a 8c603a', '54341f 7c5030 a06c40 c08c58', '7c4420 a8642c d08c40 f0b464'), A = [0x1c70a8, 0x2c98c8, 0x8ce0f0], by = BY - 5;
+    p.draw(CX - 14, BY - 14, CX + 14, BY, (x, y) => Math.abs(x - CX) / 2 + Math.abs(y - BY + 7) < 7, (x, y) => (Math.sin(x * 0.9 + y * 2.3) > 0.8 ? A[2] : A[Math.floor(y) % 2]));
+    for (const [x, y] of [[-9, -5], [9, -5], [0, -0.5]]) { p.rect(CX + x - 1, by + y, 2, 5, W[0]); p.rect(CX + x - 1, by + y, 0.5, 5, W[2]); }
+    prism(p, CX, by, 11, 11, 1.5, W[1], W[0], (a, b) => (a % 2.2 < 0.4 ? W[0] : (Math.floor(a / 2.2) + (b > 5.5 ? 1 : 0)) % 2 ? W[2] : W[3]));
+  };
+  DRAW.faro = function (p, t) {
+    const C = concrete(t), S = smooth(t), k = 0.3 + S * 0.4, by = BY - 1.5, W = ramp(t, '605048 8c7868 b8a48c d8c8ac', '8c8480 bcb4a8 e4dccc fff8ec', '9cb0d0 d0dcf0 f8fcff ffffff'), Q = ramp(t, '481c14 6c2c1c 8c4028 a85c3c', '7c2424 b43c38 dc5448 f48068', 'a01838 dc2c40 ff5050 ff9080');
+    slab(p, t, 12);
+    for (const [x, y, r] of [[-8, -4, 2.4], [7.5, -4, 2.8], [-3, -1.5, 1.8], [4, -1.8, 1.5]]) p.ball(CX + x, by + y, r * 1.2, r, C, 0.4, C[0]);
+    const h = 23, sh = (v) => 1 - 0.38 * v, y0 = by - 6;
+    tube(p, CX, y0, 5.6, h, W, k, sh);
+    // franjas rojas
+    p.draw(CX - 7, y0 - h - 3, CX + 7, y0 + 4, (x, y) => { const v = clamp((y0 - y) / h), q = 5.6 * sh(v), e = (x - CX) / q; if (Math.abs(e) > 1) return false; const u = y0 - y + (q / 2) * Math.sqrt(1 - e * e); return u >= 0 && u < h && Math.floor(u / 4.6) % 2 === 1; }, (x, y, d) => step(0.68 - ((x - CX) / 5) * 0.42, Q, k, d));
+    p.rect(CX - 1.5, y0 - 2, 3, 4.5, Q[0]); p.rect(CX - 1, y0 - 1.5, 2, 4, 0x3c2830);
+    for (const v of [9, 16]) p.rect(CX - 0.5, y0 - v, 1.5, 2, LIT[1]);
+    // linterna
+    const ly = y0 - h;
+    p.ball(CX, ly, 5, 2.2, C[2], 0); p.ball(CX, ly - 0.7, 4.4, 1.8, C[0], 0);
+    p.rect(CX - 2.5, ly - 5.5, 5, 5, LIT[1]); p.rect(CX - 1, ly - 4.5, 2, 3, 0xffffff); for (const x of [-2.5, 2]) p.rect(CX + x, ly - 5.5, 0.5, 5, C[0]);
+    for (let i = 0; i < 3; i += 0.5) p.rect(CX - 3.5 + i, ly - 6 - i, 7 - i * 2, 0.5, Q[i < 1 ? 1 : 2]);
+  };
   const W0 = (t) => key(t, '#8c603a', '#c08c58', '#f0b464');
 
   // lo que queda de un edificio destruido
   function ruin(p, t, type) {
-    const C = concrete(t * 0.5), col = { planta: 0x8c34a4, vivienda: 0xb05c48, huerto: 0x4c7c34, cupula: 0x80c8d0, mural: 0xd06ca0, escuela: 0xd8a458, bomberos: 0xcc4840, plaza: 0x88a0b0, estufa: 0x80788c }[type] || C[2], W = [mix(col, 0x140c10, 0.72), mix(col, 0x2c2020, 0.55), mix(col, 0x705c50, 0.5), mix(col, 0xa89880, 0.4)];
+    const C = concrete(t * 0.5), col = { planta: 0x8c34a4, vivienda: 0xb05c48, huerto: 0x4c7c34, cupula: 0x80c8d0, mural: 0xd06ca0, escuela: 0xd8a458, bomberos: 0xcc4840, plaza: 0x88a0b0, estufa: 0x80788c, faro: 0xd85048 }[type] || C[2], W = [mix(col, 0x140c10, 0.72), mix(col, 0x2c2020, 0.55), mix(col, 0x705c50, 0.5), mix(col, 0xa89880, 0.4)];
     slab(p, t * 0.5, 12);
     const by = BY - 2, s = 10, jag = (u, seed) => 3.5 + noise(u, seed, 1.7, 23) * 11;
     // paredes de atrás por dentro
@@ -314,18 +336,35 @@
 
   // ---------- suelo de la ciudad ----------
   // green(c, r): 0 piedra, 1 hierba. Se dibuja una vez y se guarda.
-  R.makePlatform = function (N, TW, TH, look, theme, green) {
-    const t = clamp(look), S = smooth(t), w = N * TW, h = N * TH + 12, p = new Px(w + 4, h + 4, w / 2 + 2, 2), desert = theme === 'desierto', ice = theme === 'helada';
-    const T = desert ? ramp(t, '5c3c24 7c5430 9c7040 b88c54', '8c6438 b08448 d0a460 e4c07c', 'b87c3c dca050 f8c46c ffe09c') : ramp(t, '38302e 4c423e 60544c 74665a', '585450 747068 908a7e a8a294', '7c84a0 a0a8c0 c4ccdc e4ecf4');
+  R.makePlatform = function (N, TW, TH, look, theme, green, tile = () => '') {
+    const t = clamp(look), S = smooth(t), w = N * TW, h = N * TH + 12, p = new Px(w + 4, h + 4, w / 2 + 2, 2), desert = theme === 'desierto', ice = theme === 'helada', coast = theme === 'costa';
+    const T = desert || coast ? ramp(t, '5c3c24 7c5430 9c7040 b88c54', '8c6438 b08448 d0a460 e4c07c', 'b87c3c dca050 f8c46c ffe09c') : ramp(t, '38302e 4c423e 60544c 74665a', '585450 747068 908a7e a8a294', '7c84a0 a0a8c0 c4ccdc e4ecf4');
     const G = ramp(t, '34401c 485828 606c34 7c8444', '2c6034 448040 68a04c 98c060', '1c8c3c 38b848 70e054 b0ff70');
+    const A = ramp(t, '1c2c2c 2c4440 446054 64806c', '1c4c74 2c7898 4ca4b8 a4dcd4', '0c60b8 1890dc 30c0ec b0f8ff'), P = ramp(t, '3a2418 54341f 70482a 8c603a', '54341f 7c5030 a06c40 c08c58', '7c4420 a8642c d08c40 f0b464');
     const D = desert ? ramp(t, '34200f 543418 744c26 946838', '54341c 7c5028 a07038 c09050', '7c4418 a86428 d08c40 f0b860') : ramp(t, '1c1412 2e211c 443028 5c4438', '342820 503c2e 70543e 907054', '4a2418 74401f a4602c d08840');
     const SN = ramp(t, '6c6264 8c8280 aca09a c8beb4', '8c9ccc acb8dc d0d8ec f0f0fa', '90c4f8 b8dcff e0f4ff ffffff');
+    // en la costa el canto es agua, más oscura hacia el fondo
+    const water = (f) => (u, v, b) => (v > 9.3 ? A[3] : step(0.12 + v * 0.07 * f + (noise(u + f * 50, v * 2, 5, 5) - 0.5) * 0.35, A.slice(0, 3), 0.6, b));
+    if (coast) prism(p, 0, N * TH + 10, w / 2, w / 2, 10, water(1), water(0.7));
     // canto de tierra
-    prism(p, 0, N * TH + 10, w / 2, w / 2, 10, (u, v, b) => (v > 9.5 ? T[3] : v > 8 ? T[1] : step(0.35 + v * 0.05 + (noise(u, v * 1.6, 3, 5) - 0.5) * 0.7, D, 0.7, b)), (u, v, b) => (v > 9.5 ? T[2] : v > 8 ? T[0] : step(0.12 + v * 0.04 + (noise(u + 90, v * 1.6, 3, 5) - 0.5) * 0.6, D, 0.7, b)));
+    else prism(p, 0, N * TH + 10, w / 2, w / 2, 10, (u, v, b) => (v > 9.5 ? T[3] : v > 8 ? T[1] : step(0.35 + v * 0.05 + (noise(u, v * 1.6, 3, 5) - 0.5) * 0.7, D, 0.7, b)), (u, v, b) => (v > 9.5 ? T[2] : v > 8 ? T[0] : step(0.12 + v * 0.04 + (noise(u + 90, v * 1.6, 3, 5) - 0.5) * 0.6, D, 0.7, b)));
     p.draw(-w / 2, 0, w / 2, N * TH, null, (x, y, b) => {
       const u = x / (TW / 2), v = y / (TH / 2), c = (v + u) / 2, r = (v - u) / 2;
       if (c < 0 || r < 0 || c >= N || r >= N) return -1;
       const ci = Math.floor(c), ri = Math.floor(r), fc = c - ci, fr = r - ri, edge = Math.min(fc, fr, 1 - fc, 1 - fr);
+      const kind = tile(ci, ri);
+      if (kind === 'mar') {
+        // espuma donde toca la orilla o un muelle
+        const foam = [[fc, -1, 0], [1 - fc, 1, 0], [fr, 0, -1], [1 - fr, 0, 1]].some(([d, a, e]) => d < 0.1 + noise(c * 14, r * 14, 1.5, 44) * 0.13 && ci + a >= 0 && ri + e >= 0 && ci + a < N && ri + e < N && tile(ci + a, ri + e) !== 'mar');
+        if (foam) return 0xf0fffc;
+        if (Math.sin(y * 2.2 + noise(x, y, 7, 45) * 9) > 0.965) return A[3];
+        return step(0.4 + ((ci + ri) % 2) * 0.06 + (3 - (c + r) * 0.35) * 0.05 + (noise(x, y * 2, 5, 46) - 0.5) * 0.5, A.slice(0, 3), 0.5, b);
+      }
+      if (kind === 'muelle') {
+        if (edge < 0.05) return P[0];
+        const q = (fc * 6) % 1, row = Math.floor(fc * 6);
+        return q < 0.14 ? P[0] : Math.abs(fr - (row % 2 ? 0.35 : 0.7)) < 0.03 ? P[0] : step(0.55 + ((row * 3) % 4) * 0.12 + (noise(c * 14, r * 14, 1.2, 47) - 0.5) * 0.3, P, 0.3, b);
+      }
       const g = green(ci, ri), grass = noise(c * 14, r * 14, 4, 15) * 0.6 + noise(c * 14, r * 14, 1.3, 16) * 0.4 < g * 1.15 - 0.08 + (0.12 - Math.min(0.12, edge)) * g * 2;
       if (grass) { const n = noise(c * 14, r * 14, 1.1, 21); return n > 0.93 && t > 0.4 ? [0xffffff, 0xffd03c, 0xff8cb0][(ci + ri * 2) % 3] : step(0.55 + ((ci + ri) % 2) * 0.1 + (n - 0.5) * 0.7, G, 0.5, b); }
       if (ice) return edge < 0.03 ? SN[0] : step(0.62 + ((ci + ri) % 2) * 0.12 + (noise(c * 14, r * 14, 4, 19) - 0.5) * 0.7, SN, S, b);

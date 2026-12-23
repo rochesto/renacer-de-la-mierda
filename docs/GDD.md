@@ -214,7 +214,7 @@ atmósfera el daño sigue siendo alto; hay que probar con personas si molesta.
 
 **Medición (18 partidas de un bot con tres niveles de habilidad, 60 s de taller por ciclo):**
 la vivienda cae en las lluvias 1–2, el primer humano en la 2–5 y el final en la 7–12.
-Con la recogida del suelo (12 partidas) el final llega en la **6–7**. Con el tirachinas, ver 6.4.
+Con la recogida del suelo (12 partidas) el final llega en la **6–7**. Con el tirachinas, ver 6.5.
 Con la primera versión de la planta (hasta +3%, solo con gas) y daño sin límite de
 tutorial hacían falta de 19 a más de 40 lluvias.
 
@@ -243,7 +243,7 @@ lluvia, más o menos. La quinta queda para después del tutorial. El Laboratorio
 | Helado | Hielo |
 | Gas | Se condensa a la primera: 2 o 3 cápsulas según el tamaño |
 
-En el desierto cae además **arenisca**, que deja arena.
+En el desierto cae además **arenisca**, que deja arena; en la helada, **carbón**; en la costa, **sal**.
 
 ## 5. Estilo ← *jugable en el prototipo*
 
@@ -270,7 +270,7 @@ dibuja con 2×2 píxeles reales, escalado sin suavizado. Está en `js/style.js`,
 - Los murales y las viviendas pintadas tienen color desde el principio: el color lo traen los humanos.
 - Cada máquina enseña si trabaja (luz verde y animación) y cuánto lleva; el almacén usa un icono por material.
 - **Regalos:** al terminar cada ciudad, una escena enseña a los humanos pintando al robot, y el dibujo
-  se queda para siempre: un sol (Piedra), unas olas (Desierto), un copo y una bufanda (Helada).
+  se queda para siempre: un sol (Piedra), unas olas (Desierto), un copo y una bufanda (Helada), una gorra de capitán (Costa).
 
 **Medición tras agrandar robot, escudo (radio 12 → 18) y meteoritos (16 lluvias de un bot por
 fila, u/min):** para que no fuera más fácil, caen algo menos seguidos y los trozos rompen en
@@ -285,7 +285,7 @@ cadena durante 0,7 s en vez de 2.
 
 ## 6. Ciudades
 
-1. ✅ Piedra (tutorial) · 2. ✅ Desierto · 3. ✅ Helada · 4. Costa · 5. Capital de las máquinas (firma de la paz).
+1. ✅ Piedra (tutorial) · 2. ✅ Desierto · 3. ✅ Helada · 4. ✅ Costa · 5. Capital de las máquinas (firma de la paz).
 
 ### 6.1 Reglas comunes ← *jugable en el prototipo*
 
@@ -325,7 +325,25 @@ reacción de 0,1 s y en la 12–13 con 0,6 s.
 **Medición anterior, con el escudo (8 partidas de un bot que llega con 5 mejoras):** el final llega en la lluvia 8–10 con
 reacción de 0,1 s y en la 9–15 con 0,6 s.
 
-### 6.4 Progreso con el tirachinas
+### 6.4 Ciudad de la costa ← *jugable en el prototipo*
+
+- **Lluvia:** sal 30%, roca 24%, metal 20%, hielo 16% y gas 10%.
+- **Sal como munición:** al chocar estalla en 3 cristales que persiguen a lo más cercano (hasta 170 px) y pegan
+  como el meteorito del que salen. Al apuntar se ve a quién irán.
+- **Mareas:** cada 11–16 s el agua sube durante 6 s. El robot va al 55% de velocidad, pero lo que cae no
+  aplasta el material ni daña la ciudad.
+- **Vivero de coral:** 4 sal + 2 agua → 1 coral (9 s). Da uso al agua que sobraba en las otras ciudades.
+- **Ganar terreno al mar:** solo 10 de las 36 casillas son tierra. Un **muelle** (1 coral + 3 bloques) convierte
+  en sitio una casilla de mar pegada a la orilla o a otro muelle. Los muelles no se rompen.
+- **Faro** (4 coral + 3 acero): vale por un servicio y, mientras funcione, la marea no frena al robot.
+- Todo lo demás pide además coral: plaza 4, vivienda y planta 3, lo demás 2.
+- **7 misiones:** 40 sal → 4 coral → 2 muelles → faro → 2 viviendas sobre muelles → 35% de atmósfera → 20 humanos.
+- **Regalo:** una gorra de capitán.
+
+**Medición (partidas completas de un bot desde Piedra, 2 por fila):** el final llega en la lluvia 10–11 con reacción
+de 0,35 s, 10–12 con 0,6 s y 11–13 con 1,2 s.
+
+### 6.5 Progreso con el tirachinas
 
 Partidas completas de un bot, de Piedra a Helada, con las mejoras que va comprando y 60 s de taller por
 ciclo. Lluvias hasta terminar cada ciudad (mínimo–máximo):

@@ -42,7 +42,10 @@
     coal: { text: 'CARBON: PRENDE LO QUE ROMPE', c: '#ff7a2c', hits: (n) => n + 1, fire: 32 },
     ice: { text: 'HIELO: CONGELA', c: '#6ce8ff', hits: () => 1, freeze: 95 },
     sand: { text: 'ARENA: PERDIGONES', c: '#ffe08a', hits: () => 2, fan: 5 },
+    salt: { text: 'SAL: CRISTALES QUE PERSIGUEN', c: '#ffb4a8', hits: () => 1, seek: 3 },
   };
+  const SEEK_R = 170;        // hasta dónde buscan los cristales de sal
+  const TIDE = 13, TIDE_TIME = 6, WADE = 0.55; // marea: altura del agua, segundos que dura y velocidad del robot dentro
   const FREEZE_TIME = 3.5;   // segundos que lo congelado se queda quieto en el aire
 
   // versión helada de un sprite, calculada una sola vez
@@ -59,7 +62,7 @@
     return c;
   }
 
-  R.MATS = ['grava', 'hierro', 'niquel', 'agua', 'gas', 'arena', 'carbon'];
+  R.MATS = ['grava', 'hierro', 'niquel', 'agua', 'gas', 'arena', 'carbon', 'sal'];
   R.MAT_INFO = {
     grava: { name: 'Grava', color: '#c98a4c' },
     hierro: { name: 'Hierro', color: '#b8d0ea' },
@@ -68,6 +71,7 @@
     gas: { name: 'Gas', color: '#e08cf0' },
     arena: { name: 'Arena', color: '#ffe0a0' },
     carbon: { name: 'Carbón', color: '#5c5468' },
+    sal: { name: 'Sal', color: '#ffc8bc' },
   };
 
   // pop: humanos que hacen falta para que sepan construirla; cost: lo que se paga una vez
@@ -105,6 +109,7 @@
       this.def = this.city ? this.city.def : R.CITIES.piedra;
       this.wind = 0; this.windDir = 1; this.windT = rand(7, 11); // tormentas de arena
       this.ice = 0; this.iceT = rand(8, 12); this.slip = 0; // ventiscas: el robot patina
+      this.tide = 0; this.tideT = rand(8, 12); this.tideH = 0; // mareas: el agua frena al robot y a lo que cae
       // primera lluvia: más corta, sin ráfagas y con instrucciones paso a paso
       this.lesson = cfg.lesson ? { step: 0, t: 0 } : null;
       this.waves = this.lesson ? 2 : WAVES;
@@ -208,11 +213,14 @@
       b.vx = b.vy * k; b.gx = b.g * k; // acelera también de lado, para que la trayectoria sea recta
       b.entering = true;
     }
+    // segundos que le quedan para tocar el suelo
+    fallTime(b) {
+      const h = Math.max(0, this.groundY - b.r - b.y), g = b.g || 0;
+      return g > 0.01 ? (-b.vy + Math.sqrt(b.vy * b.vy + 2 * g * h)) / g : h / Math.max(1, b.vy);
+    }
     // dónde va a tocar el suelo, contando los rebotes en los bordes
     landing(b) {
-      const h = Math.max(0, this.groundY - b.r - b.y), g = b.g || 0;
-      const t = g > 0.01 ? (-b.vy + Math.sqrt(b.vy * b.vy + 2 * g * h)) / g : h / Math.max(1, b.vy);
-      const lo = b.r, w = this.W - 2 * b.r;
+      const t = this.fallTime(b), lo = b.r, w = this.W - 2 * b.r;
       let x = (b.x + b.vx * t + 0.5 * (b.gx || 0) * t * t - lo) % (2 * w);
       if (x < 0) x += 2 * w;
       return lo + (x > w ? 2 * w - x : x);
@@ -290,6 +298,7 @@
       if (type === 'ice') return 'agua';
       if (type === 'sand') return 'arena';
       if (type === 'coal') return 'carbon';
+      if (type === 'salt') return 'sal';
       return Math.random() < 0.7 ? 'hierro' : 'niquel';
     }
 
@@ -407,6 +416,11 @@
       this.held = this.anchor = null;
       this.breakBody(Object.assign(h, { kind: 'chunk', x: this.robot.x, y }), 1, 0, -1, 120);
     }
+    // lo más cercano que se puede romper desde un punto: ahí van los cristales de sal
+    seekTargets(x, y, power, skip) {
+      return this.bodies.filter((o) => o !== skip && !o.dead && !o.shot && o.kind === 'chunk' && !(o.armed > 0) && o.size <= power && o.y > 0 && o.y < this.groundY - 25)
+        .map((o) => [Math.hypot(o.x - x, o.y - y), o]).filter(([d]) => d < SEEK_R).sort((a, b) => a[0] - b[0]).slice(0, AMMO.salt.seek).map(([, o]) => o);
+    }
     // techo: el proyectil rebota y vuelve
     ceiling(b) { if (b.y < b.r && b.vy < 0) { b.y = b.r; b.vy = -b.vy * 0.6; } }
     // choque sin rotura: rebotan los dos según su peso, así que lo pequeño le cambia el rumbo a lo grande
@@ -496,6 +510,11 @@
       const m = AMMO[s.type], c = s.chain;
       this.breakBody(s, c, -nx * 0.4, -0.8, 120);
       if (m.blast) this.boom(s.x, s.y, m.blast + s.size * 7, c, m.c, s.power);
+      // los cristales pegan como el meteorito del que salen; ellos ya no se dividen más
+      if (m.seek && !s.seeker) for (const o of this.seekTargets(s.x, s.y, s.power)) {
+        const T = Math.hypot(o.x - s.x, o.y - s.y) / 330, q = Math.atan2(o.y + o.vy * T - s.y, o.x + o.vx * T - s.x);
+        this.bodies.push({ kind: 'chunk', shot: true, seeker: true, type: 'salt', size: 1, r: R.RADIUS[1], spr: s.spr, x: s.x, y: s.y, vx: Math.cos(q) * 330, vy: Math.sin(q) * 330, g: 20, chain: c, gen: ++this.gen, armed: 0, hits: 1, power: s.power });
+      }
       if (!m.freeze) return;
       const rad = m.freeze + s.size * 7;
       this.fx.blast(s.x, s.y, rad, m.c, true);
@@ -545,6 +564,11 @@
             ctx.fillRect(ux < 0 ? x : x - 3, y, 4, 1); ctx.fillRect(x, uy < 0 ? y : y - 3, 1, 4);
           }
           if (m.fire) ring(o.x, o.y, m.fire + o.size * 4);
+          if (m.seek) for (const q of this.seekTargets(s.x, s.y, this.held.size, o)) {
+            const n = Math.hypot(q.x - o.x, q.y - o.y) / 4;
+            for (let j = 1; j < n; j++) ctx.fillRect(R.snap(o.x + ((q.x - o.x) * j) / n), R.snap(o.y + ((q.y - o.y) * j) / n), 1, 1);
+            ring(q.x, q.y, q.r + 3);
+          }
           if (m.blast || m.freeze) ring(s.x, s.y, (m.blast || m.freeze) + this.held.size * 7);
           if (o.size === this.held.size && this.held.type !== 'metal') break;
           if (--hits <= 0) break;
@@ -637,7 +661,8 @@
       }
       const col = R.METEOR_COLORS[b.type];
       if (b.type === 'gas') { this.particles(b.x, this.groundY - 2, 10, [col.light, col.base], 30, 0.7, -10); return; }
-      this.crush(b.x, b.size);
+      const deep = this.deep; // con la marea alta el agua para el golpe
+      if (!deep) this.crush(b.x, b.size);
       if (b.size === 1 && b.gen > 0 && this.up.cesta) {
         // red de suelo: los trozos que has roto dejan material aunque no los remates
         this.settle(this.matOf(b.type), b.x + rand(-2, 2));
@@ -645,6 +670,11 @@
         return;
       }
       this.stats.lostGround++;
+      if (deep) {
+        for (let i = 0; i < 6 + b.size * 6; i++) this.parts.push({ x: b.x + rand(-b.r, b.r), y: this.groundY - this.tideH, vx: rand(-45, 45), vy: rand(-60, -20) * (0.6 + b.size * 0.4), life: 0.7, max: 0.7, g: 220, c: i % 2 ? '#ffffff' : '#8ce8f4' });
+        if (b.size >= 2) R.audio.play('wave');
+        return;
+      }
       if (this.city && !this.demo) this.hitTown(b);
       this.particles(b.x, this.groundY - 1, 4 + b.size * 4, ['#5a4d44', '#4a3f37', col.base], 50, 0.5);
       if (b.size >= 2) {
@@ -763,7 +793,7 @@
       }
       if (rb.safe > 0) rb.safe -= dt;
       if (this.driving && rb.stun <= 0) {
-        const d = rb.targetX - rb.x, step = this.speed * dt;
+        const d = rb.targetX - rb.x, step = this.speed * dt * (this.wading ? WADE : 1);
         if (this.ice > 0) {
           // sobre el hielo cuesta arrancar y cuesta frenar
           this.slip += (Math.max(-1, Math.min(1, d / 14)) * this.speed - this.slip) * Math.min(1, dt * 3.2);
@@ -778,6 +808,7 @@
       if (this.up.iman) this.pullGround(dt);
       if (this.def.wind && !this.demo) this.updateWind(dt, falling);
       if (this.def.cold && !this.demo) this.updateIce(dt, falling);
+      if (this.def.sea && !this.demo) this.updateTide(dt, falling);
 
       const n = this.bodies.length;
       for (let i = 0; i < n; i++) {
@@ -898,6 +929,18 @@
       for (let i = 0; i < 5; i++) this.parts.push({ x: rand(-30, this.W + 30), y: -2, vx: this.windDir * rand(40, 90), vy: rand(110, 190), life: 2 * this.zoom, max: 2 * this.zoom, g: 0, c: Math.random() < 0.6 ? '#ffffff' : '#b8e4ff' });
     }
 
+    // marea alta: durante 6 s el agua frena al robot, pero también lo que cae: nada aplasta ni daña la ciudad
+    get deep() { return this.tideH > TIDE * 0.5; }
+    get wading() { return this.deep && !(this.city && this.city.working('faro')); }
+    updateTide(dt, falling) {
+      if (this.tide > 0) { this.tide -= dt; return; }
+      if (falling) this.tideT -= dt;
+      if (this.tideT > 0) return;
+      this.tide = TIDE_TIME; this.tideT = rand(11, 16);
+      this.popup(this.W / 2, 74 * this.zoom, 'MAREA ALTA', '#8ce8f4', 2);
+      R.audio.play('wave');
+    }
+
     gotTotal() { let n = 0; for (const m of R.MATS) n += this.got[m]; return n; }
     gotX() { return Math.max(24, Math.min(this.W - 24, this.robot.x)); }
 
@@ -943,6 +986,7 @@
 
     updateFx(dt) {
       this.fx.update(dt, this.robot.x);
+      this.tideH += ((this.tide > 0 && this.phase === 'cae' ? TIDE : 0) - this.tideH) * Math.min(1, dt * 3);
       for (const p of this.parts) { p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; }
       this.parts = this.parts.filter((p) => p.life > 0);
       for (const p of this.popups) { p.y -= 14 * dt; p.life -= dt * 0.8; }
@@ -1001,7 +1045,7 @@
       }
       // aviso: dónde va a aplastar algo grande
       if (!this.demo) for (const b of this.bodies) {
-        if (b.kind !== 'chunk' || b.size < 3 || b.type === 'gas' || b.vy <= 0) continue;
+        if (b.kind !== 'chunk' || b.size < 3 || b.type === 'gas' || b.vy <= 0 || (this.deep && this.fallTime(b) < this.tide)) continue;
         ctx.fillStyle = Math.floor(this.time * 8) % 2 ? '#ff6b6b' : '#8f2f35';
         const lx = Math.round(this.landing(b)), x0 = Math.max(0, lx - CRUSH[b.size]);
         ctx.fillRect(x0, gy, Math.min(W, lx + CRUSH[b.size]) - x0, 2);
@@ -1078,6 +1122,15 @@
             ctx.fillStyle = R.MAT_INFO[present[Math.abs(xx * 7 + row * 3) % present.length]].color;
             ctx.fillRect(rx + xx, top - 1 - row, 1, 1);
           }
+        }
+      }
+
+      if (this.tideH > 0.5) {
+        // agua por delante del robot, con oleaje
+        for (let x = 0; x < W; x++) {
+          const top = R.snap(gy - this.tideH + Math.sin(x / 9 + this.time * 2.4) * 1.2 + Math.sin(x / 4 - this.time * 3) * 0.5);
+          ctx.fillStyle = 'rgba(36,140,190,0.5)'; ctx.fillRect(x, top, 1, gy + 1 - top);
+          ctx.fillStyle = Math.sin(x / 7 - this.time * 1.7) > 0.2 ? '#ffffff' : '#8ce8f4'; ctx.fillRect(x, top, 1, 1);
         }
       }
 

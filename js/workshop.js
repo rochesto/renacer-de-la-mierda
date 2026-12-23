@@ -5,7 +5,7 @@
 (function () {
   const R = (window.R = window.R || {});
 
-  R.PRODUCTS = ['bloque', 'acero', 'aguaL', 'oxigeno', 'vidrio', 'calor'];
+  R.PRODUCTS = ['bloque', 'acero', 'aguaL', 'oxigeno', 'vidrio', 'calor', 'coral'];
   Object.assign(R.MAT_INFO, {
     bloque: { name: 'Bloques de piedra', short: 'Bloques', one: 'bloque', color: '#b5a593' },
     acero: { name: 'Acero', short: 'Acero', color: '#7fa6d6' },
@@ -13,6 +13,7 @@
     oxigeno: { name: 'Oxígeno', short: 'Oxígeno', color: '#e8f4ff' },
     vidrio: { name: 'Vidrio', short: 'Vidrio', color: '#7fe0c8' },
     calor: { name: 'Pilas de calor', short: 'Calor', color: '#ff8a3c' },
+    coral: { name: 'Coral', short: 'Coral', color: '#ff7a78' },
   });
   R.QUEUE_MAX = 5;
 
@@ -25,6 +26,7 @@
     { id: 'hormigonera', name: 'Hormigonera', in: { grava: 6, aguaL: 1 }, out: { bloque: 2 }, time: 10, pop: 9, locked: 'Grava y agua → el doble de bloques.' },
     { id: 'electro', name: 'Electrolizador', in: { aguaL: 2 }, out: { oxigeno: 3 }, time: 8, pop: 14, locked: 'Agua → mucho oxígeno.' },
     { id: 'caldera', name: 'Caldera', in: { carbon: 4 }, out: { calor: 1 }, time: 9, needs: 'helada', locked: 'Carbón → calor. Se abre en la ciudad helada.' },
+    { id: 'vivero', name: 'Vivero de coral', in: { sal: 4, aguaL: 2 }, out: { coral: 1 }, time: 9, needs: 'costa', locked: 'Sal y agua → coral. Se abre en la costa.' },
   ];
 
   function matName(k) { return (R.MAT_INFO[k] && (R.MAT_INFO[k].short || R.MAT_INFO[k].name)) || k; }

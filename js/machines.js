@@ -121,6 +121,13 @@
       p.plate(31, 30, 8, 7, ramp(t, '3c2818 5c4024 7c5a34', '5c3c24 8c6438 b88c54', '8c5020 c88438 f8bc64'), k); for (const [x, y] of [[33, 29.5], [35.5, 29], [37, 30]]) p.ball(x, y, 1.7, 1.5, [0x1c1a28, 0x3c3850, 0x8c88a8], 0);
       p.rect(29, 11, 5, 2, M[3]); p.rect(32, 11, 2, 9, M[3]); p.rect(33.5, 12, 0.5, 8, M[1]);
     },
+    vivero(p, t) {
+      const M = steel(t), O = paint(t), k = 0.5 * smooth(t);
+      p.plate(3, 33, 34, 5, O, k); p.rect(4, 33, 32, 0.5, O[3]);
+      p.plate(3, 9, 27, 24, 0x14365c, 0, undefined, 2); p.plate(2, 7, 29, 4, M, k); p.rect(8, 7.5, 17, 1, 0xfff4b0);
+      p.plate(32, 18, 6, 15, M.slice(0, 4), k, undefined, 1); p.rect(33, 21, 4, 1, M[0]); p.rect(33, 23, 4, 1, M[0]);
+      p.rect(33.5, 4, 2, 14, M[3]); p.rect(27, 4, 8, 2, M[3]); p.rect(27, 4, 2, 4, M[2]);
+    },
     cerrada(p, t) {
       const M = steel(t), k = 0.5 * smooth(t), W = ramp(t, '2c2018 483424 644a32 80603e', '3c281c 64442c 8c6440 b48858', '5c3420 8c5830 c08448 f0b870');
       p.plate(4, 9, 32, 28, W, k); for (let x = 9; x < 35; x += 5) p.rect(x, 10, 0.5, 26, W[0]);
@@ -190,6 +197,19 @@
       else for (let i = 0; i < 4; i++) dot(c, '#5c2418', 11 + i * 2.7, 24.5, 2, 1.5);
       for (let x = 12; x < 22; x += 3) dot(c, M[0], x, 18, 0.5, 8);
       if (k > 0.3 || !working) R.blit(c, icon('calor'), 28, 20);
+    } else if (id === 'vivero') {
+      // el coral crece dentro del acuario
+      dot(c, '#1c74b4', 4.5, 13, 24, 18.5); dot(c, '#2c98d0', 4.5, 13, 24, 7); dot(c, '#c0f4ff', 4.5, 13, 24, 0.5); dot(c, '#e8d0a0', 4.5, 30, 24, 1.5);
+      const grow = working ? 0.35 + k * 0.65 : 0.6;
+      for (const [x, h, col, hi] of [[9, 9, '#ff6a70', '#ffb0a8'], [16, 13, '#ff8c50', '#ffc890'], [23, 10, '#f860a0', '#ffb0d0']]) {
+        const H = R.snap(h * grow), sway = Math.sin(time * 1.4 + x) * 0.5;
+        dot(c, col, x - 0.5, 30.5 - H, 1.5, H);
+        for (const [q, d] of [[0.35, -1], [0.55, 1], [0.8, -1]]) { const y = 30.5 - H * q, w = 3 * grow; dot(c, col, d < 0 ? x - w : x + 0.5, y, w, 1); dot(c, col, x + d * w + (d < 0 ? 0 : -0.5), y - 2.5 * grow, 1, 2.5 * grow); dot(c, hi, x + d * w + (d < 0 ? 0 : -0.5), y - 2.5 * grow, 1, 0.5); }
+        dot(c, hi, x - 0.5 + sway * 0.5, 30 - H, 1.5, 1);
+      }
+      const fx = 7 + ((time * 3) % 38), fish = fx < 26 ? fx : 52 - fx - 7; dot(c, '#ffd84c', Math.max(6, Math.min(25, fish)), 17 + Math.sin(time * 2), 2, 1);
+      if (working) for (let i = 0; i < 6; i++) { const q = (time * 0.6 + i * 0.31) % 1; dot(c, '#e8fcff', 7 + ((i * 7) % 19), 29 - q * 15, i % 2 ? 1 : 0.5, i % 2 ? 1 : 0.5); }
+      dot(c, 'rgba(255,255,255,0.4)', 5.5, 14, 1, 14);
     } else {
       if (working) { dot(c, '#4c1410', 8.5, 23, 10, 4); fire(c, 8.5, 27, 10, 9, time, 0.95, 20); } else dot(c, '#5c2418', 10, 26, 7, 1);
       // vidrio soplado: crece al final de la caña
@@ -198,7 +218,7 @@
       for (let j = -g; j < g; j += 0.5) { const w = R.snap(Math.sqrt(Math.max(0, g * g - j * j))); dot(c, working && k < 0.4 ? '#ffb060' : '#6ce0cc', x - w, y + j, w * 2, 0.5); }
       dot(c, '#ffffff', x - g * 0.5, y - g * 0.5, 0.5, 1.5); dot(c, '#6ce0cc', x - 1, y - g - 1.5, 2, 2); dot(c, '#d8fff4', x - 1.5, y - g - 2, 3, 0.5);
     }
-    const L = { prensa: [33.5, 5], horno: [8, 34], fusor: [32, 34], vidrio: [32, 34], hormigonera: [32, 29], electro: [32, 34], caldera: [6, 24] }[id];
+    const L = { prensa: [33.5, 5], horno: [8, 34], fusor: [32, 34], vidrio: [32, 34], hormigonera: [32, 29], electro: [32, 34], caldera: [6, 24], vivero: [35, 28] }[id];
     lamp(c, L[0], L[1], working, time);
     if (flash > 0) { c.globalCompositeOperation = 'source-atop'; dot(c, `rgba(255,255,230,${(flash * 1.1).toFixed(2)})`, 0, 0, MW, MW); c.globalCompositeOperation = 'source-over'; }
   };
@@ -208,7 +228,7 @@
   const icons = {};
   function icon(m) {
     if (icons[m]) return icons[m];
-    const raw = { hierro: ['metal', 118], niquel: ['metal', 131, GOLD], agua: ['ice', 125], gas: ['gas', 97] }[m];
+    const raw = { hierro: ['metal', 118], niquel: ['metal', 131, GOLD], agua: ['ice', 125], gas: ['gas', 97], sal: ['salt', 121] }[m];
     if (raw) return (icons[m] = makeMeteor(raw[0], 3.6, raw[1], 0.8, raw[2]));
     const p = new Px(11, 11, 5.5, 5.5), out = 0x141020, f = (s) => pal(s).map(hex);
     if (m === 'grava') {
@@ -221,6 +241,9 @@
     } else if (m === 'calor') {
       p.plate(-3, -3.5, 6, 8, f('8c2c1c d84c24 ff8c38 ffc870'), 0, undefined, 1); p.rect(-1.5, -4.5, 3, 1, 0xd8dcec); p.rect(-3, 3, 6, 0.5, 0x8c2c1c);
       p.draw(-3, -3, 3, 4, (x, y) => { const d = Math.hypot(x, y - 1.2); return (y > 0 && d < 1.8) || (y <= 0 && y > -2.6 && Math.abs(x - 0.2) < (y + 2.6) * 0.6); }, (x, y) => (Math.hypot(x, y - 1.7) < 0.9 ? 0xffffff : 0xffee80));
+    } else if (m === 'coral') {
+      for (const [x, y, w, h, c] of [[-0.5, -4, 1.5, 8.5, 0], [-3.5, -1, 1.5, 3, 0], [-3.5, 1, 4, 1.5, 0], [2.5, -2.5, 1.5, 4, 0], [0, 0, 3.5, 1.5, 0], [-2.5, 3.5, 5.5, 1, 1]]) p.rect(x, y, w, h, c ? 0xc83c54 : 0xff6a70);
+      for (const [x, y] of [[-0.5, -4], [-3.5, -1], [2.5, -2.5]]) p.rect(x, y, 1, 1, 0xffc8bc);
     } else if (m === 'arena') {
       p.draw(-5, -4, 5, 4, (x, y) => y < 3.5 && y > -3.5 + Math.abs(x) * 1.1 + Math.max(0, Math.abs(x) - 3) * 0.6, (x, y) => ((Math.floor(x * 2) * 7 + Math.floor(y * 2) * 3) % 11 === 0 ? 0xc88c3c : x < -y * 0.3 - 0.4 ? 0xffe8a8 : x > 1.6 ? 0xd8a048 : 0xf4c468));
     } else if (m === 'bloque') {

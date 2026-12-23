@@ -15,6 +15,7 @@
   // desgaste que avería un edificio en una misma lluvia: 2 medianos, o 1 mediano y 30 pequeños
   const WEAR_MAX = 60, WEAR = { 1: 1, 2: 30 };
   const SERVICE_PER = 6;     // humanos por cada servicio que piden
+  const SHORE = 3;           // en la costa solo son tierra las casillas del fondo (c + r <= SHORE)
   const RUIN_MIN = 4;        // con menos edificios nada se destruye del todo
 
   const OK = 'ok', BROKEN = 'averiado', RUIN = 'destruido';
@@ -30,8 +31,12 @@
       ending: 'Bajo las cúpulas hay sombra, agua y música. Los humanos echan de menos el mar, así que le han pintado unas olas al robot.', gift: 'UNAS OLAS',
     },
     helada: {
-      name: 'Ciudad helada', short: 'Ciudad helada', after: 'desierto', cold: true, extra: { vivienda: { calor: 3 }, planta: { calor: 3 }, huerto: { calor: 2 }, mural: { calor: 2 }, escuela: { calor: 2 }, bomberos: { calor: 2 }, plaza: { calor: 4 } }, meteors: [['ice', 24], ['coal', 27], ['rock', 20], ['metal', 21], ['gas', 8]],
+      name: 'Ciudad helada', short: 'Ciudad helada', after: 'desierto', next: 'costa', cold: true, extra: { vivienda: { calor: 3 }, planta: { calor: 3 }, huerto: { calor: 2 }, mural: { calor: 2 }, escuela: { calor: 2 }, bomberos: { calor: 2 }, plaza: { calor: 4 } }, meteors: [['ice', 24], ['coal', 27], ['rock', 20], ['metal', 21], ['gas', 8]],
       ending: 'La nieve se queda fuera. Los humanos le han pintado un copo al robot y le han tejido una bufanda. Las máquinas no pasan frío, pero no se la quita.', gift: 'UN COPO Y UNA BUFANDA',
+    },
+    costa: {
+      name: 'Ciudad de la costa', short: 'Costa', after: 'helada', sea: true, extra: { vivienda: { coral: 3 }, planta: { coral: 3 }, huerto: { coral: 2 }, mural: { coral: 2 }, escuela: { coral: 2 }, bomberos: { coral: 2 }, plaza: { coral: 4 } }, meteors: [['salt', 30], ['rock', 24], ['metal', 20], ['ice', 16], ['gas', 10]],
+      ending: 'El mar vuelve a estar limpio y hay barcos en el puerto. Los humanos le han puesto al robot una gorra de capitán. No sabe nadar, pero ya le están construyendo un bote.', gift: 'UNA GORRA DE CAPITAN',
     },
   };
   R.cityVisited = (save, id) => save.at === id || !!(save.cities && save.cities[id]);
@@ -41,6 +46,8 @@
     huerto: { name: 'Huerto', short: 'Huerto', cost: { bloque: 2, aguaL: 4 }, desc: 'Cada lluvia da 2 agua y 1 oxígeno. Los agricultores lo mejoran.' },
     cupula: { name: 'Cúpula de cristal', short: 'Cúpula', needs: 'desierto', cost: { vidrio: 6, acero: 2 }, desc: 'Protege de los meteoritos las 8 casillas de alrededor. Ella sí se puede romper.' },
     estufa: { name: 'Gran estufa', short: 'Estufa', only: 'helada', cost: { calor: 3, acero: 2 }, desc: 'Deshiela las 8 casillas de alrededor. En esta ciudad, lo que está helado no funciona.' },
+    muelle: { name: 'Muelle', short: 'Muelle', only: 'costa', pier: true, cost: { coral: 1, bloque: 3 }, desc: 'Gana una casilla al mar. Encima se puede construir.' },
+    faro: { name: 'Faro', short: 'Faro', only: 'costa', service: 1, cost: { coral: 4, acero: 3 }, desc: 'Servicio. Su luz guía al robot: con la marea alta ya no va más lento.' },
     escuela: { name: 'Escuela', short: 'Escuela', pop: 5, service: 1, cost: { bloque: 4, acero: 2 }, desc: 'Servicio. Las máquinas del taller van un 10% más rápido.' },
     bomberos: { name: 'Parque de bomberos', short: 'Bomberos', pop: 7, service: 1, cost: { bloque: 4, acero: 2, aguaL: 3 }, desc: 'Servicio. Después de cada lluvia repara gratis un edificio con averías.' },
     plaza: { name: 'Plaza con fuente', short: 'Plaza', pop: 10, service: 2, cost: { bloque: 5, aguaL: 4, niquel: 3 }, desc: 'Vale por dos servicios.' },
@@ -65,6 +72,7 @@
       const d = save.city && typeof save.city === 'object' ? save.city : (save.city = {});
       if (!Array.isArray(d.buildings)) d.buildings = [];
       d.buildings = d.buildings.filter((b) => b && R.BUILDINGS[b.type] && b.c >= 0 && b.c < N && b.r >= 0 && b.r < N);
+      d.piers = (Array.isArray(d.piers) ? d.piers : []).filter((p) => p && p.c >= 0 && p.c < N && p.r >= 0 && p.r < N);
       if (typeof d.atm !== 'number') d.atm = 0;
       if (!d.humans) d.humans = {};
       for (const k in R.HUMANS) if (typeof d.humans[k] !== 'number') d.humans[k] = 0;
@@ -84,6 +92,14 @@
     get totalPop() { return this.pop + this.others(); }
     get pop() { return Object.values(this.d.humans).reduce((a, b) => a + b, 0); }
     at(c, r) { return this.d.buildings.find((b) => b.c === c && b.r === r) || null; }
+    // en la costa casi todo es mar: se construye en la orilla o sobre muelles
+    pier(c, r) { return this.d.piers.some((p) => p.c === c && p.r === r); }
+    sea(c, r) { return !!this.def.sea && c + r > SHORE && !this.pier(c, r); }
+    // un muelle sale de la orilla o de otro muelle
+    canPier(c, r) {
+      const solid = (x, y) => x >= 0 && y >= 0 && x < N && y < N && !this.sea(x, y);
+      return this.sea(c, r) && (solid(c - 1, r) || solid(c + 1, r) || solid(c, r - 1) || solid(c, r + 1));
+    }
     list(type) { return this.d.buildings.filter((b) => b.type === type); }
     works(b) { return b.state === OK && !this.frozen(b); }
     working(type) { return this.list(type).filter((b) => this.works(b)).length; }
@@ -110,9 +126,11 @@
 
     build(type, c, r) {
       const cost = this.cost(type);
-      if (!this.unlocked(type) || this.at(c, r) || !this.canPay(cost)) return false;
+      const pier = !!R.BUILDINGS[type].pier;
+      if (!this.unlocked(type) || this.at(c, r) || !this.canPay(cost) || (pier ? !this.canPier(c, r) : this.sea(c, r))) return false;
       this.pay(cost);
-      this.d.buildings.push({ type, c, r, state: OK });
+      if (pier) this.d.piers.push({ c, r });
+      else this.d.buildings.push({ type, c, r, state: OK });
       this.version++;
       return true;
     }
@@ -227,9 +245,13 @@
       const kinds = [];
       for (const k in R.HUMANS) for (let i = 0; i < this.d.humans[k]; i++) kinds.push(k);
       const n = Math.min(18, kinds.length);
+      // van por los bordes de las casillas; en la costa, sin pisar el agua
+      const dry = (c, r) => c >= 0 && r >= 0 && c < N && r < N && !this.sea(c, r);
+      const path = (c, r, dc, dr) => { const a = Math.min(c, c + dc), b = Math.min(r, r + dr); return dc ? dry(a, r - 1) || dry(a, r) : dry(c - 1, b) || dry(c, b); };
       while (this.walkers.length > n) this.walkers.pop();
       while (this.walkers.length < n) {
-        const c = Math.floor(Math.random() * (N + 1)), r = Math.floor(Math.random() * (N + 1));
+        let c, r;
+        do { c = Math.floor(Math.random() * (N + 1)); r = Math.floor(Math.random() * (N + 1)); } while (!dry(c, r) && !dry(c - 1, r) && !dry(c, r - 1) && !dry(c - 1, r - 1));
         this.walkers.push({ c, r, tc: c, tr: r, wait: Math.random() * 2 });
       }
       this.walkers.forEach((w, i) => {
@@ -240,7 +262,7 @@
         if (Math.abs(dc) + Math.abs(dr) <= step) {
           w.c = w.tc; w.r = w.tr;
           const [mc, mr] = [[1, 0], [-1, 0], [0, 1], [0, -1]][Math.floor(Math.random() * 4)];
-          w.tc = Math.max(0, Math.min(N, w.c + mc)); w.tr = Math.max(0, Math.min(N, w.r + mr));
+          if (path(w.c, w.r, mc, mr)) { w.tc = w.c + mc; w.tr = w.r + mr; }
           if (Math.random() < 0.25) w.wait = 1 + Math.random() * 2;
         } else { w.c += Math.sign(dc) * Math.min(step, Math.abs(dc)); w.r += Math.sign(dr) * Math.min(step, Math.abs(dr)); }
       });
@@ -331,9 +353,18 @@
           for (const o of orch) g += Math.max(0, 0.7 - 0.22 * Math.hypot(o.c - c, o.r - r));
           if (city.def.cold) return city.warm(c, r) ? Math.min(1, 0.6 + g * 0.5) : 0; // el resto es nieve
           return Math.min(1, g);
-        });
+        }, (c, r) => (city.pier(c, r) ? 'muelle' : city.sea(c, r) ? 'mar' : ''));
       }
       R.blit(ctx, this.floor, 90 - (N * TW) / 2 - 2, this.oy - 2);
+      // destellos que se mueven en el mar
+      if (city.def.sea) for (let i = 0; i < 26; i++) {
+        const c = (i * 1.37) % N, r = (i * 2.71) % N, k = (this.t * 0.35 + i * 0.19) % 1;
+        if (!city.sea(Math.floor(c), Math.floor(r))) continue;
+        const p = this.pos(c, r), w = R.snap(1 + 2.5 * Math.sin(k * Math.PI));
+        ctx.globalAlpha = 0.65 * Math.sin(k * Math.PI); ctx.fillStyle = '#e8ffff';
+        ctx.fillRect(R.snap(p.x - w / 2 + k * 3), R.snap(p.y), w, 0.5);
+        ctx.globalAlpha = 1;
+      }
       if (this.sel) {
         ctx.globalAlpha = 0.6 + 0.25 * Math.sin(this.t * 6);
         this.diamond(ctx, this.sel.c, this.sel.r, '#ffd24d');
@@ -363,7 +394,13 @@
           ctx.globalAlpha = 1;
         };
         if (b.state === BROKEN) puff('#4a4450', p.x, p.y - 6, 0.6);
-        else if (b.type === 'estufa') puff('#ffb050', p.x, p.y - 17, 0.7);
+        else if (b.type === 'faro') {
+          // el haz gira
+          const a = this.t * 1.3, len = 26 * Math.cos(a), hh = 3 + 3 * Math.abs(Math.sin(a));
+          ctx.fillStyle = '#fff4b0'; ctx.globalAlpha = 0.35;
+          for (let q = 2; q < Math.abs(len); q += 0.5) { const e = R.snap(1 + (hh * q) / 26); ctx.fillRect(R.snap(p.x + Math.sign(len) * q), R.snap(p.y - 20.5 - e / 2), 0.5, e); }
+          ctx.globalAlpha = 1;
+        } else if (b.type === 'estufa') puff('#ffb050', p.x, p.y - 17, 0.7);
         else if (city.works(b) && b.type === 'planta' && city.save.stock.gas > 0) puff('#f0e4ff', p.x - 3.5, p.y - 13, 0.45);
       }
     }

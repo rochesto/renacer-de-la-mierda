@@ -35,6 +35,14 @@
     { id: 'servicio', where: 'ciudad', text: 'Los humanos piden servicios: construye 2 junto a una estufa', max: 2, val: (s) => s.city.services },
     { id: 'atm', where: 'lluvia', text: 'Sube la atmósfera helada al 30%', max: 30, val: (s) => s.city.atm },
     { id: 'pop', where: 'lluvia', text: 'Que vivan 16 humanos en la ciudad helada', max: 16, val: (s) => s.city.pop },
+  ], costa: [
+    { id: 'sal', where: 'lluvia', text: 'Recoge 40 de sal. Con la marea alta vas más lento, pero nada aplasta', max: 40, val: (s) => s.made('sal') },
+    { id: 'coral', where: 'taller', text: 'Mezcla sal y agua en el vivero: haz 4 de coral', max: 4, val: (s) => s.made('coral') },
+    { id: 'muelle', where: 'ciudad', text: 'Toca el mar y construye 2 muelles: ganan sitio para la ciudad', max: 2, val: (s) => s.city.d.piers.length },
+    { id: 'faro', where: 'ciudad', text: 'Construye un faro: con él la marea ya no te frena', done: has('faro') },
+    { id: 'puerto', where: 'ciudad', text: 'Ten 2 viviendas sobre muelles', max: 2, val: (s) => s.city.list('vivienda').filter((b) => s.city.pier(b.c, b.r)).length },
+    { id: 'atm', where: 'lluvia', text: 'Sube la atmósfera de la costa al 35%', max: 35, val: (s) => s.city.atm },
+    { id: 'pop', where: 'lluvia', text: 'Que vivan 20 humanos en la costa', max: 20, val: (s) => s.city.pop },
   ] };
 
   class Story {

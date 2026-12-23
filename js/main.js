@@ -87,7 +87,7 @@
   }
 
   // los materiales de cada ciudad no se enseñan hasta conocerla
-  const FROM = { arena: 'desierto', vidrio: 'desierto', carbon: 'helada', calor: 'helada' };
+  const FROM = { arena: 'desierto', vidrio: 'desierto', carbon: 'helada', calor: 'helada', sal: 'costa', coral: 'costa' };
   const shown = (m) => !FROM[m] || R.cityVisited(save, FROM[m]);
   // se puede ir a una ciudad ya visitada, o a la siguiente si esta está terminada
   const canTravel = (id) => id !== save.at && (R.cityVisited(save, id) || (R.CITIES[id].after === save.at && story.finished));
@@ -279,7 +279,7 @@
 
   function refreshCity() {
     // en el desierto el vidrio ocupa el sitio del gas, que solo usan las plantas
-    const CITY_MATS = ['bloque', 'acero', 'aguaL', 'oxigeno', city.def.cold ? 'calor' : shown('vidrio') ? 'vidrio' : 'gas', 'niquel'];
+    const CITY_MATS = ['bloque', 'acero', 'aguaL', 'oxigeno', city.def.sea ? 'coral' : city.def.cold ? 'calor' : shown('vidrio') ? 'vidrio' : 'gas', 'niquel'];
     const sel = view.sel;
     const key = [save.at, story.finished, city.version, sel ? sel.c + ':' + sel.r : '-', CITY_MATS.map((m) => save.stock[m])].join('|');
     if (key === cityKey) return;
@@ -297,10 +297,13 @@
     const box = $('c-info');
     const b = sel && city.at(sel.c, sel.r);
     const act = (fn, snd) => () => { if (fn()) { R.audio.play(snd); persist(); refreshCity(); } };
-    if (sel && !b) {
+    const sea = sel && city.sea(sel.c, sel.r);
+    if (sea && !city.canPier(sel.c, sel.r)) {
+      box.innerHTML = '<div><b>Mar</b></div><div class="small">Está lejos de la orilla. Construye antes un muelle al lado.</div>';
+    } else if (sel && !b) {
       box.innerHTML = '<div class="build"></div>';
       for (const [type, d] of Object.entries(R.BUILDINGS)) {
-        if (!city.offers(type)) continue;
+        if (!city.offers(type) || !!d.pier !== !!sea) continue; // en el mar solo caben muelles
         const open = city.unlocked(type);
         const el = document.createElement('button');
         el.innerHTML = `<canvas width="56" height="64"></canvas><b>${d.short}</b><span class="cost">${open ? costHtml(city.cost(type)) : `Con ${d.pop} humanos`}</span>`;

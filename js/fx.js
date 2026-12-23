@@ -13,6 +13,7 @@
     ice: { spd: 85, g: 130, life: 0.85, bounce: 0.55, ring: '#e8f9ff', twinkle: true },
     sand: { spd: 55, g: 110, life: 0.8, bounce: 0, ring: '#f5dc9a' },
     coal: { spd: 70, g: 190, life: 0.75, bounce: 0.3, ring: '#ff9a40', sparks: true },
+    salt: { spd: 95, g: 150, life: 0.7, bounce: 0.5, ring: '#ffe4dc', twinkle: true },
     gas: { spd: 30, g: -15, life: 0.8, bounce: 0, ring: '#ebc8ff', puffs: true },
   };
 
