@@ -2,12 +2,17 @@
 <html lang="es">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#05060c">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
-  <title>Renacer — prototipo</title>
-  <meta name="claude:search" content="Prototipo jugable de un juego en pixel art de 16 bits para móvil vertical, con un solo dedo. Un robot rompe meteoritos atrapándolos y lanzándolos con un tirachinas contra los demás; protege el material que queda en el suelo y lo recoge entre oleadas; en el taller lo transforma en bloques, acero y agua, y con eso construye una ciudad isométrica a la que vuelven los humanos. Tiene misiones que enseñan a jugar, mejoras del robot servicios para los humanos y tres ciudades: una de piedra, otra en el desierto con tormentas de arena y otra helada con ventiscas. Mezcla de arcade y construcción de ciudades. El mundo pasa de ruinas oxidadas a una ciudad limpia y verde según se avanza.">
+  <meta name="apple-mobile-web-app-title" content="Renacer">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" href="icons/icono-192.png">
+  <link rel="apple-touch-icon" href="icons/icono-180.png">
+  <title>Renacer</title>
+  <meta name="claude:search" content="Prototipo jugable de un juego en pixel art de 16 bits para móvil vertical, con un solo dedo. Un robot rompe meteoritos atrapándolos y lanzándolos con un tirachinas contra los demás; protege el material que queda en el suelo y lo recoge entre oleadas; en el taller lo transforma en bloques, acero y agua, y con eso construye una ciudad isométrica a la que vuelven los humanos. Tiene misiones que enseñan a jugar, mejoras del robot, servicios para los humanos y cinco ciudades: piedra, desierto, helada, costa y la capital de las máquinas. Mezcla de arcade y construcción de ciudades. El mundo pasa de ruinas oxidadas a una ciudad limpia y verde según se avanza.">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -31,6 +36,11 @@
       <div class="actions">
         <button id="btn-music" class="ghost mini"></button>
         <button id="btn-fx" class="ghost mini"></button>
+      </div>
+      <button id="btn-update" class="mini hidden">Hay una versión nueva: actualizar</button>
+      <div id="install" class="hidden">
+        <button id="btn-install" class="mini">Instalar en este dispositivo</button>
+        <p id="install-ios" class="small">Para instalarlo en el iPhone o iPad: toca Compartir y elige «Añadir a pantalla de inicio».</p>
       </div>
       <div class="howto">
         <p><b class="c-shield">Dedo abajo</b> para moverte. Tu imán atrapa el meteorito que te cae encima.</p>
@@ -148,5 +158,6 @@
   <script src="js/city.js"></script>
   <script src="js/story.js"></script>
   <script src="js/main.js"></script>
+  <script src="js/app.js"></script>
 </body>
 </html>

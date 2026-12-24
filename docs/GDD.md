@@ -473,6 +473,8 @@ aplasta mucho menos material (§3.1).
   `image-rendering: pixelated`. Todo el arte y el sonido se generan con código (sin archivos).
 - **Entrada**: Pointer Events (táctil y ratón), con captura del dedo.
 - **Guardado**: `localStorage`.
+- **Web instalable**: con `manifest.webmanifest` y `sw.js` se instala desde el navegador, a pantalla completa y sin
+  conexión. Una versión nueva se descarga aparte y entra cuando el jugador toca el aviso del menú.
 - **Publicación en tiendas**: empaquetar la misma web con **Capacitor** para Android e iOS.
 
 ## 10. Hoja de ruta

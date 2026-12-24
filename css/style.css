@@ -11,8 +11,10 @@ html, body {
   -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
 }
 #app {
-  position: relative; margin: 0 auto; height: 100vh; height: 100dvh;
-  width: min(100vw, calc(100dvh * 9 / 16)); overflow: hidden; background: #000;
+  /* en la app instalada, el juego no se mete bajo la cámara ni bajo la barra de gestos */
+  --h: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  position: relative; margin: env(safe-area-inset-top, 0px) auto 0; height: 100vh; height: var(--h);
+  width: min(100vw, calc(var(--h) * 9 / 16)); overflow: hidden; background: #000;
 }
 canvas#game {
   position: absolute; inset: 0; width: 100%; height: 100%;
@@ -20,7 +22,7 @@ canvas#game {
 }
 .screen {
   position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center;
-  justify-content: safe center; gap: 12px; padding: 24px 20px calc(24px + env(safe-area-inset-bottom));
+  justify-content: safe center; gap: 12px; padding: 24px 20px 24px;
   background: linear-gradient(180deg, rgba(5,6,12,0.55), rgba(5,6,12,0.85));
   text-align: center; overflow-y: auto;
 }
@@ -63,7 +65,7 @@ summary { cursor: pointer; color: #ffd24d; }
 #badge:not(:empty) { background: #f2c14e; color: #14161f; padding: 0 6px; margin-left: 4px; font-weight: bold; }
 .panel {
   position: absolute; inset: 0; overflow-y: auto; background: var(--bg) var(--wall) 0 0 / 64px 48px; image-rendering: pixelated;
-  padding: 16px 14px calc(20px + env(safe-area-inset-bottom));
+  padding: 16px 14px 20px;
   display: flex; flex-direction: column; gap: 12px;
 }
 .panel .small { max-width: none; color: var(--soft); }
@@ -103,11 +105,11 @@ summary { cursor: pointer; color: #ffd24d; }
 .c-atm span { display: block; height: 100%; background: #5fb4ff; }
 .c-panel {
   position: absolute; left: 0; right: 0; bottom: 0; top: 56%; pointer-events: auto; overflow-y: auto;
-  background: var(--bg) var(--wall) 0 0 / 64px 48px; image-rendering: pixelated; border-top: 2px solid var(--edge); padding: 10px 12px calc(12px + env(safe-area-inset-bottom));
+  background: var(--bg) var(--wall) 0 0 / 64px 48px; image-rendering: pixelated; border-top: 2px solid var(--edge); padding: 10px 12px 12px;
   display: flex; flex-direction: column; gap: 10px;
 }
 .c-panel .small { max-width: none; }
-.c-panel > .actions { margin-top: auto; position: sticky; bottom: calc(-12px - env(safe-area-inset-bottom)); background: var(--bg); padding: 8px 0; }
+.c-panel > .actions { margin-top: auto; position: sticky; bottom: -12px; background: var(--bg); padding: 8px 0; }
 .c-panel > .actions button { padding: 8px 10px; font-size: 13px; letter-spacing: 0; }
 #c-stock { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
 #c-stock div { padding: 1px 5px 1px 3px; }
@@ -187,3 +189,5 @@ h3 { margin: 0; font-size: 17px; color: #ffd24d; }
 #mode-list button { flex: 1; padding: 9px 4px; font-size: 14px; letter-spacing: 0; background: rgba(10,10,24,0.6); color: #e8ecf5; box-shadow: none; border: 2px solid var(--edge); }
 #mode-list button[aria-pressed="true"] { background: #ffd24d; border-color: #ffd24d; color: #1a1220; }
 #mode-text { margin-top: 6px; text-align: center; }
+#install { width: 100%; max-width: 320px; }
+#install .small { text-align: center; }

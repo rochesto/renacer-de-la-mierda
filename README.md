@@ -46,6 +46,17 @@ python3 -m http.server 8000
 
 y abre la dirección desde el móvil. En el ordenador se juega con el ratón.
 
+## Versión web instalable
+
+El juego se puede instalar desde el navegador y funciona sin conexión. Hace falta servirlo por HTTPS.
+
+```sh
+node tools/empaquetar.js   # pone al día sw.js y crea dist/renacer-web.zip, listo para subir a cualquier alojamiento
+node tools/iconos.js       # solo si cambia el dibujo del icono (necesita Playwright)
+```
+
+Hay que ejecutar `empaquetar.js` antes de cada versión: si no, quien ya lo tenga instalado seguirá con la anterior.
+
 ## Estructura
 
 ```
@@ -64,5 +75,8 @@ js/workshop.js  el Taller: máquinas, colas y reglas de los gestos
 js/city.js      la Ciudad: edificios, turnos, daño y vista isométrica
 js/story.js     las misiones de cada ciudad
 js/main.js      pantallas, guardado, entrada y bucle
+js/app.js       instalación, uso sin conexión y avisos de versión nueva
+sw.js           guarda el juego en el dispositivo (lo genera tools/empaquetar.js)
+manifest.webmanifest, icons/   nombre e iconos de la app
 docs/GDD.md     documento de diseño
 ```

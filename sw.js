@@ -1,0 +1,35 @@
+// Generado por tools/empaquetar.js: no lo edites a mano.
+// Guarda el juego entero en el dispositivo. Una versión nueva se descarga aparte y entra cuando el jugador lo pide.
+const CACHE = 'renacer-ac6b5ef43f';
+const FILES = [
+  "index.html",
+  "manifest.webmanifest",
+  "css/style.css",
+  "js/app.js",
+  "js/audio.js",
+  "js/buildings.js",
+  "js/city.js",
+  "js/ending.js",
+  "js/fx.js",
+  "js/machines.js",
+  "js/main.js",
+  "js/music.js",
+  "js/pixel.js",
+  "js/rain.js",
+  "js/story.js",
+  "js/style.js",
+  "js/workshop.js",
+  "icons/icono-180.png",
+  "icons/icono-192.png",
+  "icons/icono-512.png",
+  "icons/icono-recorte-512.png"
+];
+self.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' }))))));
+self.addEventListener('activate', (e) => e.waitUntil(caches.keys()
+  .then((ks) => Promise.all(ks.filter((k) => k.startsWith('renacer-') && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
+self.addEventListener('message', (e) => { if (e.data === 'actualizar') self.skipWaiting(); });
+self.addEventListener('fetch', (e) => {
+  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
+  const page = e.request.mode === 'navigate';
+  e.respondWith(caches.open(CACHE).then((c) => c.match(page ? 'index.html' : e.request, { ignoreSearch: true })).then((r) => r || fetch(e.request)));
+});

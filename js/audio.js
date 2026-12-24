@@ -11,7 +11,7 @@
       if (!this.ctx) {
         try { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { this.ctx = null; }
       }
-      if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+      if (this.ctx && this.ctx.state !== 'running') this.ctx.resume(); // el iPhone lo deja 'interrupted' tras una llamada
     },
 
     tone(freq, dur, type = 'square', vol = 0.05, slide = 0, delay = 0) {
