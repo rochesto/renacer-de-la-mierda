@@ -146,6 +146,8 @@ summary { cursor: pointer; color: #ffd24d; }
 .c-panel .mission .ok { display: none; }
 #ciudad.sel .mission { display: none; }
 
+@supports not (height: 100dvh) { #app { --h: 100vh; width: min(100vw, calc(100vh * 9 / 16)); } } /* navegadores antiguos */
+
 /* ---------- mejoras del robot ---------- */
 h3 { margin: 0; font-size: 17px; color: #ffd24d; }
 #t-robot { display: flex; flex-direction: column; gap: 6px; }

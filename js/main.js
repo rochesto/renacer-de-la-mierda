@@ -828,6 +828,17 @@
   refreshMissions();
   requestAnimationFrame(frame);
 
+  // botón o gesto «atrás» del móvil (lo llama la app). Devuelve false si no hay adónde volver: la app se cierra.
+  // En plena lluvia no hace nada, para no perderla con un roce del borde
+  R.back = () => {
+    if (state === 'title') return false;
+    if (state === 'gesture') $('g-close').click();
+    else if (state === 'novedades') $('n-ok').click();
+    else if (state === 'ciudad' && view.sel) { view.sel = null; refreshCity(); }
+    else if (state !== 'rain') showTitle();
+    return true;
+  };
+
   // acceso para pruebas automáticas
   R._debug = { get game() { return game; }, get state() { return state; }, get workshop() { return workshop; }, get save() { return save; }, get city() { return city; }, get view() { return view; }, get story() { return story; }, travel, startRain, showTaller, showCity };
 })();

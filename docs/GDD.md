@@ -477,7 +477,8 @@ aplasta mucho menos material (§3.1).
   conexión. Una versión nueva se descarga aparte y entra cuando el jugador toca el aviso del menú.
 - **Pasar la partida**: el menú la copia como un código de texto y la carga en otro sitio, con confirmación y «Deshacer».
   Solo se aceptan datos sencillos y conocidos, porque el código puede venir de cualquiera.
-- **Publicación en tiendas**: empaquetar la misma web con **Capacitor** para Android e iOS.
+- **App de Android**: la misma web dentro de una app hecha con **Capacitor** (`movil/`), en vertical y a pantalla completa.
+  «Atrás» vuelve al menú y, desde ahí, deja la app en segundo plano; en plena lluvia no hace nada. Falta iOS (necesita un Mac).
 
 ## 10. Hoja de ruta
 

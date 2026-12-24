@@ -1,0 +1,13 @@
+{
+  "name": "renacer-movil",
+  "private": true,
+  "description": "La app de Renacer: lleva dentro el mismo juego que la web",
+  "scripts": {
+    "preparar": "node ../tools/empaquetar.js && cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/cli": "^8.7.2",
+    "@capacitor/core": "^9.2.1"
+  }
+}

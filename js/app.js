@@ -3,7 +3,8 @@
   const $ = (id) => document.getElementById(id), show = (id, on) => $(id).classList.toggle('hidden', !on);
   const web = location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
   let framed = true; try { framed = window.self !== window.top; } catch (e) { /* otro origen: está incrustado */ }
-  if (!web || framed) return; // abierto como archivo o dentro de otra página: no se puede instalar
+  const native = !!window.Capacitor || /RenacerApp/.test(navigator.userAgent); // la app de móvil ya lleva el juego dentro
+  if (!web || framed || native) return; // abierto como archivo o dentro de otra página: no se puede instalar
 
   const installed = matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone === true;
   // que el navegador no borre la partida para hacer sitio

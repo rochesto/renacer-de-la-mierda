@@ -1,3 +1,5 @@
 *.png
 !icons/*.png
 dist/
+node_modules/
+!movil/android/app/src/main/res/**/*.png

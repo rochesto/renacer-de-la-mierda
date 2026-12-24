@@ -57,6 +57,29 @@ node tools/iconos.js       # solo si cambia el dibujo del icono (necesita Playwr
 
 Hay que ejecutar `empaquetar.js` antes de cada versión: si no, quien ya lo tenga instalado seguirá con la anterior.
 
+## App de Android
+
+En `movil/` está la app, hecha con [Capacitor](https://capacitorjs.com): lleva dentro el mismo juego que la web.
+Hace falta Node 22, Java 21 y el SDK de Android (plataforma 36).
+
+```sh
+cd movil && npm install
+npm run preparar                              # empaqueta el juego y lo copia en la app
+cd android && ./gradlew assembleRelease       # app/build/outputs/apk/release/app-release.apk
+```
+
+Para cada versión nueva hay que subir `versionCode` en `movil/android/app/build.gradle`.
+
+**La firma** no está en el repositorio. `movil/android/firma.properties` indica dónde está la clave:
+
+```
+archivo=/ruta/renacer.jks
+alias=renacer
+clave=...
+```
+
+Android solo acepta actualizar la app si va firmada con la misma clave, así que hay que guardarla y no compartirla.
+
 ## Estructura
 
 ```
