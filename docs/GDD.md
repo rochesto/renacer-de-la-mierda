@@ -114,6 +114,23 @@ Si el sistema pide menos movimiento, no hay destellos, congelación ni temblor.
 | Fusor de hielo | 3 hielo → 2 agua + 1 oxígeno | 10 s | — |
 | Horno de vidrio | arena → vidrio | — | — (se abre al llegar al desierto; 10 s, 4 arena → 1 vidrio) |
 
+#### Mesa de mezclas ← *en prueba, solo las 5 piezas de Piedra*
+
+6 + 6 de dos materiales dan una **pieza**. El robot lleva una sola y se gasta al acabar la lluvia (salir desde la pausa no la
+gasta). Las recetas se descubren: si no sale nada, se pierde 1 de cada material y hay una pista. Sale a partir de la tercera lluvia.
+
+| Pieza | Mezcla | Efecto |
+|---|---|---|
+| Cohete | gas + hierro | Los 3 primeros tiros de cada oleada explotan y lo que rompen deja el doble |
+| Escarcha | hielo + gas | La cámara lenta dura un 30 % más |
+| Casco | grava + hierro | Los 3 primeros golpes no aturden: rompe lo que golpea y deja todo su material |
+| Toldo | hielo + grava | Los 3 primeros aplastamientos de cada oleada no quitan material |
+| Baliza | gas + níquel | El material elegido pesa el triple al sortear qué cae |
+
+Medición con el bot, mismas lluvias con y sin pieza (unas 200 por caso): con bodega normal dan de +2 a +6 de material y con la
+grande hasta +13 (Toldo). La Baliza dobla el hierro (de 15 a 32) a cambio de grava. El bot no mide lo que ayudan Escarcha ni Casco.
+Faltan Trabuco (arena + hierro), Mecha (carbón + gas), Prisma (sal + níquel) y Aliado (circuitos + hierro).
+
 El gas no pasa por el taller: se guarda para las plantas de atmósfera de la Ciudad.
 
 **Gestos opcionales** (sobre el trabajo en curso, una vez por trabajo; la máquina se

@@ -90,6 +90,7 @@ js/style.js     el aspecto: fondo, meteoritos, robot e imán, del óxido al mund
 js/buildings.js dibujo de edificios, suelo de la ciudad y habitantes
 js/machines.js  dibujo del Taller, iconos de materiales, gestos y colores de los menús
 js/ending.js    la escena del final de cada ciudad
+js/mix.js       la mesa de mezclas: recetas y piezas del robot
 js/audio.js     efectos sintetizados con WebAudio
 js/music.js     la música: un tema por ciudad, por capas
 js/fx.js        efectos de romper y recoger (solo dibujo y sonido)

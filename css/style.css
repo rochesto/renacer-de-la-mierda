@@ -103,6 +103,26 @@ summary { cursor: pointer; color: #ffd24d; }
 #g-result { min-height: 1.4em; margin: 0; color: #ffd24d; font-weight: bold; }
 #gesture { background: rgba(5,6,12,0.96); }
 
+/* mesa de mezclas */
+#t-mix { display: flex; flex-direction: column; gap: 8px; background: var(--card); border: 2px solid var(--lo); box-shadow: inset 2px 2px 0 var(--hi), inset -2px -2px 0 var(--well); padding: 10px; }
+#t-mix h3 { margin: 0; }
+#x-mats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+#x-mats button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0; font-size: 11px; letter-spacing: 0; background: var(--well); color: var(--soft); border: 2px solid var(--edge); box-shadow: none; }
+#x-mats button b { color: #fff; font-size: 13px; }
+#x-mats button.on { border-color: #ffd24d; background: var(--hi); color: #fff; }
+#x-mats button:disabled { opacity: 0.4; }
+#x-go:disabled { background: var(--hi); color: var(--soft); opacity: 0.7; box-shadow: none; transform: none; }
+#x-msg { margin: 0; min-height: 2.6em; font-size: 13px; line-height: 1.3; color: var(--soft); }
+#x-msg.yes { color: #7fff9c; }
+#x-list { display: flex; flex-direction: column; gap: 6px; }
+.piece { background: var(--well); border: 2px solid var(--edge); padding: 6px 8px; font-size: 13px; }
+.piece.on { border-color: #ffd24d; }
+.piece b { color: #fff; }
+.piece .mb { margin-top: 6px; }
+#t-locked { max-width: none; }
+#t-locked p { margin: 6px 0; font-size: 12px; color: var(--soft); }
+#t-locked b { color: #fff; }
+
 /* ---------- ciudad ---------- */
 #ciudad { position: absolute; inset: 0; pointer-events: none; }
 .c-head { padding: 12px 14px; text-shadow: 1px 1px 0 #000; }

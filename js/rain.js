@@ -48,6 +48,11 @@
     salt: { text: 'SAL: CRISTALES QUE PERSIGUEN', c: '#ffb4a8', hits: () => 1, seek: 3 },
     sat: { text: 'SATELITE: ATRAE A LOS DEMAS', c: '#5cf0c8', hits: () => 1, pull: 95 },
   };
+  const ROCKET = { text: 'COHETE: EXPLOTA', c: '#ff8a3c', hits: () => 1, blast: 70 }; // pieza Cohete: el tiro explota, sea lo que sea
+  const CHARGES = 3;         // usos de Cohete y Toldo en cada oleada, y del Casco en toda la lluvia
+  const BAIT = 3;            // pieza Baliza: cuántas veces más cae lo que da el material elegido
+  const BAIT_TYPE = { grava: 'rock', hierro: 'metal', niquel: 'metal', agua: 'ice', gas: 'gas', arena: 'sand', carbon: 'coal', sal: 'salt', chip: 'sat' };
+  R.baitMats = (def) => R.MATS.filter((m) => def.meteors.some(([t]) => t === BAIT_TYPE[m]));
   // la primera vez que pasa algo se explica arriba y el tiempo va más despacio; cada aviso sale una sola vez
   const TIP_TIME = 3.4, TIP_SLOW = 0.3, TIP_AIM = 1.6; // TIP_AIM: cámara lenta de más con una munición nueva
   // dificultad: qué rompe a qué. shots: tus tiros rompen cualquier tamaño; sky: también los que chocan solos;
@@ -144,7 +149,10 @@
       this.tide = 0; this.tideT = rand(8, 12); this.tideH = 0; this.wells = []; this.sentry = null; this.sentryT = rand(6, 9); // mareas: el agua frena al robot y a lo que cae
       // primera lluvia: más corta, sin ráfagas y con instrucciones paso a paso
       this.mode = R.MODES[cfg.mode] || R.MODES.dificil;
-      this.slowMax = SLOW_MAX * (this.mode.slow || 1);
+      // pieza de la mesa de mezclas: charge es lo que le queda (las de oleada se recargan en cada una)
+      this.piece = cfg.piece ? cfg.piece.id : null; this.bait = cfg.piece ? cfg.piece.bait : null;
+      this.charge = CHARGES;
+      this.slowMax = SLOW_MAX * (this.mode.slow || 1) * (this.piece === 'escarcha' ? 1.3 : 1);
       this.tips = cfg.tips || null; this.tipNow = null; this.tipT = 0; // avisos ya vistos (se guardan con la partida)
       this.lesson = cfg.lesson ? { step: 0, t: 0 } : null;
       this.waves = this.lesson ? 2 : WAVES;
@@ -212,11 +220,20 @@
     // el robot atiende al dedo: con el tirachinas, mientras no tenga nada atrapado
     get driving() { return this.sling ? this.pointerActive && !this.held : this.robot.shield; }
 
+    // ---------- pieza de la mesa de mezclas ----------
+    ammo(h) { return this.piece === 'cohete' && this.charge > 0 && h.type !== 'gas' ? ROCKET : AMMO[h.type]; }
+    usePiece(x, y, text) {
+      this.charge--;
+      this.popup(x, y, text, '#ffd24d', 2);
+      this.particles(x, y + 8, 12, ['#ffd24d', '#ffffff'], 70, 0.4, 0);
+      R.audio.play('shield');
+    }
+
     // ---------- creación ----------
     spawnMeteor() {
       const a = this.atm;
       const easy = this.lesson && this.lesson.step < 2; // al aprender, solo roca y cerca del robot
-      const type = easy ? 'rock' : pick(this.def.meteors);
+      const type = easy ? 'rock' : pick(this.piece === 'baliza' ? this.def.meteors.map(([t, w]) => [t, t === BAIT_TYPE[this.bait] ? w * BAIT : w]) : this.def.meteors);
       // RIESGO: con más atmósfera llegan trozos más pequeños
       let size = pick([[3, 0.38 * (1 - a) + 0.03], [2, 0.42 - 0.12 * a], [1, 0.2 + 0.6 * a]]);
       if (easy && this.sling) size = Math.max(2, size);
@@ -295,7 +312,7 @@
       if (b.dead) return;
       b.dead = true;
       this.stats.broken++;
-      const g = ++this.gen;
+      const g = ++this.gen, rich = b.rich || this.rich; // lo que rompe un cohete deja el doble
       this.fx.shatter(b, chain, nx, ny);
 
       if (b.type === 'gas') {
@@ -305,7 +322,7 @@
       }
 
       if (b.size === 1) {
-        const n = (this.sling ? 2 : 1) + (Math.random() < (this.sling ? 0.4 : 0.35) ? 1 : 0);
+        const n = ((this.sling ? 2 : 1) + (Math.random() < (this.sling ? 0.4 : 0.35) ? 1 : 0)) * (rich ? 2 : 1);
         for (let i = 0; i < n; i++) {
           this.grain(this.matOf(b.type), b.x + rand(-1, 1), b.y, nx * power * 0.5 + rand(-45, 45), ny * power * 0.5 + rand(-70, -20));
         }
@@ -320,7 +337,7 @@
             kind: 'chunk', type: b.type, size: ns, r: R.RADIUS[ns],
             x: b.x + Math.cos(ang) * 2, y: b.y + Math.sin(ang) * 2,
             vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, g: GRAV,
-            chain, gen: g, armed: this.sling ? SLING_ARMED : ARMED_TIME, spr: Math.floor(Math.random() * 3),
+            chain, gen: g, rich, armed: this.sling ? SLING_ARMED : ARMED_TIME, spr: Math.floor(Math.random() * 3),
           });
         }
         this.shake = Math.max(this.shake, b.size === 3 ? 2.5 : 1.2);
@@ -340,7 +357,7 @@
       if (type === 'coal') return 'carbon';
       if (type === 'salt') return 'sal';
       if (type === 'sat') return 'chip';
-      return Math.random() < 0.7 ? 'hierro' : 'niquel';
+      return Math.random() < (this.piece === 'baliza' && this.bait === 'niquel' ? 0.3 : 0.7) ? 'hierro' : 'niquel';
     }
 
     // ---------- material en el suelo ----------
@@ -367,6 +384,10 @@
       return out;
     }
     crush(x, size) {
+      if (this.piece === 'toldo' && this.charge > 0 && this.ground.filter((g) => Math.abs(g.c * CW + 1 - x) <= CRUSH[size]).length >= 3) {
+        this.usePiece(Math.max(24, Math.min(this.W - 24, x)), this.groundY - 26, 'TOLDO!');
+        return;
+      }
       const lost = this.takeGround((gx) => Math.abs(gx - x) <= CRUSH[size]);
       if (!lost.length) return;
       this.stats.crushed += lost.length;
@@ -445,21 +466,22 @@
       if (this.stillT > 0.05 || this.aimT > GRACE_MAX) { this.anchor = { x: f.x, y: f.y }; this.settled = true; }
     }
     shotFrom(a) {
-      const h = this.held, m = AMMO[h.type], v = SHOT_SPEED * (m.speed || 1);
+      const h = this.held, m = this.ammo(h), v = SHOT_SPEED * (m.speed || 1);
       return { x: this.robot.x, y: this.heldY, size: m.fan ? 1 : h.size, r: m.fan ? R.RADIUS[1] : h.r, vx: Math.sin(a) * v, vy: -Math.cos(a) * v, g: m.g || SHOT_G };
     }
     // ángulos en los que sale: uno, o un abanico con la arena
     angles(a) {
-      const n = AMMO[this.held.type].fan ? AMMO[this.held.type].fan + (this.held.size - 2) * 2 : 1;
+      const m = this.ammo(this.held), n = m.fan ? m.fan + (this.held.size - 2) * 2 : 1;
       return Array.from({ length: n }, (_, i) => a + (i - (n - 1) / 2) * 0.13);
     }
     launch(a) {
-      const h = this.held, m = AMMO[h.type];
+      const h = this.held, m = this.ammo(h), rocket = m === ROCKET;
       for (const q of this.angles(a)) this.bodies.push(Object.assign(this.shotFrom(q), {
-        kind: 'chunk', shot: true, type: h.type, size: m.fan ? 1 : h.size, spr: h.spr, chain: 0, gen: ++this.gen, armed: 0,
+        kind: 'chunk', shot: true, rocket, type: h.type, size: m.fan ? 1 : h.size, spr: h.spr, chain: 0, gen: ++this.gen, armed: 0,
         hits: m.hits(h.size), power: h.size, // los perdigones pegan como el meteorito del que salen
       }));
       this.particles(this.robot.x, this.heldY + h.r, 8, [R.shieldColor, '#ffffff'], 70, 0.3, 0);
+      if (rocket) this.charge--;
       this.held = this.anchor = null;
       this.shake = Math.max(this.shake, 1);
       R.audio.play('sling', h.size);
@@ -524,8 +546,9 @@
     updateShots() {
       for (const s of this.bodies) {
         if (!s.shot || s.dead) continue;
+        this.rich = !!s.rocket;
         this.ceiling(s);
-        if (!this.fx.calm) this.parts.push({ x: s.x + rand(-s.r, s.r) * 0.6, y: s.y + rand(-s.r, s.r) * 0.6, vx: 0, vy: 0, life: 0.25, max: 0.25, g: 0, c: AMMO[s.type].c });
+        if (!this.fx.calm) this.parts.push({ x: s.x + rand(-s.r, s.r) * 0.6, y: s.y + rand(-s.r, s.r) * 0.6, vx: 0, vy: 0, life: 0.25, max: 0.25, g: 0, c: (s.rocket ? ROCKET : AMMO[s.type]).c });
         const e = this.sentry;
         if (e && !e.friend && Math.hypot(e.x - s.x, e.y - s.y) < SENTRY_R + s.r + HIT_PAD) {
           this.befriend();
@@ -537,7 +560,7 @@
           if (o === s || o.dead || o.shot || o.kind !== 'chunk' || o.armed > 0) continue;
           if (Math.hypot(o.x - s.x, o.y - s.y) >= s.r + o.r + HIT_PAD) continue;
           const v = Math.hypot(s.vx, s.vy) || 1, nx = s.vx / v, ny = s.vy / v;
-          const m = AMMO[s.type];
+          const m = s.rocket ? ROCKET : AMMO[s.type];
           if (!this.mode.shots && o.size > s.power && !m.blast) {
             this.shotHits++;
             this.clank(s, o, HIT_PAD);
@@ -554,6 +577,7 @@
           if (--s.hits <= 0) { this.spend(s, nx, ny); break; }
         }
       }
+      this.rich = false;
     }
     // rompe todo lo que hay en un radio
     boom(x, y, rad, chain, color, power) {
@@ -568,7 +592,7 @@
     }
     // la munición se gasta: explota, congela o se rompe sin más
     spend(s, nx, ny) {
-      const m = AMMO[s.type], c = s.chain;
+      const m = s.rocket ? ROCKET : AMMO[s.type], c = s.chain;
       this.breakBody(s, c, -nx * 0.4, -0.8, 120);
       if (m.blast) this.boom(s.x, s.y, m.blast + s.size * 7, c, m.c, s.power);
       // los cristales pegan como el meteorito del que salen; ellos ya no se dividen más
@@ -597,7 +621,7 @@
     }
     // trayectoria con sus rebotes y lo que hará al dar: cada munición se ve distinta antes de soltar
     drawPath(ctx, a, thin) {
-      const m = AMMO[this.held.type], s = this.shotFrom(a), dt = 1 / 120, T = (this.up.escudo ? 1.5 : 1) * (thin ? 0.6 : 1);
+      const m = this.ammo(this.held), s = this.shotFrom(a), dt = 1 / 120, T = (this.up.escudo ? 1.5 : 1) * (thin ? 0.6 : 1);
       const seen = new Set(), ring = (x, y, r) => {
         const n = Math.ceil(r * 1.6);
         for (let i = 0; i < n; i++) { const q = (i / n) * Math.PI * 2 + this.time * 2; ctx.fillRect(R.snap(x + Math.cos(q) * r), R.snap(y + Math.sin(q) * r), 1.5, 1.5); }
@@ -668,7 +692,7 @@
       // en la franja del dedo: desde dónde tiras y hasta dónde
       if (aiming && !this.demo) {
         const p = this.anchor, f = this.finger, n = Math.ceil(Math.hypot(f.x - p.x, f.y - p.y) / 3);
-        ctx.fillStyle = AMMO[h.type].c;
+        ctx.fillStyle = this.ammo(h).c;
         ctx.globalAlpha = 0.7;
         for (let i = 0; i < 12; i++) { const q = (i / 12) * Math.PI * 2; ctx.fillRect(R.snap(p.x + Math.cos(q) * 5), R.snap(p.y + Math.sin(q) * 5), 1, 1); }
         for (let i = 0; i <= n; i++) ctx.fillRect(R.snap(p.x + ((f.x - p.x) * i) / (n || 1)), R.snap(p.y + ((f.y - p.y) * i) / (n || 1)), 1.5, 1.5);
@@ -687,7 +711,7 @@
       }
       R.blit(ctx, spr, R.snap(hx) - spr.width / R.PX / 2, R.snap(hy) - spr.height / R.PX / 2);
       // qué munición es: aro de su color y nombre
-      const m = AMMO[h.type];
+      const m = this.ammo(h);
       ctx.fillStyle = m.c;
       for (let i = 0; i < 10; i++) { const q = (i / 10) * Math.PI * 2 + this.time * 4; ctx.fillRect(R.snap(hx + Math.cos(q) * (h.r + 3)), R.snap(hy + Math.sin(q) * (h.r + 3)), 1.5, 1.5); }
       if (!this.demo) {
@@ -704,6 +728,15 @@
 
     // algo grande te cae encima sin escudo: golpe y aturdimiento
     bump(b) {
+      if (this.piece === 'casco' && this.charge > 0) {
+        this.robot.safe = SAFE_TIME;
+        // lo rompe entero de un cabezazo y todo su material cae al lado
+        b.dead = true; this.stats.broken++; this.fx.shatter(b, 1, 0, -1);
+        for (let i = 0; i < b.size * b.size * 2; i++) this.settle(this.matOf(b.type), b.x + rand(-14, 14));
+        this.usePiece(this.robot.x, this.groundY - 44, 'CASCO!');
+        this.shake = 2;
+        return;
+      }
       this.robot.stun = 0.8;
       this.dropHeld();
       if (this.sling) { this.robot.safe = 0.8 + SAFE_TIME; }
@@ -1095,6 +1128,7 @@
         this.wave = 0;
       }
       this.phase = 'cae'; this.waveT = 0; this.spawnT = 0.5;
+      if (this.piece === 'cohete' || this.piece === 'toldo') this.charge = CHARGES;
       this.robot.shield = this.pointerActive && !this.sling; // si no has soltado el dedo, sigues con el escudo
       if (this.robot.shield) R.audio.play('shield');
     }
@@ -1359,6 +1393,12 @@
       if (!this.lesson && !this.ended) {
         const t = this.phase === 'recoge' ? 'RECOGIENDO...' : `OLEADA ${this.wave + 1}/${this.waves}`;
         R.drawText(ctx, t, 5, 28, this.phase === 'recoge' ? '#f2c14e' : '#ffffff');
+      }
+
+      if (this.piece && !this.ended) {
+        const p = R.PIECES[this.piece], fixed = this.piece === 'escarcha' || this.piece === 'baliza';
+        const t = p.hud + (!fixed ? ' ' + this.charge : this.piece === 'baliza' ? ': ' + R.MAT_INFO[this.bait].name.toUpperCase().normalize('NFD').replace(/[^A-Z ]/g, '') : '');
+        R.drawText(ctx, t, 5, this.lesson ? 28 : 37, fixed || this.charge > 0 ? '#ffd24d' : '#8a8478');
       }
 
       // bodega segmentada por material

@@ -37,6 +37,7 @@
       <div id="test-on" class="hidden"><span>Partida de prueba: <b id="test-name"></b></span><button id="test-back" class="mini">Volver a la mía</button></div>
       <div class="mission"></div>
       <button id="btn-play" class="big">Empezar lluvia</button>
+      <button id="btn-piece" class="ghost mini hidden"></button>
       <div class="actions">
         <button id="btn-taller" class="ghost">Taller <span id="badge"></span></button>
         <button id="btn-ciudad" class="ghost">Ciudad</button>
@@ -80,6 +81,7 @@
         <p><b>Saltar a una ciudad</b></p>
         <div id="test-cities"></div>
         <button id="test-resume" class="mini hidden"></button>
+        <button id="lab-fill" class="mini hidden">Llenar el almacén (solo en la de prueba)</button>
         <p class="small">Empieza una partida de prueba con las ciudades anteriores terminadas. La tuya se queda guardada y vuelves cuando quieras.</p>
         <label class="row">Atmósfera extra <input id="atm" type="range" min="0" max="100" step="5" value="0"> <span id="atm-val">0%</span></label>
         <label class="row">Aspecto <input id="look" type="range" min="-5" max="100" step="5" value="-5"> <span id="look-val">auto</span></label>
@@ -112,7 +114,18 @@
       <div class="mission"></div>
       <p id="t-news" class="news hidden"></p>
       <div id="t-stock" class="stock"></div>
+      <div id="t-mix" class="hidden">
+        <h3>Mesa de mezclas</h3>
+        <p class="small">Junta 6 de dos materiales. Si sale una pieza, el robot la gasta en una lluvia.</p>
+        <div id="x-mats"></div>
+        <button id="x-go"></button>
+        <p id="x-msg" role="status"></p>
+        <div id="x-list"></div>
+        <p id="x-left" class="small"></p>
+      </div>
+      <h3>Máquinas</h3>
       <div id="t-machines"></div>
+      <details id="t-locked"><summary></summary><div></div></details>
       <h3>Robot</h3>
       <div id="t-robot"></div>
       <p class="small">Las colas siguen avanzando mientras juegas, también durante la lluvia. Toca un trabajo en espera para cancelarlo y recuperar el material.</p>
@@ -178,6 +191,7 @@
   <script src="js/music.js"></script>
   <script src="js/fx.js"></script>
   <script src="js/rain.js"></script>
+  <script src="js/mix.js"></script>
   <script src="js/workshop.js"></script>
   <script src="js/city.js"></script>
   <script src="js/story.js"></script>

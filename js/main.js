@@ -26,6 +26,7 @@
   fixSave();
   let workshop = new R.Workshop(save);
   let city = new R.City(save);
+  let mix = new R.Mix(save);
   let story = new R.Story(save, city);
   const track = () => { workshop.onMade = (k, v) => story.add(k, v); };
   track();
@@ -182,7 +183,7 @@
     game = new R.Rain(Math.round(W * z), Math.round(H * z), {
       zoom: z,
       atm: totalAtm(), look, lookFrom, city, lesson: story.firstRain, townMax: city.id === 'piedra' && !story.finished ? 1 : 0,
-      upgrades: activeUpgrades(), control: control(), mode: mode(), tips: save.tips || (save.tips = {}),
+      upgrades: activeUpgrades(), control: control(), mode: mode(), tips: save.tips || (save.tips = {}), piece: control() === 'tiro' ? mix.piece : null,
       onEnd: showResults,
     });
   }
@@ -190,7 +191,7 @@
   function showTitle() {
     state = 'title';
     showOnly('title');
-    refreshStock(); refreshTest();
+    refreshStock(); refreshTest(); refreshPiece();
     refreshCycles();
     startDemo();
   }
@@ -203,6 +204,7 @@
   function showResults(res) {
     state = 'results';
     save.runs++;
+    const used = game.piece; mix.spend(used);
     save.bestChain = Math.max(save.bestChain, res.bestChain);
     for (const m of R.MATS) { save.stock[m] += res.cargo[m]; story.add(m, res.cargo[m]); }
     story.add('amigo', res.stats.friends);
@@ -233,7 +235,7 @@
     }
     const s = res.stats;
     const t = Math.floor(res.time);
-    $('res-stats').innerHTML =
+    $('res-stats').innerHTML = (used ? `Pieza gastada: <b>${R.PIECES[used].name}</b>${mix.d.on === used ? ` (te quedan ${mix.count(used)})` : ''}<br>` : '') +
       `Bodega ${res.load}/${res.capacity} en ${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')} · <b>${perMin} u/min</b><br>` +
       `Mejor cadena x${res.bestChain} · Meteoritos ${s.meteors} · Roturas ${s.broken}<br>` +
       `Material aplastado ${s.crushed} · Meteoritos sin parar ${s.lostGround}`;
@@ -547,8 +549,9 @@
   });
   function useSave(s) {
     save = s; fixSave(); workshop = new R.Workshop(save); city = new R.City(save);
+    mix = new R.Mix(save); mixA = mixB = null; mixSay('');
     story = new R.Story(save, city); track(); justDone = []; missionKey = ''; cycleT = -1; refreshCycles();
-    buildTaller(); buildRobot(); persist(); refreshStock(); refreshTest(); startDemo();
+    buildTaller(); buildRobot(); persist(); refreshStock(); refreshTest(); refreshPiece(); startDemo();
   }
 
   // ---------- pasar la partida: un código de texto que se copia y se pega ----------
@@ -635,7 +638,7 @@
   }
   function storedTest() { try { return JSON.parse(localStorage.getItem(TEST_KEY)); } catch (e) { return null; } }
   function refreshTest() {
-    $('test-on').classList.toggle('hidden', !mine);
+    $('test-on').classList.toggle('hidden', !mine); $('lab-fill').classList.toggle('hidden', !mine);
     $('test-name').textContent = city.def.name;
     const old = mine ? null : storedTest();
     $('test-resume').classList.toggle('hidden', !old);
@@ -649,6 +652,7 @@
   }
   $('test-resume').addEventListener('click', () => { const s = storedTest(); if (s) startTest(Object.assign(freshSave(), s)); $('title').scrollTop = 0; });
   $('test-back').addEventListener('click', endTest);
+  $('lab-fill').addEventListener('click', () => { if (!mine) return; for (const m of ALL_MATS) save.stock[m] = Math.max(60, save.stock[m]); persist(); refreshStock(); showTaller(); $('taller').scrollTop = 0; });
 
 
   // ---------- taller ----------
@@ -659,18 +663,23 @@
     lockKey = lockState();
     const box = $('t-machines');
     box.innerHTML = '';
+    for (const k in cards) delete cards[k];
+    const locked = R.MACHINES.filter((m) => R.machineLocked(m, save));
+    $('t-locked').classList.toggle('hidden', !locked.length);
+    $('t-locked').firstChild.textContent = `Máquinas por abrir: ${locked.length}`;
+    $('t-locked').lastChild.innerHTML = locked.map((m) => `<p><b>${m.name}.</b> ${m.locked}${m.pop ? ` Con ${m.pop} humanos.` : ''}</p>`).join('');
     for (const m of R.MACHINES) {
+      if (R.machineLocked(m, save)) continue;
       const el = document.createElement('div');
-      el.className = 'mach' + (R.machineLocked(m, save) ? ' locked' : '');
+      el.className = 'mach';
       el.innerHTML =
         '<canvas width="80" height="80"></canvas><div class="mi"><div class="mh"><b></b><span></span></div>' +
-        (R.machineLocked(m, save) ? '' :
-          '<div class="queue">' + '<i class="slot"><span></span></i>'.repeat(R.QUEUE_MAX) + '</div>' +
+        ('<div class="queue">' + '<i class="slot"><span></span></i>'.repeat(R.QUEUE_MAX) + '</div>' +
           '<div class="mb"><button data-a="1">+1</button><button data-a="5">Llenar</button>' +
           (m.gesture ? '<button data-a="g" class="gest"></button>' : '') + '</div>') +
         '</div>';
       el.querySelector('b').textContent = m.name;
-      el.querySelector('.mh span').textContent = R.machineLocked(m, save) ? m.locked + (m.pop ? ` Con ${m.pop} humanos.` : '') : `${R.recipeText(m)} · ${m.time} s`;
+      el.querySelector('.mh span').textContent = `${R.recipeText(m)} · ${m.time} s`;
       if (m.gesture) el.querySelector('.gest').textContent = m.gestureName + ' ★';
       el.querySelectorAll('.mb button').forEach((b) => b.addEventListener('click', () => {
         R.audio.init();
@@ -685,6 +694,69 @@
       cards[m.id] = { el, cv: el.querySelector('canvas').getContext('2d'), slots: [...el.querySelectorAll('.slot')], btns: [...el.querySelectorAll('.mb button')] };
     }
   }
+
+  // ---------- mesa de mezclas ----------
+  let mixA = null, mixB = null, mixKey = '';
+  const mixOpen = () => control() === 'tiro' && (save.runs >= 2 || !!mine);
+  function mixSay(text, good) { $('x-msg').textContent = text; $('x-msg').classList.toggle('yes', !!good); }
+  const matName = (m) => R.MAT_INFO[m].name;
+  function pieceText(id) { return R.PIECES[id].desc; }
+  function refreshMix() {
+    const open = mixOpen(), d = mix.d;
+    const k = JSON.stringify([open, mixA, mixB, d, save.at, R.MATS.map((m) => save.stock[m])]);
+    if (k === mixKey) return;
+    mixKey = k;
+    $('t-mix').classList.toggle('hidden', !open);
+    if (!open) return;
+    $('x-mats').innerHTML = R.MATS.filter(shown).map((m) => `<button data-m="${m}" class="${m === mixA || m === mixB ? 'on' : ''}" aria-pressed="${m === mixA || m === mixB}"${save.stock[m] < R.MIX_COST && m !== mixA && m !== mixB ? ' disabled' : ''}>${R.matIcon(m)}<span>${matName(m)}</span><b>${save.stock[m]}</b></button>`).join('');
+    const both = mixA && mixB, done = both && mix.tried(mixA, mixB);
+    $('x-go').disabled = !mix.canMix(mixA, mixB) || done;
+    $('x-go').textContent = !both ? 'Elige dos materiales' : done ? 'Esto ya lo probaste' : `Mezclar ${matName(mixA).toLowerCase()} y ${matName(mixB).toLowerCase()}`;
+    const baits = R.baitMats(city.def);
+    if (!baits.includes(d.bait)) d.bait = baits[0];
+    $('x-list').innerHTML = d.known.map((id) => {
+      const p = R.PIECES[id], on = d.on === id, n = mix.count(id), [a, b] = p.mix;
+      return `<div class="piece${on ? ' on' : ''}"><b>${p.name}</b> · tienes ${n}<br>${pieceText(id)}<div class="mb">` +
+        `<button data-on="${id}"${n ? '' : ' disabled'}>${on ? 'Quitar del robot' : 'Montar'}</button>` +
+        `<button data-mix="${id}"${mix.canMix(a, b) ? '' : ' disabled'}>Hacer otra (${matName(a).toLowerCase()} y ${matName(b).toLowerCase()})</button>` +
+        (p.bait ? `<button data-bait="1">Atrae: ${matName(d.bait).toLowerCase()}</button>` : '') + '</div></div>';
+    }).join('');
+    const left = Object.keys(R.PIECES).length - d.known.length;
+    $('x-left').textContent = left ? `Quedan ${left} piezas por descubrir. Si una mezcla no sale, recuperas casi todo.` : 'Ya conoces todas las piezas.';
+  }
+  function doMix(a, b) {
+    R.audio.init();
+    const r = mix.mix(a, b); if (!r) return;
+    if (r.ok) mixSay(r.fresh ? `¡Has descubierto: ${R.PIECES[r.id].name}! ${pieceText(r.id)}` : `Otra pieza: ${R.PIECES[r.id].name}.`, true);
+    else mixSay(`No ha salido nada. ${r.text}`);
+    R.audio.play(r.ok ? 'end' : 'thud');
+    if (r.ok) mixA = mixB = null;
+    persist(); refreshTaller();
+  }
+  function nextBait() { const l = R.baitMats(city.def); mix.d.bait = l[(l.indexOf(mix.d.bait) + 1) % l.length]; persist(); }
+  $('x-mats').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    const m = b.dataset.m;
+    if (m === mixA) { mixA = mixB; mixB = null; } else if (m === mixB) mixB = null; else if (!mixA) mixA = m; else mixB = m;
+    refreshMix();
+  });
+  $('x-go').addEventListener('click', () => doMix(mixA, mixB));
+  $('x-list').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.mix) return doMix(...R.PIECES[b.dataset.mix].mix);
+    if (b.dataset.on) { mix.mount(b.dataset.on); persist(); } else nextBait();
+    refreshMix();
+  });
+  // en el menú: qué pieza lleva el robot; cada toque pasa a la siguiente
+  function refreshPiece() {
+    const have = mix.d.known.filter((id) => mix.count(id)), p = mix.piece;
+    $('btn-piece').classList.toggle('hidden', !have.length || control() !== 'tiro');
+    $('btn-piece').textContent = 'Pieza: ' + (p ? R.PIECES[p.id].name + (p.id === 'baliza' ? ` (${matName(p.bait).toLowerCase()})` : '') : 'ninguna');
+  }
+  $('btn-piece').addEventListener('click', () => {
+    const l = [null, ...mix.d.known.filter((id) => mix.count(id))];
+    mix.d.on = l[(l.indexOf(mix.d.on) + 1) % l.length]; persist(); refreshPiece();
+  });
 
   const robotRows = {};
   function buildRobot() {
@@ -719,7 +791,7 @@
 
   let stockKey = '';
   function refreshTaller() {
-    refreshRobot();
+    refreshRobot(); refreshMix();
     const key = ALL_MATS.map((m) => save.stock[m]).join(',');
     if (key !== stockKey) {
       stockKey = key;
@@ -857,6 +929,7 @@
   if (!game) startDemo();
   refreshStock();
   refreshTest();
+  refreshPiece();
   refreshCycles();
   refreshMissions();
   requestAnimationFrame(frame);
