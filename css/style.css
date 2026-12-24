@@ -191,3 +191,5 @@ h3 { margin: 0; font-size: 17px; color: #ffd24d; }
 #mode-text { margin-top: 6px; text-align: center; }
 #install { width: 100%; max-width: 320px; }
 #install .small { text-align: center; }
+#pass-code { display: block; width: 100%; margin: 6px 0; padding: 6px; font: 16px ui-monospace, Menlo, Consolas, monospace; background: #0a0d16; color: #e8ecf5; border: 2px solid var(--edge); resize: none; -webkit-user-select: text; user-select: text; }
+#pass .small { margin: 6px 0; }

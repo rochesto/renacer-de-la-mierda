@@ -475,6 +475,8 @@ aplasta mucho menos material (§3.1).
 - **Guardado**: `localStorage`.
 - **Web instalable**: con `manifest.webmanifest` y `sw.js` se instala desde el navegador, a pantalla completa y sin
   conexión. Una versión nueva se descarga aparte y entra cuando el jugador toca el aviso del menú.
+- **Pasar la partida**: el menú la copia como un código de texto y la carga en otro sitio, con confirmación y «Deshacer».
+  Solo se aceptan datos sencillos y conocidos, porque el código puede venir de cualquiera.
 - **Publicación en tiendas**: empaquetar la misma web con **Capacitor** para Android e iOS.
 
 ## 10. Hoja de ruta

@@ -522,6 +522,59 @@
     buildTaller(); buildRobot(); persist(); refreshStock(); refreshTest(); startDemo();
   }
 
+  // ---------- pasar la partida: un código de texto que se copia y se pega ----------
+  const PASS = 'RENACER1.';
+  const sum = (s) => { let h = 7; for (let i = 0; i < s.length; i++) h = (Math.imul(h, 31) + s.charCodeAt(i)) >>> 0; return h.toString(36); };
+  function packSave(s) {
+    const bytes = new TextEncoder().encode(JSON.stringify(s));
+    let b = ''; for (const x of bytes) b += String.fromCharCode(x);
+    const t = btoa(b);
+    return PASS + sum(t) + '.' + t;
+  }
+  // el código puede venir de cualquiera: solo se aceptan datos sencillos, nunca texto que la página pueda interpretar
+  function clean(v, depth = 0) {
+    if (typeof v === 'boolean' || (typeof v === 'number' && isFinite(v)) || v === null) return v;
+    if (typeof v === 'string' && /^[^<>&"'`]{0,60}$/.test(v)) return v;
+    if (typeof v !== 'object' || depth > 8) throw new Error('dato raro');
+    if (Array.isArray(v)) return v.slice(0, 200).map((x) => clean(x, depth + 1));
+    const o = {};
+    for (const [k, x] of Object.entries(v)) if (/^[A-Za-z]\w{0,30}$/.test(k) && k !== 'constructor') o[k] = clean(x, depth + 1);
+    return o;
+  }
+  function unpackSave(code) {
+    const [, h, t] = code.replace(/\s+/g, '').match(/^RENACER1\.(\w+)\.([A-Za-z0-9+/=]+)$/) || [];
+    if (!t || sum(t) !== h) throw new Error('incompleto');
+    const s = Object.assign(freshSave(), clean(JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t), (c) => c.charCodeAt(0))))));
+    const okCity = (c) => !c || !c.buildings || (Array.isArray(c.buildings) && c.buildings.every((b) => b && R.BUILDINGS[b.type]));
+    if ((s.at && !R.CITIES[s.at]) || !s.stock || !s.settings || !Array.isArray(s.history) || !okCity(s.city)) throw new Error('no es una partida');
+    for (const [id, c] of Object.entries(s.cities || {})) if (!R.CITIES[id] || !c || !okCity(c.city)) throw new Error('no es una partida');
+    return s;
+  }
+  let incoming = null, before = null;
+  const passSay = (text, yes, undo) => { $('pass-msg').textContent = text; $('pass-yes').classList.toggle('hidden', !yes); $('pass-undo').classList.toggle('hidden', !undo); };
+  function putSave(s) { // siempre sobre tu partida, nunca sobre la de prueba
+    endTest();
+    const old = JSON.parse(JSON.stringify(save));
+    try { useSave(s); } catch (e) { useSave(old); throw e; }
+    refreshSound(); refreshMode();
+    return old;
+  }
+  $('pass-copy').addEventListener('click', () => {
+    const box = $('pass-code');
+    box.value = packSave(mine || save); box.focus(); box.select();
+    const hand = () => passSay('Tu partida está en el recuadro: mantén el dedo sobre el código y elige Copiar.');
+    try { navigator.clipboard.writeText(box.value).then(() => passSay('Copiada. Pégala en el otro sitio y toca «Cargar esta partida».'), hand); } catch (e) { hand(); }
+  });
+  $('pass-load').addEventListener('click', () => {
+    try { incoming = unpackSave($('pass-code').value); } catch (e) { incoming = null; return passSay('Ese código no vale o está incompleto. Cópialo entero, desde RENACER1 hasta el final.'); }
+    passSay(`Partida en ${R.CITIES[incoming.at || 'piedra'].name}, con ${incoming.runs | 0} lluvias. Va a sustituir a la que tienes aquí (${(mine || save).runs} lluvias).`, true);
+  });
+  $('pass-yes').addEventListener('click', () => {
+    try { before = putSave(incoming); passSay('Partida cargada.', false, true); $('pass-code').value = ''; } catch (e) { passSay('No se ha podido cargar. La tuya sigue como estaba.'); }
+    incoming = null;
+  });
+  $('pass-undo').addEventListener('click', () => { if (before) putSave(before); before = null; passSay('Vuelves a tener la de antes.'); });
+
   // ---------- partida de prueba: saltar a cualquier ciudad sin tocar la tuya ----------
   // llega con las ciudades anteriores terminadas y lo que suele tener un jugador a esas alturas
   function testSave(id) {
