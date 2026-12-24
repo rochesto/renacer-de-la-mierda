@@ -114,7 +114,7 @@ Si el sistema pide menos movimiento, no hay destellos, congelación ni temblor.
 | Fusor de hielo | 3 hielo → 2 agua + 1 oxígeno | 10 s | — |
 | Horno de vidrio | arena → vidrio | — | — (se abre al llegar al desierto; 10 s, 4 arena → 1 vidrio) |
 
-#### Mesa de mezclas ← *en prueba, solo las 5 piezas de Piedra*
+#### Mesa de mezclas ← *jugable en el prototipo*
 
 6 + 6 de dos materiales dan una **pieza**. El robot lleva una sola y se gasta al acabar la lluvia (salir desde la pausa no la
 gasta). Las recetas se descubren: si no sale nada, se pierde 1 de cada material y hay una pista. Sale a partir de la tercera lluvia.
@@ -126,10 +126,16 @@ gasta). Las recetas se descubren: si no sale nada, se pierde 1 de cada material 
 | Casco | grava + hierro | Los 3 primeros golpes no aturden: rompe lo que golpea y deja todo su material |
 | Toldo | hielo + grava | Los 3 primeros aplastamientos de cada oleada no quitan material |
 | Baliza | gas + níquel | El material elegido pesa el triple al sortear qué cae |
+| Trabuco (Desierto) | arena + hierro | Los 5 primeros tiros de cada oleada sueltan dos perdigones más, que no dejan material |
+| Mecha (Helada) | carbón + gas | Lo primero que rompe cada tiro explota |
+| Prisma (Costa) | sal + níquel | El tiro se curva hacia lo que tiene más cerca de su camino |
+| Aliado (Capital) | circuitos + hierro | Un centinela amigo rompe hasta 9 meteoritos en cada oleada |
+
+Cada pieza aparece al llegar a la ciudad de su material, y después sirve en todas.
 
 Medición con el bot, mismas lluvias con y sin pieza (unas 200 por caso): con bodega normal dan de +2 a +6 de material y con la
 grande hasta +13 (Toldo). La Baliza dobla el hierro (de 15 a 32) a cambio de grava. El bot no mide lo que ayudan Escarcha ni Casco.
-Faltan Trabuco (arena + hierro), Mecha (carbón + gas), Prisma (sal + níquel) y Aliado (circuitos + hierro).
+Las cuatro de las otras ciudades dan de +3 a +8. El Trabuco sin límite de usos daba +28 con la bodega grande, por eso son 5.
 
 El gas no pasa por el taller: se guarda para las plantas de atmósfera de la Ciudad.
 

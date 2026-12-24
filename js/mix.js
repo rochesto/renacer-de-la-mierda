@@ -20,6 +20,17 @@
       hint: { niquel: 'El níquel brilla y llama la atención: falta algo que lo encienda.', gas: 'El gas podría encender una luz: falta un metal dorado.' } },
   };
 
+  Object.assign(R.PIECES, {
+    trabuco: { name: 'Trabuco', from: 'desierto', mix: ['arena', 'hierro'], desc: 'Los 5 primeros tiros de cada oleada sueltan además dos perdigones.', hud: 'TRABUCO',
+      hint: { arena: 'La arena saldría disparada en granos: falta un cañón resistente.', hierro: 'Un cañón de hierro necesita algo menudo que disparar.' } },
+    mecha: { name: 'Mecha', from: 'helada', mix: ['carbon', 'gas'], desc: 'Lo primero que rompe cada tiro explota.', hud: 'MECHA',
+      hint: { carbon: 'El carbón arde despacio: algo inflamable lo avivaría.', gas: 'El gas prendería de golpe con algo que ya arda.' } },
+    prisma: { name: 'Prisma', from: 'costa', mix: ['niquel', 'sal'], desc: 'Tus tiros se curvan solos hacia el meteorito que tengan más a mano.', hud: 'PRISMA',
+      hint: { sal: 'Los cristales de sal señalan a algún sitio: falta un metal que los guíe.', niquel: 'El níquel atrae: con algo transparente sabría adónde ir.' } },
+    aliado: { name: 'Aliado', from: 'capital', mix: ['chip', 'hierro'], desc: 'En cada oleada te ayuda un centinela amigo.', hud: 'ALIADO',
+      hint: { chip: 'Los circuitos piensan, pero no tienen cuerpo: falta una carcasa dura.', hierro: 'Una carcasa de hierro necesita algo que piense.' } },
+  });
+
   const key = (a, b) => [a, b].sort().join('+');
   const RECIPES = {};
   for (const [id, p] of Object.entries(R.PIECES)) RECIPES[key(...p.mix)] = id;
@@ -34,13 +45,16 @@
       if (!R.PIECES[d.on] || !(d.have[d.on] > 0)) d.on = null;
       if (!R.MATS.includes(d.bait)) d.bait = 'hierro';
     }
+    // piezas que se pueden hacer con lo que cae en las ciudades visitadas
+    get open() { return Object.keys(R.PIECES).filter((id) => !R.PIECES[id].from || R.cityVisited(this.save, R.PIECES[id].from)); }
+    get left() { return this.open.filter((id) => !this.d.known.includes(id)).length; }
     count(id) { return this.d.have[id] || 0; }
     canMix(a, b) { return !!a && !!b && a !== b && this.save.stock[a] >= R.MIX_COST && this.save.stock[b] >= R.MIX_COST; }
     tried(a, b) { return this.d.tried.includes(key(a, b)); }
     // qué falta para acertar con alguno de los dos; cada vez una pista distinta si hay varias
     hint(a, b) {
       const out = [];
-      for (const [id, p] of Object.entries(R.PIECES)) if (!this.d.known.includes(id)) for (const m of [a, b]) if (p.hint[m]) out.push(p.hint[m]);
+      for (const id of this.open) if (!this.d.known.includes(id)) for (const m of [a, b]) if (R.PIECES[id].hint[m]) out.push(R.PIECES[id].hint[m]);
       return out.length ? out[this.d.tried.length % out.length] : 'Con esto no sale nada útil.';
     }
     mix(a, b) {

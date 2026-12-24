@@ -721,8 +721,8 @@
         `<button data-mix="${id}"${mix.canMix(a, b) ? '' : ' disabled'}>Hacer otra (${matName(a).toLowerCase()} y ${matName(b).toLowerCase()})</button>` +
         (p.bait ? `<button data-bait="1">Atrae: ${matName(d.bait).toLowerCase()}</button>` : '') + '</div></div>';
     }).join('');
-    const left = Object.keys(R.PIECES).length - d.known.length;
-    $('x-left').textContent = left ? `Quedan ${left} piezas por descubrir. Si una mezcla no sale, recuperas casi todo.` : 'Ya conoces todas las piezas.';
+    const left = mix.left, more = mix.open.length < Object.keys(R.PIECES).length;
+    $('x-left').textContent = left ? `${left > 1 ? `Quedan ${left} piezas` : 'Queda 1 pieza'} por descubrir. Si una mezcla no sale, recuperas casi todo.` : more ? 'Ya conoces todas las piezas de aquí. En otras ciudades hay materiales para más.' : 'Ya conoces todas las piezas.';
   }
   function doMix(a, b) {
     R.audio.init();

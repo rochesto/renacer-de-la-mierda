@@ -49,7 +49,14 @@
     sat: { text: 'SATELITE: ATRAE A LOS DEMAS', c: '#5cf0c8', hits: () => 1, pull: 95 },
   };
   const ROCKET = { text: 'COHETE: EXPLOTA', c: '#ff8a3c', hits: () => 1, blast: 70 }; // pieza Cohete: el tiro explota, sea lo que sea
-  const CHARGES = 3;         // usos de Cohete y Toldo en cada oleada, y del Casco en toda la lluvia
+  const PELLET = { c: '#ffe08a', hits: () => 1 }; // perdigones del Trabuco
+  const PELLET_A = 0.22;     // cuánto se abren (radianes)
+  const MECHA = 40;          // radio de la explosión de la Mecha
+  const STEER = 6, STEER_R = 120; // Prisma: cuánto gira el tiro (rad/s) y desde dónde nota un meteorito
+  const ALLY = { left: 9, gap: 1.6 }; // Aliado: cuántos rompe por oleada y cada cuánto
+  // piezas con usos contados: en cada oleada, salvo el Casco, que es para toda la lluvia
+  const USES = { cohete: 3, toldo: 3, trabuco: 5, casco: 3 };
+  const shotAmmo = (s) => (s.rocket ? ROCKET : s.pellet ? PELLET : AMMO[s.type]);
   const BAIT = 3;            // pieza Baliza: cuántas veces más cae lo que da el material elegido
   const BAIT_TYPE = { grava: 'rock', hierro: 'metal', niquel: 'metal', agua: 'ice', gas: 'gas', arena: 'sand', carbon: 'coal', sal: 'salt', chip: 'sat' };
   R.baitMats = (def) => R.MATS.filter((m) => def.meteors.some(([t]) => t === BAIT_TYPE[m]));
@@ -151,7 +158,7 @@
       this.mode = R.MODES[cfg.mode] || R.MODES.dificil;
       // pieza de la mesa de mezclas: charge es lo que le queda (las de oleada se recargan en cada una)
       this.piece = cfg.piece ? cfg.piece.id : null; this.bait = cfg.piece ? cfg.piece.bait : null;
-      this.charge = CHARGES;
+      this.charge = USES[this.piece] || 0;
       this.slowMax = SLOW_MAX * (this.mode.slow || 1) * (this.piece === 'escarcha' ? 1.3 : 1);
       this.tips = cfg.tips || null; this.tipNow = null; this.tipT = 0; // avisos ya vistos (se guardan con la partida)
       this.lesson = cfg.lesson ? { step: 0, t: 0 } : null;
@@ -311,6 +318,7 @@
     breakBody(b, chain, nx, ny, power) {
       if (b.dead) return;
       b.dead = true;
+      if (b.pellet) { this.particles(b.x, b.y, 5, [PELLET.c, '#ffffff'], 60, 0.25, 0); return; } // no deja material
       this.stats.broken++;
       const g = ++this.gen, rich = b.rich || this.rich; // lo que rompe un cohete deja el doble
       this.fx.shatter(b, chain, nx, ny);
@@ -474,6 +482,24 @@
       const m = this.ammo(this.held), n = m.fan ? m.fan + (this.held.size - 2) * 2 : 1;
       return Array.from({ length: n }, (_, i) => a + (i - (n - 1) / 2) * 0.13);
     }
+    pelletAngles(a) { const l = this.angles(a); return [l[0] - PELLET_A, l[l.length - 1] + PELLET_A]; }
+    // Prisma: el tiro gira hacia lo que tenga más cerca de su camino, sin darse la vuelta
+    steer(s, dt, power, skip) {
+      let best = null, bd = Infinity;
+      const v = Math.hypot(s.vx, s.vy) || 1;
+      for (const o of this.bodies) {
+        if (o.dead || o.shot || o.kind !== 'chunk' || o.armed > 0 || o.y < 0 || (skip && skip.has(o)) || (!this.mode.shots && o.size > power)) continue;
+        const dx = o.x - s.x, dy = o.y - s.y, d = Math.hypot(dx, dy);
+        const off = Math.acos(Math.max(-1, Math.min(1, (dx * s.vx + dy * s.vy) / (v * (d || 1))))), k = d * (1 + 4 * off);
+        if (d < STEER_R && off < 0.9 && k < bd) { bd = k; best = o; }
+      }
+      if (!best) return;
+      const a = Math.atan2(s.vy, s.vx);
+      let d = Math.atan2(best.y - s.y, best.x - s.x) - a;
+      d = Math.atan2(Math.sin(d), Math.cos(d));
+      const q = a + Math.max(-STEER * dt, Math.min(STEER * dt, d));
+      s.vx = Math.cos(q) * v; s.vy = Math.sin(q) * v;
+    }
     launch(a) {
       const h = this.held, m = this.ammo(h), rocket = m === ROCKET;
       for (const q of this.angles(a)) this.bodies.push(Object.assign(this.shotFrom(q), {
@@ -481,7 +507,11 @@
         hits: m.hits(h.size), power: h.size, // los perdigones pegan como el meteorito del que salen
       }));
       this.particles(this.robot.x, this.heldY + h.r, 8, [R.shieldColor, '#ffffff'], 70, 0.3, 0);
-      if (rocket) this.charge--;
+      const pellets = this.piece === 'trabuco' && this.charge > 0;
+      if (pellets) for (const q of this.pelletAngles(a)) this.bodies.push(Object.assign(this.shotFrom(q), {
+        kind: 'chunk', shot: true, pellet: true, type: 'sand', size: 1, r: R.RADIUS[1], spr: 0, chain: 0, gen: ++this.gen, armed: 0, hits: 1, power: h.size,
+      }));
+      if (rocket || pellets) this.charge--;
       this.held = this.anchor = null;
       this.shake = Math.max(this.shake, 1);
       R.audio.play('sling', h.size);
@@ -543,12 +573,13 @@
         }
       }
     }
-    updateShots() {
+    updateShots(dt) {
       for (const s of this.bodies) {
         if (!s.shot || s.dead) continue;
         this.rich = !!s.rocket;
+        if (this.piece === 'prisma' && !s.seeker) this.steer(s, dt, s.power);
         this.ceiling(s);
-        if (!this.fx.calm) this.parts.push({ x: s.x + rand(-s.r, s.r) * 0.6, y: s.y + rand(-s.r, s.r) * 0.6, vx: 0, vy: 0, life: 0.25, max: 0.25, g: 0, c: (s.rocket ? ROCKET : AMMO[s.type]).c });
+        if (!this.fx.calm) this.parts.push({ x: s.x + rand(-s.r, s.r) * 0.6, y: s.y + rand(-s.r, s.r) * 0.6, vx: 0, vy: 0, life: 0.25, max: 0.25, g: 0, c: shotAmmo(s).c });
         const e = this.sentry;
         if (e && !e.friend && Math.hypot(e.x - s.x, e.y - s.y) < SENTRY_R + s.r + HIT_PAD) {
           this.befriend();
@@ -560,7 +591,7 @@
           if (o === s || o.dead || o.shot || o.kind !== 'chunk' || o.armed > 0) continue;
           if (Math.hypot(o.x - s.x, o.y - s.y) >= s.r + o.r + HIT_PAD) continue;
           const v = Math.hypot(s.vx, s.vy) || 1, nx = s.vx / v, ny = s.vy / v;
-          const m = s.rocket ? ROCKET : AMMO[s.type];
+          const m = shotAmmo(s);
           if (!this.mode.shots && o.size > s.power && !m.blast) {
             this.shotHits++;
             this.clank(s, o, HIT_PAD);
@@ -571,6 +602,7 @@
           this.fx.link(s, o);
           this.breakBody(o, ++s.chain, nx, ny - 0.3, 170);
           if (m.fire) this.boom(o.x, o.y, m.fire + o.size * 4, s.chain, m.c, s.power);
+          if (this.piece === 'mecha' && !s.lit && !s.seeker) { s.lit = true; this.boom(o.x, o.y, MECHA + o.size * 4, s.chain, AMMO.coal.c, s.power); }
           this.shotHits++;
           // contra uno igual (o mayor, si el modo deja romperlo) se rompen los dos; solo el metal sigue
           if (o.size >= s.power && s.type !== 'metal') s.hits = 0;
@@ -592,7 +624,7 @@
     }
     // la munición se gasta: explota, congela o se rompe sin más
     spend(s, nx, ny) {
-      const m = s.rocket ? ROCKET : AMMO[s.type], c = s.chain;
+      const m = shotAmmo(s), c = s.chain;
       this.breakBody(s, c, -nx * 0.4, -0.8, 120);
       if (m.blast) this.boom(s.x, s.y, m.blast + s.size * 7, c, m.c, s.power);
       // los cristales pegan como el meteorito del que salen; ellos ya no se dividen más
@@ -620,8 +652,8 @@
       this.launch(t ? Math.max(-MAX_TILT, Math.min(MAX_TILT, Math.atan2(t.x + t.vx * T - this.robot.x, this.heldY - t.y - t.vy * T))) : 0);
     }
     // trayectoria con sus rebotes y lo que hará al dar: cada munición se ve distinta antes de soltar
-    drawPath(ctx, a, thin) {
-      const m = this.ammo(this.held), s = this.shotFrom(a), dt = 1 / 120, T = (this.up.escudo ? 1.5 : 1) * (thin ? 0.6 : 1);
+    drawPath(ctx, a, thin, pellet) {
+      const m = pellet ? PELLET : this.ammo(this.held), s = this.shotFrom(a), dt = 1 / 120, T = (this.up.escudo ? 1.5 : 1) * (thin ? 0.6 : 1);
       const seen = new Set(), ring = (x, y, r) => {
         const n = Math.ceil(r * 1.6);
         for (let i = 0; i < n; i++) { const q = (i / n) * Math.PI * 2 + this.time * 2; ctx.fillRect(R.snap(x + Math.cos(q) * r), R.snap(y + Math.sin(q) * r), 1.5, 1.5); }
@@ -629,6 +661,7 @@
       let hits = m.hits(this.held.size);
       for (let i = 1; i < T * 120; i++) {
         s.vy += s.g * dt; s.x += s.vx * dt; s.y += s.vy * dt;
+        if (this.piece === 'prisma') this.steer(s, dt, this.held.size, seen);
         if (s.x < s.r) { s.x = s.r; s.vx = Math.abs(s.vx) * 0.9; }
         if (s.x > this.W - s.r) { s.x = this.W - s.r; s.vx = -Math.abs(s.vx) * 0.9; }
         this.ceiling(s);
@@ -655,6 +688,7 @@
             ctx.fillRect(ux < 0 ? x : x - 3, y, 4, 1); ctx.fillRect(x, uy < 0 ? y : y - 3, 1, 4);
           }
           if (m.fire) ring(o.x, o.y, m.fire + o.size * 4);
+          if (this.piece === 'mecha' && seen.size === 1) ring(o.x, o.y, MECHA + o.size * 4);
           if (m.seek) for (const q of this.seekTargets(s.x, s.y, this.held.size, o)) {
             const n = Math.hypot(q.x - o.x, q.y - o.y) / 4;
             for (let j = 1; j < n; j++) ctx.fillRect(R.snap(o.x + ((q.x - o.x) * j) / n), R.snap(o.y + ((q.y - o.y) * j) / n), 1, 1);
@@ -687,6 +721,7 @@
       const aiming = !!this.anchor && this.settled, a = aiming ? this.aimA : 0;
       if (aiming) {
         this.angles(a).forEach((q, i, all) => this.drawPath(ctx, q, all.length > 1));
+        if (this.piece === 'trabuco' && this.charge > 0) for (const q of this.pelletAngles(a)) this.drawPath(ctx, q, true, true);
         ctx.globalAlpha = 1;
       }
       // en la franja del dedo: desde dónde tiras y hasta dónde
@@ -756,6 +791,7 @@
 
     hitGround(b) {
       b.dead = true;
+      if (b.pellet) return;
       if (b.kind === 'grain') {
         this.settle(b.mat, b.x);
         return;
@@ -914,6 +950,7 @@
       if (this.def.cold && !this.demo) this.updateIce(dt, falling);
       if (this.def.sea && !this.demo) this.updateTide(dt, falling);
       if (this.def.peace && !this.demo && this.sling && !this.sentry && falling && (this.sentryT -= dt) <= 0) this.callSentry();
+      if (this.piece === 'aliado' && this.allyWave !== this.wave && falling && !this.sentry) { this.allyWave = this.wave; this.callAlly(); }
       for (const q of this.wells) q.t -= dt;
       this.wells = this.wells.filter((q) => q.t > 0);
 
@@ -970,7 +1007,7 @@
         if (b.y + b.r >= this.groundY) this.hitGround(b);
       }
 
-      if (this.sling) this.updateShots();
+      if (this.sling) this.updateShots(dt);
 
       if (this.sling) this.collide();
       // con el escudo, roturas en cadena: un trozo "armado" rompe lo que toca
@@ -1072,6 +1109,11 @@
       }
       return Math.max(16, Math.min(this.W - 16, x));
     }
+    // pieza Aliado: un centinela amigo que se queda toda la oleada
+    callAlly() {
+      this.sentry = { x: this.W * (Math.random() < 0.5 ? 0.25 : 0.75), y: -18, home: this.groundY * 0.3, t: 0, friend: true, ally: true, zapT: 1.5, left: ALLY.left, away: false };
+      R.audio.play('friend');
+    }
     befriend() {
       const e = this.sentry;
       e.friend = true; e.t = 0; this.stats.friends++;
@@ -1090,12 +1132,13 @@
         return;
       }
       if (e.friend) {
+        if (e.ally && e.y < e.home) e.y = Math.min(e.home, e.y + 90 * dt);
         e.zapT -= dt;
         if (e.zapT > 0) return;
         const o = e.left > 0 && this.bodies.filter((b) => b.kind === 'chunk' && !b.dead && !b.shot && !(b.armed > 0) && b.y > 0 && b.y < this.groundY - 20)
           .sort((a, b) => Math.hypot(a.x - e.x, a.y - e.y) - Math.hypot(b.x - e.x, b.y - e.y))[0];
-        if (!o) { if (e.left <= 0 || e.t > 2.5) e.away = true; return; }
-        e.left--; e.zapT = 0.28;
+        if (!o) { if (e.left <= 0 || (e.t > 2.5 && !e.ally)) e.away = true; return; }
+        e.left--; e.zapT = e.ally ? ALLY.gap : 0.28;
         this.fx.link(e, o); this.fx.link(e, o);
         this.breakBody(o, 1, 0, -0.5, 140);
         R.audio.play('zap');
@@ -1128,7 +1171,7 @@
         this.wave = 0;
       }
       this.phase = 'cae'; this.waveT = 0; this.spawnT = 0.5;
-      if (this.piece === 'cohete' || this.piece === 'toldo') this.charge = CHARGES;
+      if (this.piece !== 'casco') this.charge = USES[this.piece] || 0;
       this.robot.shield = this.pointerActive && !this.sling; // si no has soltado el dedo, sigues con el escudo
       if (this.robot.shield) R.audio.play('shield');
     }
@@ -1396,7 +1439,7 @@
       }
 
       if (this.piece && !this.ended) {
-        const p = R.PIECES[this.piece], fixed = this.piece === 'escarcha' || this.piece === 'baliza';
+        const p = R.PIECES[this.piece], fixed = !USES[this.piece];
         const t = p.hud + (!fixed ? ' ' + this.charge : this.piece === 'baliza' ? ': ' + R.MAT_INFO[this.bait].name.toUpperCase().normalize('NFD').replace(/[^A-Z ]/g, '') : '');
         R.drawText(ctx, t, 5, this.lesson ? 28 : 37, fixed || this.charge > 0 ? '#ffd24d' : '#8a8478');
       }
