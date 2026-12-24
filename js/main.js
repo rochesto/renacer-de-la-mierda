@@ -58,7 +58,7 @@
   }
   function resize() {
     const nh = computeH();
-    if (state === 'rain' && game) return; // no cambiar el mundo a mitad de partida
+    if ((state === 'rain' || state === 'pausa') && game) return; // no cambiar el mundo a mitad de partida
     if (nh !== H || canvas.height !== Math.round(nh * Z) * R.PX) {
       H = nh; sizeCanvas(Z);
       if (state === 'ciudad') openView(view && view.sel);
@@ -69,7 +69,7 @@
   // ---------- estado ----------
   let state = 'title';
   let game = null;
-  const SCREENS = ['title', 'results', 'taller', 'gesture', 'ciudad', 'final', 'novedades'];
+  const SCREENS = ['title', 'results', 'taller', 'gesture', 'ciudad', 'final', 'novedades', 'pausa'];
   // mejoras del robot: las compradas y, para probar, las del Laboratorio
   function activeUpgrades() {
     const out = {};
@@ -174,7 +174,7 @@
     markCycle(); justDone = [];
     const z = rainZoom();
     H = computeH(); sizeCanvas(z);
-    state = 'rain';
+    state = 'rain'; countT = 0;
     showOnly(null);
     R.setPaint(gifts());
     const look = lookNow(), lookFrom = save.story.look;
@@ -434,6 +434,35 @@
   canvas.addEventListener('pointercancel', release);
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
+  // ---------- pausa ----------
+  // La lluvia se congela entera. Al seguir hay una cuenta atrás corta, para volver a poner el dedo
+  const COUNT = 1.8;
+  let countT = 0, quitSure = false;
+  function quitText(sure) { quitSure = sure; $('p-quit').textContent = sure ? '¿Seguro? Toca otra vez' : 'Salir al menú'; }
+  function pause() {
+    if (state !== 'rain' || !game || game.ended) return false;
+    activePointer = null; game.pointerUp(true); // suelta el dedo sin lanzar: lo atrapado sigue en el imán
+    countT = 0; state = 'pausa'; quitText(false); showOnly('pausa');
+    return true;
+  }
+  function resume() {
+    if (state !== 'pausa') return;
+    R.audio.init(); state = 'rain'; countT = COUNT; showOnly(null);
+  }
+  $('btn-pause').addEventListener('click', pause);
+  $('p-go').addEventListener('click', resume);
+  $('p-quit').addEventListener('click', () => { if (quitSure) showTitle(); else quitText(true); });
+  document.addEventListener('keydown', (e) => {
+    if (e.repeat || (e.key !== 'Escape' && e.key !== 'p')) return;
+    if (state === 'pausa') resume(); else pause();
+  });
+  // al salir de la app o cambiar de pestaña: la lluvia se queda en pausa y calla todo
+  R.away = (out) => {
+    const c = R.audio.ctx;
+    if (out) { pause(); if (c) c.suspend(); } else if (c) c.resume();
+  };
+  document.addEventListener('visibilitychange', () => R.away(document.hidden));
+
   // ---------- menú y laboratorio ----------
   $('btn-play').addEventListener('click', startRain);
   $('btn-again').addEventListener('click', startRain);
@@ -497,16 +526,16 @@
     const s = save.settings;
     if (typeof s.music !== 'boolean') s.music = !s.muted; // quien lo tenía todo en silencio sigue en silencio
     R.audio.muted = !!s.muted; R.music.on = s.music;
-    $('btn-music').textContent = 'Música: ' + (s.music ? 'sí' : 'no'); $('btn-music').setAttribute('aria-pressed', s.music);
-    $('btn-fx').textContent = 'Efectos: ' + (s.muted ? 'no' : 'sí'); $('btn-fx').setAttribute('aria-pressed', !s.muted);
+    for (const id of ['btn-music', 'p-music']) { $(id).textContent = 'Música: ' + (s.music ? 'sí' : 'no'); $(id).setAttribute('aria-pressed', s.music); }
+    for (const id of ['btn-fx', 'p-fx']) { $(id).textContent = 'Efectos: ' + (s.muted ? 'no' : 'sí'); $(id).setAttribute('aria-pressed', !s.muted); }
   }
   refreshSound();
-  $('btn-music').addEventListener('click', () => { save.settings.music = !save.settings.music; persist(); refreshSound(); });
-  $('btn-fx').addEventListener('click', () => { save.settings.muted = !save.settings.muted; persist(); refreshSound(); R.audio.play('catch'); });
+  for (const id of ['btn-music', 'p-music']) $(id).addEventListener('click', () => { save.settings.music = !save.settings.music; persist(); refreshSound(); });
+  for (const id of ['btn-fx', 'p-fx']) $(id).addEventListener('click', () => { save.settings.muted = !save.settings.muted; persist(); refreshSound(); R.audio.play('catch'); });
   // el navegador solo deja sonar tras el primer toque
   for (const ev of ['pointerup', 'keydown']) document.addEventListener(ev, () => R.audio.init(), true);
   function updateMusic() {
-    const rain = state === 'rain' && game && !game.ended;
+    const rain = state === 'rain' && game && !game.ended && countT <= 0;
     const level = !rain ? 0 : game.phase === 'recoge' ? 1 : 2 + Math.min(2, game.lesson ? 0 : game.wave);
     R.music.set(state === 'final' ? 'final' : city.id, level, lookNow(), !!(rain && game.held && game.anchor && game.slowT < game.slowMax));
   }
@@ -802,11 +831,15 @@
     saveT += dt;
     if (saveT > 2) { saveT = 0; if (workshop.jobs()) persist(); }
     if (game && state !== 'taller' && state !== 'gesture' && state !== 'ciudad' && state !== 'final') {
-      if (state !== 'results') game.update(dt);
+      if (countT > 0) countT -= dt;
+      else if (state !== 'results' && state !== 'pausa') game.update(dt);
       ctx.setTransform(R.PX, 0, 0, R.PX, 0, 0);
       ctx.imageSmoothingEnabled = false;
-      R.outlineText = true; game.draw(ctx); R.outlineText = false;
+      R.outlineText = true; game.draw(ctx);
+      if (countT > 0) { ctx.save(); ctx.scale(Z, Z); R.drawText(ctx, String(Math.ceil((countT / COUNT) * 3)), W / 2, Math.round(H * 0.42), '#ffd24d', 'center', 5); ctx.restore(); }
+      R.outlineText = false;
     }
+    $('btn-pause').classList.toggle('hidden', state !== 'rain' || !game || game.ended || countT > 0);
     if (state === 'ciudad') { view.update(dt); ctx.setTransform(R.PX, 0, 0, R.PX, 0, 0); ctx.imageSmoothingEnabled = false; view.draw(ctx); refreshCity(); }
     if (state === 'final' && ending) ending(dt);
     if (state === 'taller') updateTaller(now / 1000);
@@ -829,13 +862,15 @@
   requestAnimationFrame(frame);
 
   // botón o gesto «atrás» del móvil (lo llama la app). Devuelve false si no hay adónde volver: la app se cierra.
-  // En plena lluvia no hace nada, para no perderla con un roce del borde
+  // En plena lluvia pone la pausa, y otra vez «atrás» la quita
   R.back = () => {
     if (state === 'title') return false;
     if (state === 'gesture') $('g-close').click();
     else if (state === 'novedades') $('n-ok').click();
     else if (state === 'ciudad' && view.sel) { view.sel = null; refreshCity(); }
-    else if (state !== 'rain') showTitle();
+    else if (state === 'pausa') resume();
+    else if (state === 'rain') pause();
+    else showTitle();
     return true;
   };
 

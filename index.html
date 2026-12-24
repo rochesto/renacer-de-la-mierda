@@ -18,6 +18,18 @@
 <body>
   <div id="app">
     <canvas id="game"></canvas>
+    <button id="btn-pause" class="hidden" aria-label="Pausa"><i></i><i></i></button>
+
+    <section id="pausa" class="screen hidden">
+      <h2>PAUSA</h2>
+      <button id="p-go" class="big">Seguir</button>
+      <div class="actions">
+        <button id="p-music" class="ghost"></button>
+        <button id="p-fx" class="ghost"></button>
+      </div>
+      <button id="p-quit" class="ghost"></button>
+      <p class="small">Si sales, pierdes lo recogido en esta lluvia.</p>
+    </section>
 
     <section id="title" class="screen">
       <h1>RENACER</h1>

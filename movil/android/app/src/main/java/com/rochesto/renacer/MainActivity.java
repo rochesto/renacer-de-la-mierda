@@ -37,4 +37,21 @@ public class MainActivity extends BridgeActivity {
             });
         }
     }
+
+    // al salir de la app (inicio, llamada, pantalla apagada) la lluvia se queda en pausa y se calla la música
+    @Override
+    public void onPause() {
+        tellGame(true);
+        super.onPause();
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        tellGame(false);
+    }
+
+    private void tellGame(boolean away) {
+        if (bridge != null) bridge.getWebView().evaluateJavascript("window.R && R.away && R.away(" + away + ")", null);
+    }
 }

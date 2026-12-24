@@ -60,6 +60,11 @@ summary { cursor: pointer; color: #ffd24d; }
 .next { color: #7d879c; }
 #results { background: rgba(5,6,12,0.88); }
 
+/* ---------- pausa ---------- */
+#btn-pause { position: absolute; top: 0; left: 50%; width: 48px; height: 48px; margin-left: -24px; padding: 0; background: none; box-shadow: none; display: flex; gap: 5px; align-items: center; justify-content: center; opacity: 0.85; }
+#btn-pause i { width: 6px; height: 18px; background: #fff; box-shadow: 0 0 0 2px #14161f; }
+#pausa { background: rgba(5,6,12,0.8); justify-content: center; }
+
 /* ---------- taller ---------- */
 .actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
 #badge:not(:empty) { background: #f2c14e; color: #14161f; padding: 0 6px; margin-left: 4px; font-weight: bold; }
