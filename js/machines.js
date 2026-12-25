@@ -295,6 +295,7 @@
   }
   const urls = {};
   // para usar en HTML: <i class="ic" style="...">
+  R.matImage = icon;
   R.matIcon = (m) => `<i class="ic" style="background-image:url(${urls[m] || (urls[m] = icon(m).toDataURL())})"></i>`;
 
   // ---------- la sala ----------

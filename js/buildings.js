@@ -65,6 +65,8 @@
     prism(p, CX, BY, s, s, h, (u, v) => (v > h - 0.5 ? C[3] : C[2]), (u, v) => (v > h - 0.5 ? C[2] : C[1]), (a, b, d) => step(0.72 + (noise(a, b, 2, 5) - 0.5) * 0.4, C, smooth(t), d));
   };
 
+  const STEEL = (t) => ramp(t, '2c2826 4c4640 746a5c 9c907c c4b494', '343c50 566478 8090a0 acbcc4 dce8e4', '3c5490 6c8cc8 a4c4ec d4e8fc ffffff');
+
   // ---------- edificios ----------
   const DRAW = {
     vivienda(p, t, painted) {
@@ -127,6 +129,70 @@
       // tubería y luces
       p.rect(CX - 0.5, by - 8.5, 4, 1.5, M[3]); p.rect(CX - 0.5, by - 7.5, 4, 0.5, M[1]);
       for (const [x, y] of [[-6, -3.6], [-4, -2.6], [4, -2.6]]) p.rect(CX + x, by + y - 1.4, 1, 1, 0x5ff4ff);
+    },
+
+    // máquinas de la fábrica: el nivel (1 a 3) les suma cuerpo y chimeneas
+    prensa(p, t, lv) {
+      const k = 0.4, by = BY - 1.5, n = lv || 1, M = STEEL(t), Y = ramp(t, '6c3414 a0541c c87428 e09a48', 'a87418 d89c28 f4c040 ffe07c', 'c88c10 f0b01c ffd03c fff090');
+      slab(p, t, 12.5);
+      prism(p, CX, by, 11, 11, 3 + n, (u, v, b) => (v > 1 && v < 2 ? (Math.floor((u + v) / 1.2) % 2 ? 0x201820 : Y[2]) : step(0.6, M, k, b)), (u, v, b) => (v > 1 && v < 2 ? (Math.floor((u + v) / 1.2) % 2 ? 0x201820 : Y[1]) : step(0.35, M, k, b)), M[3]);
+      const y = by - 3 - n;
+      for (const [x, d] of [[-8, 5.5], [0, 9.5], [8, 5.5], [0, 1.5]]) prism(p, CX + x, y - d + 1, 1, 1, 12, M[3], M[1], M[4]);
+      // bloques hechos y pistón
+      prism(p, CX, y - 3, 3.5, 3.5, 2.5, 0xa89880, 0x74685c, 0xc8b8a0);
+      prism(p, CX, y - 8, 3, 3, 3.5, M[4], M[2], M[4]);
+      prism(p, CX, y - 11.5 + 2, 9.5, 9.5, 3, Y[2], Y[1], (a, b, d) => (a % 4 < 0.6 ? Y[1] : step(0.75, Y, k, d)));
+      if (n > 1) prism(p, CX - 4, y - 16, 3, 3, 3, M[3], M[1], M[4]);
+      if (n > 2) { prism(p, CX + 5, y - 15.5, 3, 3, 5, 0xc43044, 0x8c1c34, 0xff8478); p.rect(CX + 3.5, y - 18, 3, 0.5, 0xffffff); }
+    },
+    horno(p, t, lv) {
+      const n = lv || 1, by = BY - 1.5, h = 8 + n, B = ramp(t, '4c241c 743828 9c5034 b86c48', '6c2c20 9c4430 c8644c e08c6c', '8c3428 c85040 ec7860 ffa48c'), dark = darker(B, 0.28), M = STEEL(t);
+      const brick = (C) => (u, v) => { const q = Math.floor(v / 1.5); return v % 1.5 < 0.5 || (u + (q % 2) * 1.5) % 3 < 0.5 ? C[0] : C[1 + ((Math.floor((u + (q % 2) * 1.5) / 3) * 7 + q * 3) % 3)]; };
+      const mouth = (u, v) => { const q = Math.hypot((u - 5.5) / 3.4, Math.max(0, v - 3) / 3); return q > 1.25 || v < 0.5 ? -1 : q > 1 ? M[1] : v > 4.5 ? 0xff7c2c : v > 2.5 ? 0xffb84c : 0xfff0a0; };
+      slab(p, t, 12.5);
+      prism(p, CX, by, 11, 11, h, over(brick(B), mouth), over(brick(dark), (u, v) => (Math.abs(v - h + 1.5) < 0.5 ? M[1] : -1)), (a, b) => (a < 1 || b < 1 ? B[3] : B[1]));
+      for (let i = n - 1; i >= 0; i--) {
+        const x = CX - 4 + i * 4, y = by - h - 6 + (i === 1 ? -2.5 : 0);
+        tube(p, x, y, 1.9, 9, M, 0.4, () => 1, 0x1c1418);
+        p.rect(x - 1.5, y - 8, 3, 1, 0xc43044);
+      }
+    },
+    fusor(p, t, lv) {
+      const n = lv || 1, by = BY - 1.5, M = STEEL(t), A = pal('104878 1c78b4 38a8dc 80dcf8 e0fcff').map(hex);
+      slab(p, t, 12.5);
+      prism(p, CX, by - 0.5, 11, 11, 2.5, M[2], M[1], M[3]);
+      const big = 5 + n * 0.5, H = 11 + n * 1.5;
+      if (n > 2) tube(p, CX - 6.5, by - 12, 3, 12, A, 0.4, () => 1, M[4]);
+      tube(p, CX - 1, by - 9, big, H, A, 0.5, () => 1, M[4]);
+      p.ball(CX - 1, by - 9 - H, big * 0.6, big * 0.3, A[4], 0);
+      for (const v of [0, H * 0.5, H]) p.draw(CX - 9, by - 24, CX + 7, by - 4, (x, y) => { const e = (x - CX + 1) / (big + 0.4); return Math.abs(e) <= 1 && Math.abs(y - (by - 9 - v + (big / 2) * Math.sqrt(1 - e * e))) < 0.6; }, M[3]);
+      for (const [x, y] of [[-3, -14], [0, -12], [1.5, -16]]) p.rect(CX + x, by + y, 1, 1, 0xffffff, 0.8);
+      if (n > 1) { tube(p, CX + 7, by - 6.5, 2, 9, ramp(t, '54504a 7c7466 ccbc98 ece0c4', '566478 90a4b4 dce8e4 ffffff', '6c8cc8 a4c4ec e8f4ff ffffff'), 0.4, () => 1, 0x5ff4ff); }
+      p.rect(CX + 2, by - 4.5, 4, 1, M[4]); p.rect(CX + 5, by - 5.5, 1, 2, 0x5ff4ff);
+    },
+    hormigonera(p, t, lv) {
+      const n = lv || 1, by = BY - 1.5, M = STEEL(t), O = ramp(t, '6c3414 a0541c c87428 e09a48', 'a85818 d87c28 f4a040 ffc87c', 'c86010 f08420 ffa83c ffd890');
+      slab(p, t, 12.5);
+      prism(p, CX, by, 11, 11, 3, M[3], M[1], M[2]);
+      for (const x of [-6, 5]) prism(p, CX + x, by - 5, 1.5, 1.5, 8, M[4], M[2], M[4]);
+      const r = 6 + n * 0.7, y = by - 13;
+      p.ball(CX, y, r, r * 0.85, O, 0.5, O[0]);
+      p.draw(CX - r, y - r, CX + r, y + r, (x, q) => { const e = (x - CX) / r, f = (q - y) / (r * 0.85); return e * e + f * f < 0.9 && Math.abs(((x - CX) + (q - y) * 0.7 + 40) % 5 - 1) < 0.9; }, 0xf0ece0, 0.85);
+      p.ball(CX + r * 0.55, y - r * 0.55, 2.6, 2.2, 0x2a2030, 0);
+      if (n > 1) prism(p, CX - 6, by - 17, 2.5, 2.5, 6, M[3], M[1], 0x8c7660);
+      if (n > 2) tube(p, CX + 8, by - 12, 1.6, 12, M, 0.4, () => 1, 0x1c1418);
+    },
+    electro(p, t, lv) {
+      const n = lv || 1, by = BY - 1.5, M = STEEL(t), E = pal('083c54 0c7c94 28c4d4 8cfcf4 ffffff').map(hex);
+      slab(p, t, 12.5);
+      prism(p, CX, by, 11, 11, 4, (u, v) => (v > 2 && v < 3 && u % 3 < 1.5 ? 0x5ff4ff : M[2]), M[1], M[3]);
+      const spots = [[-5, -9], [5, -9], [0, -13], [0, -6]].slice(0, n + 1);
+      spots.sort((a, b) => a[1] - b[1]);
+      for (const [x, y] of spots) {
+        tube(p, CX + x, by + y, 2.8, 11, E, 0.5, () => 1, M[4]);
+        for (const v of [1, 5, 9]) p.rect(CX + x - 3, by + y - v, 6, 0.5, 0xc87428);
+        p.rect(CX + x - 0.5, by + y - 15, 1, 4, M[4]); p.ball(CX + x, by + y - 15, 1.2, 1.2, 0xffd03c, 0);
+      }
     },
 
     huerto(p, t) {
@@ -348,7 +414,7 @@
   const cache = new Map();
   R.BUILDING_W = SW; R.BUILDING_H = SH;
   R.buildingSprite = function (type, state, painted, look, frozen) {
-    const t = Math.round(clamp(look) * 10) / 10, id = [type, state, painted ? 1 : 0, t, frozen ? 1 : 0].join('|');
+    const t = Math.round(clamp(look) * 10) / 10, id = [type, state, +painted || 0, t, frozen ? 1 : 0].join('|');
     let c = cache.get(id);
     if (c) return c;
     if (cache.size > 160) cache.clear();

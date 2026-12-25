@@ -103,6 +103,14 @@ summary { cursor: pointer; color: #ffd24d; }
 #g-result { min-height: 1.4em; margin: 0; color: #ffd24d; font-weight: bold; }
 #gesture { background: rgba(5,6,12,0.96); }
 
+/* la fábrica dentro de la ciudad */
+#taller.map #t-order, #taller.map #t-arms, #taller.map #t-machines, #taller.map #t-locked, #taller.map #t-mach-h, #taller.map #t-foot { display: none; }
+.build .good { color: #7fff9c; }
+.build .bad { color: #ff8478; }
+.m-bar { height: 8px; background: var(--well); border: 1px solid var(--edge); }
+.m-bar s { display: block; height: 100%; width: 0; background: #3ddc84; }
+.m-why { min-height: 1.3em; }
+
 /* brazos robóticos */
 #t-arms { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; background: var(--card); border: 2px solid var(--edge); padding: 8px 10px; }
 #t-arms.hidden { display: none; }

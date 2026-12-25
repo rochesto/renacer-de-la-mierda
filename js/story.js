@@ -70,7 +70,7 @@
       }
     }
     get d() { return this.save.story; }
-    get missions() { return R.MISSIONS[this.city.id]; }
+    get missions() { return R.MISSIONS[this.save.map ? 'mapa' : this.city.id]; }
     get mission() { return this.missions[this.d.step] || null; }
     get finished() { return this.d.step >= this.missions.length; }
     // la primera lluvia es una lección; se repite hasta cumplir la primera misión

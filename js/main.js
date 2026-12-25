@@ -29,8 +29,9 @@
   let mix = new R.Mix(save);
   let order = new R.Order(save, city, workshop);
   let factory = new R.Factory(save, workshop);
+  let plant = new R.Plant(save, city);
   let story = new R.Story(save, city);
-  const track = () => { workshop.onMade = (k, v) => story.add(k, v); };
+  const track = () => { workshop.onMade = (k, v) => story.add(k, v); if (plant) plant.onMade = workshop.onMade; };
   track();
   // la atmósfera sale de la ciudad; el Laboratorio puede sumar un extra para probar
   const totalAtm = () => Math.min(100, city.atm + save.settings.atm) / 100;
@@ -98,7 +99,7 @@
   const FROM = { arena: 'desierto', vidrio: 'desierto', carbon: 'helada', calor: 'helada', sal: 'costa', coral: 'costa', chip: 'capital', nucleo: 'capital' };
   const shown = (m) => !FROM[m] || R.cityVisited(save, FROM[m]);
   // se puede ir a una ciudad ya visitada, o a la siguiente si esta está terminada
-  const canTravel = (id) => id !== save.at && (R.cityVisited(save, id) || (R.CITIES[id].after === save.at && story.finished));
+  const canTravel = (id) => !save.map && id !== save.at && (R.cityVisited(save, id) || (R.CITIES[id].after === save.at && story.finished));
   function travel(id) {
     if (!canTravel(id)) return;
     save.cities[save.at] = { city: save.city, story: save.story };
@@ -108,7 +109,7 @@
     save.city = to.city || {};
     save.story = to.story || { step: 0, made: {} };
     if (save.order) save.order.cell = null; // la casilla era de la otra ciudad
-    city = new R.City(save); story = new R.Story(save, city); track();
+    city = new R.City(save); plant = new R.Plant(save, city); story = new R.Story(save, city); track();
     order = new R.Order(save, city, workshop); choosing = false;
     justDone = []; missionKey = ''; stockKey = '';
     buildTaller(); persist(); refreshMissions();
@@ -220,7 +221,7 @@
     const turn = city.turn();
     turn.unlocked = Object.values(R.UPGRADES).filter((u) => u.pop > popBefore && u.pop <= city.totalPop);
     const opened = (list) => list.filter((u) => u.pop > popBefore && u.pop <= city.totalPop);
-    turn.machines = opened(R.MACHINES); turn.services = opened(Object.values(R.BUILDINGS));
+    turn.machines = save.map ? [] : opened(R.MACHINES); turn.services = opened(Object.entries(R.BUILDINGS).filter(([id]) => city.offers(id)).map(([, b]) => b));
     turn.mood = city.happy !== wasHappy ? (city.happy ? 'up' : 'down') : '';
     persist();
     showCityReport(turn, res.town); reportOrder();
@@ -275,14 +276,16 @@
     $('res-city').classList.toggle('hidden', !out.length);
   }
 
+  const cityZoom = () => (save.map ? 1.32 : 1); // con la fábrica dentro, el mapa es mayor y se ve de más lejos
+  const newsKey = () => (save.map ? 'mapa' : city.id);
   function openView(sel) {
-    view = new R.CityView(city, W, H, totalAtm(), lookNow());
+    view = new R.CityView(city, Math.round(W * Z), Math.round(H * Z), totalAtm(), lookNow());
     view.sel = sel || null;
     cityKey = '';
   }
 
   // ---------- novedades: lo nuevo de cada ciudad, al llegar ----------
-  const newsPending = () => !!R.NEWS[city.id] && !save.story.news && save.story.step === 0;
+  const newsPending = () => !!R.NEWS[newsKey()] && !save.story.news && save.story.step === 0;
   let newsNext = null;
   function newsIcon(cv, id) {
     const c = cv.getContext('2d'), [kind, what] = id.split(':'), look = lookNow();
@@ -303,7 +306,7 @@
     save.story.news = true; persist();
     $('n-title').textContent = city.def.name.toUpperCase();
     const box = $('n-list'); box.innerHTML = '';
-    for (const [icon, title, text] of R.NEWS[city.id]) {
+    for (const [icon, title, text] of R.NEWS[newsKey()]) {
       const el = document.createElement('div');
       el.className = 'new';
       el.innerHTML = `<canvas width="56" height="64"></canvas><div><b>${title}</b><span>${text}</span></div>`;
@@ -320,7 +323,7 @@
     if (finalPending()) return showFinal();
     if (newsPending()) return showNews(showCity);
     state = 'ciudad';
-    H = computeH(); sizeCanvas();
+    H = computeH(); sizeCanvas(cityZoom());
     openView();
     showOnly('ciudad');
     refreshCity();
@@ -328,17 +331,17 @@
 
   function refreshCity() {
     // en el desierto el vidrio ocupa el sitio del gas, que solo usan las plantas
-    const CITY_MATS = ['bloque', 'acero', 'aguaL', 'oxigeno', city.def.peace ? 'nucleo' : city.def.sea ? 'coral' : city.def.cold ? 'calor' : shown('vidrio') ? 'vidrio' : 'gas', 'niquel'].concat(city.def.peace ? ['vidrio', 'calor', 'coral'] : []); // el monumento pide algo de cada ciudad
+    const CITY_MATS = save.map ? ['grava', 'hierro', 'niquel', 'agua', 'gas', 'bloque', 'acero', 'aguaL', 'oxigeno'] : ['bloque', 'acero', 'aguaL', 'oxigeno', city.def.peace ? 'nucleo' : city.def.sea ? 'coral' : city.def.cold ? 'calor' : shown('vidrio') ? 'vidrio' : 'gas', 'niquel'].concat(city.def.peace ? ['vidrio', 'calor', 'coral'] : []); // el monumento pide algo de cada ciudad
     const sel = view.sel;
-    const key = [save.at, story.finished, city.version, sel ? sel.c + ':' + sel.r : '-', CITY_MATS.map((m) => save.stock[m])].join('|');
+    const key = [save.at, story.finished, city.version, sel ? sel.c + ':' + sel.r : '-', view.moving ? 1 : 0, CITY_MATS.map((m) => save.stock[m])].join('|');
     if (key === cityKey) return;
     cityKey = key;
     $('ciudad').classList.toggle('sel', !!sel);
     const h = city.d.humans, rules = R.CITY_RULES;
     const extra = Math.round(totalAtm() * 100) - city.atm;
-    $('c-news').classList.toggle('hidden', !R.NEWS[city.id]);
+    $('c-news').classList.toggle('hidden', !R.NEWS[newsKey()]);
     $('c-name').textContent = (city.def.name.length > 20 ? city.def.short : city.def.name).toUpperCase();
-    $('c-pop').textContent = `Humanos ${city.pop}/${city.list('vivienda').length * rules.HOUSE}`;
+    $('c-pop').textContent = `Humanos ${city.pop}/${city.beds}`;
     $('c-atm-bar').style.width = Math.round(totalAtm() * 100) + '%';
     $('c-atm-text').textContent = `Atmósfera ${city.atm}%` + (extra ? ` (+${extra}% del Laboratorio)` : '') + (city.def.peace ? ` · Máquinas ${city.machines}/${city.list('nave').length * rules.HOUSE}` : '');
     $('c-stock').innerHTML = CITY_MATS.map((m) =>
@@ -348,10 +351,13 @@
     const b = sel && city.at(sel.c, sel.r);
     const act = (fn, snd) => () => { if (fn()) { R.audio.play(snd); persist(); refreshCity(); } };
     const sea = sel && city.sea(sel.c, sel.r);
-    if (sea && !city.canPier(sel.c, sel.r)) {
+    if (view.moving) {
+      box.innerHTML = `<div><b>Mover: ${R.BUILDINGS[view.moving.type].name}.</b> Toca una casilla vacía. Si tocas otra cosa, se queda donde está.</div>`;
+    } else if (sea && !city.canPier(sel.c, sel.r)) {
       box.innerHTML = '<div><b>Mar</b></div><div class="small">Está lejos de la orilla. Construye antes un muelle al lado.</div>';
     } else if (sel && !b) {
-      box.innerHTML = '<div class="build"></div>';
+      box.innerHTML = save.map ? '<b>Máquinas</b><div class="build"></div><b>Edificios</b><div class="build"></div>' : '<div class="build"></div>';
+      const grids = box.querySelectorAll('.build');
       for (const [type, d] of Object.entries(R.BUILDINGS)) {
         if (!city.offers(type) || !!d.pier !== !!sea) continue; // en el mar solo caben muelles
         const open = city.unlocked(type);
@@ -359,10 +365,14 @@
         el.innerHTML = `<canvas width="56" height="64"></canvas><b>${d.short}</b><span class="cost">${open ? costHtml(city.cost(type)) : `Con ${d.pop} humanos`}</span>`;
         el.title = d.desc;
         const pays = city.canPay(city.cost(type)), mineNow = order.is('casa', type);
-        el.disabled = !open;
+        el.disabled = !open || (!!save.map && !pays);
+        if (save.map && open) {
+          const [good, bad] = plant.preview(type, sel.c, sel.r);
+          el.lastChild.insertAdjacentHTML('beforeend', good.map((g) => `<i class="good">${g}</i>`).join('') + bad.map((g) => `<i class="bad">${g}</i>`).join(''));
+        }
         el.classList.toggle('lack', open && !pays);
         if (mineNow) { el.classList.add('mine'); el.style.order = -1; }
-        if (open && !pays) el.lastChild.insertAdjacentHTML('beforeend', `<i>${mineNow ? 'Ya encargado: ver' : 'Encargar al taller'}</i>`);
+        if (open && !pays && !save.map) el.lastChild.insertAdjacentHTML('beforeend', `<i>${mineNow ? 'Ya encargado: ver' : 'Encargar al taller'}</i>`);
         R.drawBuildingIcon(el.querySelector('canvas').getContext('2d'), type, lookNow());
         el.addEventListener('click', pays ? act(() => { const ok = city.build(type, sel.c, sel.r); if (ok && mineNow) order.clear(); return ok; }, 'thud') : () => {
           if (!mineNow) order.set('casa', type);
@@ -370,12 +380,30 @@
           order.work(); persist(); R.audio.play('catch'); showTaller();
           $('taller').scrollTop = 0;
         });
-        box.firstChild.appendChild(el);
+        (d.machine ? grids[0] : grids[grids.length - 1]).appendChild(el);
       }
     } else if (b) {
       const d = R.BUILDINGS[b.type];
       box.innerHTML = `<div><b>${d.name}</b>${b.state === rules.OK ? '' : ` <span class="no">${b.state === rules.RUIN ? 'en ruinas' : 'con averías'}: no funciona</span>`}${city.frozen(b) ? ' <span class="ice">Helado: necesita una estufa al lado</span>' : ''}</div><div class="small">${d.desc}${city.covered(b) ? " <span class=\"yes\">Protegido por una cúpula.</span>" : ""}</div><div class="actions"></div>`;
       const row = box.lastChild;
+      if (save.map) {
+        const say = [];
+        for (const { l } of plant.helps(b)) say.push(['yes', l.text]);
+        for (const { l } of plant.gives(b)) say.push(['yes', l.text]);
+        if (d.machine) say.push(plant.workers(b) ? ['yes', 'los vecinos trabajan aquí: 1 extra cada 2 trabajos'] : ['', 'sin trabajadores: necesita una casa habitada al lado']);
+        if (b.type === 'vivienda') {
+          if (plant.complete(b)) say.push(['yes', 'hogar completo: atrae a un humano más en cada lluvia']);
+          else if (plant.bad(b)) say.push(['no', 'le llega humo: viene un humano menos en cada lluvia. Pon al lado un huerto o un mural']);
+          else say.push(['', `para ser un hogar completo le falta al lado ${plant.clean(b) ? 'una máquina' : plant.around(b).some((o) => R.BUILDINGS[o.type].machine) ? 'un huerto o un mural' : 'una máquina y un huerto o mural'}`]);
+        }
+        const cap = (t) => t[0].toUpperCase() + t.slice(1);
+        let html = '';
+        if (d.machine) {
+          const rec = plant.recipe(b), n = b.lvl || 1;
+          html = `<div class="m-lvl"><b>Nivel ${n}${n === 3 ? ' · FÁBRICA' : ''}</b> ${R.recipeText(rec)} · ${Math.round(rec.time / plant.rate(b))} s</div><div class="m-bar"><s></s></div><div class="small m-why"></div>`;
+        }
+        row.insertAdjacentHTML('beforebegin', html + say.map(([c, t]) => `<div class="small"><span class="${c}">${cap(t)}.</span></div>`).join(''));
+      }
       const add = (cls, text, on, fn, snd) => {
         const el = document.createElement('button');
         el.className = cls; el.textContent = text; el.disabled = !on;
@@ -386,6 +414,12 @@
         const cost = city.repairCost(b);
         add('mini', `Reparar: ${costText(cost)}`, city.canPay(cost), () => city.repair(b), 'catch');
       }
+      if (save.map && d.machine && b.state === rules.OK) {
+        const cost = plant.levelCost(b), lim = save.plant[b.type];
+        if (cost) add('mini', `Nivel ${(b.lvl || 1) + 1} (${b.lvl === 2 ? '1 extra cada 3' : 'doble de rápida'}): ${costText(cost)}`, city.canPay(cost), () => plant.level(b), 'end');
+        add('ghost mini', lim ? `Parar al tener ${lim}` : 'Sin límite', true, () => plant.nextLimit(b.type), 'catch');
+      }
+      if (save.map) add('mini', 'Mover (gratis)', true, () => { view.moving = b; return true; }, 'catch');
       const back = costText(city.refund(b));
       if (city.canRemove(b)) add('ghost mini', 'Quitar' + (back ? `: +${back}` : ''), true, () => city.remove(b), 'break');
     } else {
@@ -394,6 +428,7 @@
       const kinds = Object.entries(R.HUMANS).filter(([k]) => h[k]);
       const got = order.d && order.d.kind === 'casa' && order.plan().ready;
       box.innerHTML = (got ? `<div class="yes"><b class="yes">Encargo listo: ${order.name}.</b> Toca la casilla donde lo quieres.</div>` : '<div><b>Toca una casilla</b> para construir, reparar o quitar.</div>') +
+        (save.map ? `<div class="small">Humanos por lluvia: hasta <b>${city.coming}</b>${plant.appeal ? ` (${plant.appeal > 0 ? '+' : '−'}${Math.abs(plant.appeal)} por cómo está colocada)` : ''}. Ayudas entre vecinas: <b>${plant.linkCount}</b>.</div>` : '') +
         '<div class="small">Al acabar cada lluvia llegan humanos si hay:</div><ul class="check">' +
         (city.def.peace ? li(n.paz, `Más máquinas que humanos (${city.machines} y ${city.pop})`) : '') +
         li(n.casa, `Vivienda libre (${city.free} plazas)`) +
@@ -412,6 +447,16 @@
     }
   }
 
+  // lo que cambia a cada momento en la máquina elegida, sin rehacer los botones
+  function refreshMachine() {
+    const b = save.map && view.sel && city.at(view.sel.c, view.sel.r), bar = b && document.querySelector('.m-bar s');
+    if (!bar) return;
+    const m = R.MACHINES.find((q) => q.id === b.type), w = b.on ? '' : plant.block(b);
+    bar.style.width = b.on ? Math.min(100, (b.t / m.time) * 100) + '%' : '0';
+    const t = b.on ? 'Trabajando.' : w === 'tope' ? `En pausa: ya tienes ${save.plant[b.type]}.` : w === 'avería' ? '' : w ? `En pausa: falta ${matLabel(w, 2)}.` : '';
+    const el = document.querySelector('.m-why'); if (el.textContent !== t) el.textContent = t;
+  }
+
   // ---------- entrada ----------
   let activePointer = null;
   function toLogical(e) {
@@ -420,8 +465,12 @@
   }
   canvas.addEventListener('pointerdown', (e) => {
     if (state === 'ciudad') {
-      const p = toLogical(e);
+      const p = toLogical(e), going = view.moving;
       view.tap(p.x, p.y);
+      if (going) {
+        view.moving = null;
+        if (view.sel && plant.move(going, view.sel.c, view.sel.r)) { R.audio.play('thud'); persist(); }
+      }
       R.audio.play('shield');
       refreshCity();
       e.preventDefault();
@@ -562,7 +611,7 @@
     useSave(s);
   });
   function useSave(s) {
-    save = s; fixSave(); workshop = new R.Workshop(save); city = new R.City(save);
+    save = s; fixSave(); workshop = new R.Workshop(save); city = new R.City(save); plant = new R.Plant(save, city);
     order = new R.Order(save, city, workshop); choosing = false;
     factory = new R.Factory(save, workshop);
     mix = new R.Mix(save); mixA = mixB = null; mixSay('');
@@ -655,10 +704,10 @@
   function storedTest() { try { return JSON.parse(localStorage.getItem(TEST_KEY)); } catch (e) { return null; } }
   function refreshTest() {
     $('test-on').classList.toggle('hidden', !mine); $('lab-fill').classList.toggle('hidden', !mine);
-    $('test-name').textContent = city.def.name;
+    $('test-name').textContent = city.def.name + (save.map ? ', con la fábrica dentro' : '');
     const old = mine ? null : storedTest();
     $('test-resume').classList.toggle('hidden', !old);
-    if (old) $('test-resume').textContent = 'Seguir la prueba: ' + (R.CITIES[old.at] || R.CITIES.piedra).short;
+    if (old) $('test-resume').textContent = 'Seguir la prueba: ' + (old.map ? 'fábrica en la ciudad' : (R.CITIES[old.at] || R.CITIES.piedra).short);
   }
   for (const [id, c] of Object.entries(R.CITIES)) {
     const el = document.createElement('button');
@@ -666,9 +715,16 @@
     el.addEventListener('click', () => { startTest(testSave(id)); $('title').scrollTop = 0; });
     $('test-cities').appendChild(el);
   }
+  $('test-map').addEventListener('click', () => {
+    const s = testSave('piedra');
+    s.map = 1; s.runs = 2;
+    Object.assign(s.stock, { grava: 60, hierro: 24, niquel: 12, agua: 18, gas: 6 });
+    s.story.made = { grava: 60 };
+    startTest(s); showCity();
+  });
   $('test-resume').addEventListener('click', () => { const s = storedTest(); if (s) startTest(Object.assign(freshSave(), s)); $('title').scrollTop = 0; });
   $('test-back').addEventListener('click', endTest);
-  $('lab-fill').addEventListener('click', () => { if (!mine) return; for (const m of ALL_MATS) save.stock[m] = Math.max(60, save.stock[m]); persist(); refreshStock(); showTaller(); $('taller').scrollTop = 0; });
+  $('lab-fill').addEventListener('click', () => { if (!mine) return; for (const m of ALL_MATS) save.stock[m] = Math.max(60, save.stock[m]); persist(); refreshStock(); if (save.map) return showCity(); showTaller(); $('taller').scrollTop = 0; });
 
 
   // ---------- taller ----------
@@ -794,7 +850,7 @@
   function reportOrder() {
     const el = $('res-order');
     el.classList.toggle('hidden', !order.d);
-    if (!order.d) return;
+    if (!order.d || save.map) return;
     order.work();
     const p = order.plan();
     el.innerHTML = `<b>Encargo: ${order.name}.</b> ${orderStatus(p)}`;
@@ -864,7 +920,7 @@
   });
 
   // ---------- brazos robóticos ----------
-  const armsOpen = () => save.runs >= 2 || !!mine;
+  const armsOpen = () => !save.map && (save.runs >= 2 || !!mine);
   let armsKey = '';
   const put = (el, text) => { if (el.textContent !== text) el.textContent = text; };
   function refreshArms() {
@@ -934,7 +990,7 @@
 
   let stockKey = '';
   function refreshTaller() {
-    refreshRobot(); refreshMix(); refreshOrder(); refreshArms();
+    refreshRobot(); refreshMix(); if (!save.map) { refreshOrder(); refreshArms(); }
     const key = ALL_MATS.map((m) => save.stock[m]).join(',');
     if (key !== stockKey) {
       stockKey = key;
@@ -944,7 +1000,7 @@
       }).join('');
     }
     const n = workshop.jobs();
-    $('t-jobs').textContent = n ? `${n} trabajo${n > 1 ? 's' : ''} en marcha` : 'Máquinas paradas';
+    $('t-jobs').textContent = save.map ? '' : n ? `${n} trabajo${n > 1 ? 's' : ''} en marcha` : 'Máquinas paradas';
     for (const m of R.MACHINES) {
       const c = cards[m.id]; if (!c || R.machineLocked(m, save)) continue;
       const q = workshop.q(m.id);
@@ -978,7 +1034,8 @@
     state = 'taller';
     R.setPaint(gifts()); R.setLook(lookNow()); // el robot de la sala
     if (lockKey !== lockState()) buildTaller();
-    const p = workshop.takeProduced();
+    $('taller').classList.toggle('map', !!save.map);
+    const p = (save.map ? plant : workshop).takeProduced();
     const items = Object.entries(p).filter(([, v]) => v > 0).map(([k, v]) => `+${v} ${(v === 1 && R.MAT_INFO[k].one) || (R.MAT_INFO[k].short || R.MAT_INFO[k].name).toLowerCase()}`);
     const news = $('t-news');
     news.classList.toggle('hidden', !items.length);
@@ -1043,7 +1100,7 @@
     lastT = now;
     // el taller trabaja en todas las pantallas
     workshop.speed = city.machineSpeed;
-    if (workshop.update(dt)) { R.audio.play('chain', 2); persist(); }
+    if (save.map) { if (plant.update(dt)) persist(); } else if (workshop.update(dt)) { R.audio.play('chain', 2); persist(); }
     saveT += dt;
     if (saveT > 2) { saveT = 0; if (workshop.jobs()) persist(); }
     if (game && state !== 'taller' && state !== 'gesture' && state !== 'ciudad' && state !== 'final') {
@@ -1056,14 +1113,14 @@
       R.outlineText = false;
     }
     $('btn-pause').classList.toggle('hidden', state !== 'rain' || !game || game.ended || countT > 0);
-    if (state === 'ciudad') { view.update(dt); ctx.setTransform(R.PX, 0, 0, R.PX, 0, 0); ctx.imageSmoothingEnabled = false; view.draw(ctx); refreshCity(); }
+    if (state === 'ciudad') { view.update(dt); ctx.setTransform(R.PX, 0, 0, R.PX, 0, 0); ctx.imageSmoothingEnabled = false; view.draw(ctx); refreshCity(); refreshMachine(); }
     if (state === 'final' && ending) ending(dt);
     if (state === 'taller') updateTaller(now / 1000);
     if (state === 'gesture') updateGesture(dt);
     updateMusic();
     if (cycleT >= 0) cycleT += dt;
     uiT += dt;
-    if (uiT > 0.25) { uiT = 0; if (order.work() + (armsOpen() ? factory.work(order) : 0)) persist(); if (state !== 'rain') refreshMissions(); const n = workshop.jobs(); $('badge').textContent = n ? n : ''; }
+    if (uiT > 0.25) { uiT = 0; if (!save.map && order.work() + (armsOpen() ? factory.work(order) : 0)) persist(); if (state !== 'rain') refreshMissions(); const n = workshop.jobs(); $('badge').textContent = n ? n : ''; }
     requestAnimationFrame(frame);
   }
 
@@ -1084,7 +1141,7 @@
     if (state === 'title') return false;
     if (state === 'gesture') $('g-close').click();
     else if (state === 'novedades') $('n-ok').click();
-    else if (state === 'ciudad' && view.sel) { view.sel = null; refreshCity(); }
+    else if (state === 'ciudad' && view.sel) { view.sel = view.moving = null; refreshCity(); }
     else if (state === 'pausa') resume();
     else if (state === 'rain') pause();
     else showTitle();
@@ -1092,5 +1149,5 @@
   };
 
   // acceso para pruebas automáticas
-  R._debug = { get game() { return game; }, get state() { return state; }, get workshop() { return workshop; }, get save() { return save; }, get city() { return city; }, get factory() { return factory; }, get order() { return order; }, get view() { return view; }, get story() { return story; }, travel, startRain, showTaller, showCity };
+  R._debug = { get game() { return game; }, get state() { return state; }, get workshop() { return workshop; }, get save() { return save; }, get city() { return city; }, get factory() { return factory; }, get plant() { return plant; }, get order() { return order; }, get view() { return view; }, get story() { return story; }, travel, startRain, showTaller, showCity };
 })();

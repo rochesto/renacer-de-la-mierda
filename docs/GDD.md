@@ -115,6 +115,19 @@ Si el sistema pide menos movimiento, no hay destellos, congelación ni temblor.
   encargo va antes. El primer brazo es gratis; los demás cuestan bloques: 3 más la mitad de los que tengas.
   Medido (16 partidas por caso, un bot que compra 15 brazos): 46 y 50 lluvias, frente a 45 y 49 sin brazos.
   Cobrarlos en acero y níquel alargaba el juego un 40%.
+- **En prueba: la fábrica dentro de la ciudad** (`js/plant.js`, Laboratorio, solo Piedra). Sustituye a la
+  lista de máquinas, los brazos y los encargos. El mapa es de 8 × 8 y las máquinas son edificios que
+  trabajan solos y suben hasta nivel 3 (2: el doble de rápida; 3: además 1 extra cada 3 trabajos).
+  - *Vecinas* (pegadas por un lado): horno → fusor (−2 hielo), fusor → hormigonera (−1 agua), prensa →
+    hormigonera (−2 grava), fusor → electrolizador (−1 agua), electrolizador → horno (−1 hierro y −1
+    níquel), fusor → huerto (+1 oxígeno por lluvia), electrolizador → planta (+2% por lluvia).
+  - *Trabajadores*: una casa habitada al lado da 1 extra cada 2 trabajos.
+  - *Humo* (prensa, horno, hormigonera): −1 humano por lluvia por casa pegada; un huerto o mural junto a
+    la casa lo limpia. Siempre llega al menos uno.
+  - *Hogar completo* (casa con una máquina y un huerto o mural al lado): +1 humano por lluvia, hasta 3.
+  - Mover es gratis.
+  - Medido (64 partidas, hasta 12 humanos y 15% de atmósfera): 7,7 lluvias colocando bien y 9,0 al azar.
+    Con solo ahorro de material, el sitio no cambiaba nada: el ritmo lo marcan los humanos que llegan.
 - Al volver al taller, un aviso dice qué se hizo mientras no mirabas.
 
 **Máquinas [prototipo]:**
