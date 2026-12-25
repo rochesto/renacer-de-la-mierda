@@ -155,6 +155,21 @@
   }
 
   // working: tiene trabajo; k: cuánto lleva (0..1)
+  // brazos robóticos montados en una máquina: uno a cada lado y otro arriba
+  R.drawArms = function (c, n, time, working, look) {
+    if (!n) return;
+    c.setTransform(R.PX, 0, 0, R.PX, 0, 0);
+    const Y = css(yellow(quant(look)));
+    const seg = (x0, y0, x1, y1, w, col) => { const k = Math.ceil(Math.hypot(x1 - x0, y1 - y0) * 2); for (let i = 0; i <= k; i++) dot(c, col, R.snap(x0 + ((x1 - x0) * i) / k - w / 2), R.snap(y0 + ((y1 - y0) * i) / k - w / 2), w, w); };
+    [[2.5, FLOOR - 1, 1], [37.5, FLOOR - 1, -1], [20, 1, 0]].slice(0, n).forEach(([x, y, d], i) => {
+      const q = working ? Math.sin(time * 3 + i * 2.1) : -0.6;
+      const ex = x + d * (1.5 + q), ey = d ? y - 10 : y + 3, hx = d ? x + d * (7 + q * 2.5) : x + q * 6, hy = d ? y - 8 + q * 3 : y + 8;
+      for (const [w, a, b] of [[3, '#120c14', '#120c14'], [2, Y, '#c8d4dc']]) { seg(x, y, ex, ey, w, a); seg(ex, ey, hx, hy, w, b); }
+      dot(c, '#120c14', hx - 2, hy, 4, 2.5); dot(c, '#c8d4dc', hx - 1.5, hy, 1, 2); dot(c, '#c8d4dc', hx + 0.5, hy, 1, 2);
+      if (working && q > 0.8) dot(c, '#ffffff', hx - 0.5, hy + 2.5, 1, 1);
+      dot(c, '#120c14', x - 2.5, y - (d ? 0.5 : 1), 5, 2); dot(c, Y, x - 2, y - (d ? 0 : 0.5), 4, 1);
+    });
+  };
   R.drawMachine = function (c, id, time, working, flash, locked, look, k = 0) {
     const t = quant(look), M = steel(t).map(css);
     c.setTransform(R.PX, 0, 0, R.PX, 0, 0); c.imageSmoothingEnabled = false;

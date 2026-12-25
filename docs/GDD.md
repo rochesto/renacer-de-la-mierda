@@ -108,6 +108,13 @@ Si el sistema pide menos movimiento, no hay destellos, congelación ni temblor.
   cuánta hay que recoger. Hay un encargo a la vez; el de la misión sale el primero. Desde la Ciudad, un
   edificio que no puedes pagar se encarga con un toque, y al estar listo vuelves a esa misma casilla.
   Cancelar un trabajo a mano para el encargo. No cambia costes ni tiempos.
+- **Brazos robóticos y fábricas** (desde la tercera lluvia). Los brazos se reparten entre las máquinas y se
+  mueven gratis. Con 1, la máquina se carga sola; con 2, va un 50% más rápida; con 3 es una **fábrica** y
+  saca 1 producto extra cada 3 trabajos. Cada máquina para al llegar a su tope (5, 10, 20, 40 o sin límite).
+  Nunca gastan las últimas 12 unidades de cada material recogido ni las 4 últimas de agua, y lo que pide el
+  encargo va antes. El primer brazo es gratis; los demás cuestan bloques: 3 más la mitad de los que tengas.
+  Medido (16 partidas por caso, un bot que compra 15 brazos): 46 y 50 lluvias, frente a 45 y 49 sin brazos.
+  Cobrarlos en acero y níquel alargaba el juego un 40%.
 - Al volver al taller, un aviso dice qué se hizo mientras no mirabas.
 
 **Máquinas [prototipo]:**

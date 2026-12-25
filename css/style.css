@@ -103,6 +103,30 @@ summary { cursor: pointer; color: #ffd24d; }
 #g-result { min-height: 1.4em; margin: 0; color: #ffd24d; font-weight: bold; }
 #gesture { background: rgba(5,6,12,0.96); }
 
+/* brazos robóticos */
+#t-arms { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; background: var(--card); border: 2px solid var(--edge); padding: 8px 10px; }
+#t-arms.hidden { display: none; }
+#t-arms > div { flex: 1; min-width: 0; }
+#t-arms b { color: #fff; font-size: 14px; }
+#t-arms p { margin: 0; flex-basis: 100%; }
+#t-arms p b { font-size: inherit; }
+#t-arms button { padding: 6px 8px; font-size: 13px; letter-spacing: 0; flex: none; }
+#t-arms button .cost { display: block; font-size: 11px; }
+#t-arms button .no { color: inherit; }
+#t-arms button:disabled { background: var(--hi); color: var(--soft); box-shadow: none; transform: none; }
+.arms { display: flex; align-items: center; gap: 6px; }
+.arms.hidden, .arms .hidden { display: none; }
+.arms button { padding: 5px 10px; font-size: 13px; letter-spacing: 0; background: var(--well); color: #fff; border: 2px solid var(--edge); box-shadow: none; }
+.arms button:disabled { opacity: 0.35; }
+.pips { display: flex; gap: 3px; }
+.pips u { width: 10px; height: 14px; background: var(--well); border: 2px solid var(--edge); }
+.pips u.on { background: #f2c14e; border-color: #ffe08a; }
+.why { font-size: 11px; color: var(--soft); }
+.why:empty { display: none; }
+.mach.auto [data-a="1"], .mach.auto [data-a="5"] { display: none; }
+.mach.factory { border-color: #f2c14e; }
+.mach.factory .mh b { color: #ffd24d; }
+
 /* encargos */
 #t-order { display: flex; flex-direction: column; gap: 8px; background: var(--card); border: 2px solid var(--accent); padding: 10px; }
 #t-order h3, #t-order p { margin: 0; }

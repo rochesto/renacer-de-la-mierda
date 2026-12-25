@@ -69,13 +69,15 @@
       for (const [k, v] of Object.entries(m.in)) this.save.stock[k] += v;
       return true;
     }
+    // velocidad de una máquina: la de la ciudad por la de sus brazos (js/factory.js)
+    rate(id) { return (this.speed || 1) * (this.factory ? this.factory.rate(id) : 1); }
     update(dt) {
       let done = 0;
       for (const m of R.MACHINES) {
         const q = this.q(m.id);
         if (!q.length || this.hold === m.id) continue;
         const j = q[0];
-        j.t += dt * (this.speed || 1); // los ingenieros de la ciudad aceleran las máquinas
+        j.t += dt * this.rate(m.id); // los ingenieros de la ciudad aceleran las máquinas
         if (j.t >= m.time) {
           q.shift();
           const outs = Object.entries(m.out);
@@ -84,6 +86,8 @@
             this.produced[k] = (this.produced[k] || 0) + v;
             if (this.onMade) this.onMade(k, v);
           }
+          const more = this.factory ? this.factory.extra(m.id) : 0;
+          if (more) j.bonus = (j.bonus || 0) + more;
           if (j.bonus) {
             const k = outs[0][0];
             this.save.stock[k] += j.bonus;

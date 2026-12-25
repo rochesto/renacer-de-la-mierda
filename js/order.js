@@ -61,9 +61,9 @@
       let time = 0;
       for (const m of R.MACHINES) {
         const l = this.workshop.q(m.id), n = l.length + (jobs[m.id] || 0);
-        if (n && rows.some((r) => m.out[r.mat] && r.have < r.need)) time = Math.max(time, n * m.time - (l[0] ? l[0].t : 0));
+        if (n && rows.some((r) => m.out[r.mat] && r.have < r.need)) time = Math.max(time, (n * m.time - (l[0] ? l[0].t : 0)) / this.workshop.rate(m.id));
       }
-      return { rows, jobs, raw, ready: rows.every((r) => r.have >= r.need), lacks: Object.keys(raw).length > 0, time: time / (this.workshop.speed || 1) };
+      return { rows, jobs, raw, ready: rows.every((r) => r.have >= r.need), lacks: Object.keys(raw).length > 0, time };
     }
     // pone en las colas lo que haga falta y se pueda pagar; el resto, cuando quepa o llegue el material
     work() {

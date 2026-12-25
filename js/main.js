@@ -28,6 +28,7 @@
   let city = new R.City(save);
   let mix = new R.Mix(save);
   let order = new R.Order(save, city, workshop);
+  let factory = new R.Factory(save, workshop);
   let story = new R.Story(save, city);
   const track = () => { workshop.onMade = (k, v) => story.add(k, v); };
   track();
@@ -563,6 +564,7 @@
   function useSave(s) {
     save = s; fixSave(); workshop = new R.Workshop(save); city = new R.City(save);
     order = new R.Order(save, city, workshop); choosing = false;
+    factory = new R.Factory(save, workshop);
     mix = new R.Mix(save); mixA = mixB = null; mixSay('');
     story = new R.Story(save, city); track(); justDone = []; missionKey = ''; cycleT = -1; refreshCycles();
     buildTaller(); buildRobot(); persist(); refreshStock(); refreshTest(); refreshPiece(); startDemo();
@@ -690,7 +692,8 @@
         '<canvas width="80" height="80"></canvas><div class="mi"><div class="mh"><b></b><span></span></div>' +
         ('<div class="queue">' + '<i class="slot"><span></span></i>'.repeat(R.QUEUE_MAX) + '</div>' +
           '<div class="mb"><button data-a="1">+1</button><button data-a="5">Llenar</button>' +
-          (m.gesture ? '<button data-a="g" class="gest"></button>' : '') + '</div>') +
+          (m.gesture ? '<button data-a="g" class="gest"></button>' : '') + '</div>' +
+          `<div class="arms"><button data-f="take" aria-label="Quitar un brazo de ${m.name}">−</button><span class="pips">${'<u></u>'.repeat(R.ARMS_MAX)}</span><button data-f="add" aria-label="Poner un brazo en ${m.name}">+</button><button data-f="limit"></button></div><div class="why"></div>`) +
         '</div>';
       el.querySelector('b').textContent = m.name;
       el.querySelector('.mh span').textContent = `${R.recipeText(m)} · ${m.time} s`;
@@ -706,8 +709,16 @@
           if (order.d) order.d.run = false; // si no, el encargo lo volvería a poner
           R.audio.play('basket'); persist(); refreshTaller(); }
       }));
+      el.querySelector('.arms').addEventListener('click', (e) => {
+        const b = e.target.closest('button'); if (!b) return;
+        R.audio.init();
+        if (b.dataset.f === 'limit') factory.nextLimit(m);
+        else if (!factory[b.dataset.f](m)) return;
+        R.audio.play(b.dataset.f === 'add' ? (factory.arms(m.id) === R.ARMS_MAX ? 'end' : 'catch') : 'basket');
+        factory.work(order); persist(); refreshTaller();
+      });
       box.appendChild(el);
-      cards[m.id] = { el, cv: el.querySelector('canvas').getContext('2d'), slots: [...el.querySelectorAll('.slot')], btns: [...el.querySelectorAll('.mb button')] };
+      cards[m.id] = { arms: el.querySelector('.arms'), pips: [...el.querySelectorAll('.pips u')], why: el.querySelector('.why'), title: el.querySelector('b'), el, cv: el.querySelector('canvas').getContext('2d'), slots: [...el.querySelectorAll('.slot')], btns: [...el.querySelectorAll('.mb button')] };
     }
   }
 
@@ -852,6 +863,43 @@
     mix.d.on = l[(l.indexOf(mix.d.on) + 1) % l.length]; persist(); refreshPiece();
   });
 
+  // ---------- brazos robóticos ----------
+  const armsOpen = () => save.runs >= 2 || !!mine;
+  let armsKey = '';
+  const put = (el, text) => { if (el.textContent !== text) el.textContent = text; };
+  function refreshArms() {
+    const open = armsOpen(), f = factory, full = f.d.total >= f.max;
+    const k = JSON.stringify([open, f.free, f.d.total, full, save.stock.bloque]);
+    if (k !== armsKey) {
+      armsKey = k;
+      $('t-arms').classList.toggle('hidden', !open);
+      $('t-arms').innerHTML = `<div><b>Brazos: ${f.free} de ${f.d.total} libres</b></div>` +
+        (full ? '' : `<button${f.canBuy() ? '' : ' disabled'}>Nuevo brazo<span class="cost">${costHtml(f.cost)}</span></button>`) +
+        `<p class="small"><b>1</b>: la máquina se carga sola. <b>2</b>: además va más rápida. <b>3</b>: es una fábrica y saca 1 extra cada ${R.FACTORY_EVERY} trabajos.</p>`;
+    }
+    for (const m of R.MACHINES) {
+      const c = cards[m.id]; if (!c) continue;
+      const n = open ? f.arms(m.id) : 0, lim = f.d.limit[m.id], out = Object.keys(m.out)[0];
+      c.arms.classList.toggle('hidden', !open);
+      c.el.classList.toggle('auto', n > 0);
+      c.el.classList.toggle('factory', n === R.ARMS_MAX);
+      put(c.title, n === R.ARMS_MAX ? `${m.name} · FÁBRICA` : m.name);
+      c.pips.forEach((u, i) => u.classList.toggle('on', i < n));
+      const [take, add, limit] = c.arms.querySelectorAll('button');
+      take.disabled = !n; add.disabled = !f.free || n >= R.ARMS_MAX;
+      limit.classList.toggle('hidden', !n);
+      put(limit, lim ? `Hasta ${lim}` : 'Sin límite');
+      const w = n && !workshop.q(m.id).length ? f.why(m, order) : '';
+      put(c.why, !n ? '' : w === 'tope' ? `En pausa: ya tienes ${lim} de ${matLabel(out, 2)}.` : w ? `En pausa: queda poco de ${matLabel(w, 2)}.`
+        : n === R.ARMS_MAX ? `Extra en ${R.FACTORY_EVERY - f.d.count[m.id]} trabajo${R.FACTORY_EVERY - f.d.count[m.id] > 1 ? 's' : ''}.` : '');
+    }
+  }
+  $('t-arms').addEventListener('click', (e) => {
+    if (!e.target.closest('button')) return;
+    R.audio.init();
+    if (factory.buy()) { R.audio.play('end'); persist(); refreshTaller(); }
+  });
+
   const robotRows = {};
   function buildRobot() {
     const box = $('t-robot');
@@ -886,7 +934,7 @@
 
   let stockKey = '';
   function refreshTaller() {
-    refreshRobot(); refreshMix(); refreshOrder();
+    refreshRobot(); refreshMix(); refreshOrder(); refreshArms();
     const key = ALL_MATS.map((m) => save.stock[m]).join(',');
     if (key !== stockKey) {
       stockKey = key;
@@ -917,6 +965,7 @@
       const c = cards[m.id]; if (!c) continue;
       const j = workshop.q(m.id)[0];
       R.drawMachine(c.cv, m.id, t, !!j, workshop.flash[m.id] || 0, R.machineLocked(m, save), look, j ? j.t / m.time : 0);
+      if (armsOpen()) R.drawArms(c.cv, factory.arms(m.id), t, !!j, look);
     }
     R.drawRoom(sceneCtx, t, look, save.at, workshop.jobs() > 0);
     workshop.takeProduced(); // lo que se hace a la vista no sale en el aviso
@@ -1014,7 +1063,7 @@
     updateMusic();
     if (cycleT >= 0) cycleT += dt;
     uiT += dt;
-    if (uiT > 0.25) { uiT = 0; if (order.work()) persist(); if (state !== 'rain') refreshMissions(); const n = workshop.jobs(); $('badge').textContent = n ? n : ''; }
+    if (uiT > 0.25) { uiT = 0; if (order.work() + (armsOpen() ? factory.work(order) : 0)) persist(); if (state !== 'rain') refreshMissions(); const n = workshop.jobs(); $('badge').textContent = n ? n : ''; }
     requestAnimationFrame(frame);
   }
 
@@ -1043,5 +1092,5 @@
   };
 
   // acceso para pruebas automáticas
-  R._debug = { get game() { return game; }, get state() { return state; }, get workshop() { return workshop; }, get save() { return save; }, get city() { return city; }, get view() { return view; }, get story() { return story; }, travel, startRain, showTaller, showCity };
+  R._debug = { get game() { return game; }, get state() { return state; }, get workshop() { return workshop; }, get save() { return save; }, get city() { return city; }, get factory() { return factory; }, get order() { return order; }, get view() { return view; }, get story() { return story; }, travel, startRain, showTaller, showCity };
 })();
