@@ -15,13 +15,13 @@ Prototipo jugable de las fases de **Lluvia**, **Taller** y **Ciudad**, sin motor
 - El material roto se queda en el suelo; entre oleadas, el robot lo recoge solo.
 - Si un meteorito grande llega al suelo, aplasta el material que hay debajo.
 - Materiales: grava, hierro, níquel, hielo y gas.
-- **Taller**: prensa (grava → bloques), horno (hierro + níquel → acero) y fusor
-  (hielo → agua + oxígeno), con colas de 5 trabajos que avanzan mientras juegas y
-  gestos opcionales en horno y prensa que dan extra.
+- **Taller**: una mesa de fusiones en la que juntas dos elementos y sale otro, que también reacciona.
+  Se empieza con los cinco materiales de la lluvia y se descubren piezas para el robot (en dorado) y
+  edificios (en azul). Cada producto descubierto abre su máquina, que trabaja sola.
 - **Ciudad**: cuadrícula isométrica con planta de atmósfera, vivienda, huerto y mural.
   Avanza un turno al acabar cada lluvia: produce, sube la atmósfera y llegan humanos.
   Lo que cae al suelo durante la lluvia avería o destruye edificios, que se reparan aquí.
-- **Ciudad de piedra**: 11 misiones que enseñan el juego, con una primera lluvia guiada y un final.
+- **Ciudad de piedra**: 14 misiones que enseñan el juego, con una primera lluvia guiada y un final.
 - **Ciudad del desierto**: arena, horno de vidrio, cúpulas que protegen y viento que arrastra el material.
 - **Ciudad helada**: carbón, caldera, estufas que deshielan lo que tienen alrededor y ventiscas en las que el robot patina.
 - **Ciudad de la costa**: sal, vivero de coral, muelles que ganan terreno al mar, un faro y mareas que frenan al robot pero también los golpes.
@@ -90,16 +90,14 @@ js/style.js     el aspecto: fondo, meteoritos, robot e imán, del óxido al mund
 js/buildings.js dibujo de edificios, suelo de la ciudad y habitantes
 js/machines.js  dibujo del Taller, iconos de materiales, gestos y colores de los menús
 js/ending.js    la escena del final de cada ciudad
-js/mix.js       la mesa de mezclas: recetas y piezas del robot
+js/fusion.js    la mesa de fusiones: el árbol de elementos, qué se ha descubierto y las piezas del robot
 js/audio.js     efectos sintetizados con WebAudio
 js/music.js     la música: un tema por ciudad, por capas
 js/fx.js        efectos de romper y recoger (solo dibujo y sonido)
 js/rain.js      la fase de Lluvia (reglas, física, dibujo)
-js/workshop.js  el Taller: máquinas, colas y reglas de los gestos
+js/workshop.js  el Taller: máquinas que trabajan solas y reglas de los gestos
 js/plant.js     en prueba: la fábrica dentro de la ciudad, con máquinas vecinas y humo
 js/region.js    en prueba: terreno, aleaciones, trenes, grandes obras y drones
-js/factory.js   brazos robóticos: máquinas que trabajan solas y fábricas
-js/order.js     los encargos: qué falta para un edificio y qué máquinas lo hacen
 js/city.js      la Ciudad: edificios, turnos, daño y vista isométrica
 js/story.js     las misiones de cada ciudad
 js/main.js      pantallas, guardado, entrada y bucle

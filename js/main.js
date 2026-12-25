@@ -19,19 +19,19 @@
   function persist() { try { localStorage.setItem(mine ? TEST_KEY : SAVE_KEY, JSON.stringify(save));
       if (mine) localStorage.setItem(SAVE_KEY, JSON.stringify(mine)); // los ajustes son comunes a las dos
     } catch (e) { /* sin almacenamiento */ } }
-  const ALL_MATS = R.MATS.concat(R.PRODUCTS, Object.keys(R.ALLOYS));
+  const ALL_MATS = R.MATS.concat(R.PRODUCTS, 'chispa', Object.keys(R.ALLOYS));
   function fixSave() {
     if (!save.robot || typeof save.robot !== 'object') save.robot = {};
     for (const m of ALL_MATS) if (typeof save.stock[m] !== 'number') save.stock[m] = 0; }
   fixSave();
+  // la mesa de fusiones convierte las partidas de antes: se guarda una copia de cómo estaban
+  if (save.runs && !(save.mix && save.mix.found)) try { localStorage.setItem(SAVE_KEY + '.antes', localStorage.getItem(SAVE_KEY)); } catch (e) { /* sin almacenamiento */ }
+  let fusion = new R.Fusion(save); // antes que lo demás: dice qué está descubierto
   let workshop = new R.Workshop(save);
   let city = new R.City(save);
-  let mix = new R.Mix(save);
-  let order = new R.Order(save, city, workshop);
-  let factory = new R.Factory(save, workshop);
   let plant = new R.Plant(save, city);
   let story = new R.Story(save, city);
-  const track = () => { workshop.onMade = (k, v) => story.add(k, v); if (plant) plant.onMade = workshop.onMade; };
+  const track = () => { workshop.onMade = (k, v) => story.add(k, v); fusion.onMade = workshop.onMade; if (plant) plant.onMade = workshop.onMade; };
   track();
   // la atmósfera sale de la ciudad; el Laboratorio puede sumar un extra para probar
   const totalAtm = () => Math.min(100, city.atm + save.settings.atm) / 100;
@@ -95,9 +95,8 @@
     game.time = 0;
   }
 
-  // los materiales de cada ciudad no se enseñan hasta conocerla
-  const FROM = { arena: 'desierto', vidrio: 'desierto', carbon: 'helada', calor: 'helada', sal: 'costa', coral: 'costa', chip: 'capital', nucleo: 'capital' };
-  const shown = (m) => (R.ALLOYS[m] ? !!save.map && mix.d.alloys.includes(m) : !FROM[m] || R.cityVisited(save, FROM[m]));
+  // un material no se enseña hasta conocerlo: lo que cae, al llegar a su ciudad; lo demás, al descubrirlo
+  const shown = (m) => fusion.has(m);
   // se puede ir a una ciudad ya visitada, o a la siguiente si esta está terminada
   const canTravel = (id) => id !== save.at && (R.cityVisited(save, id) || (R.CITIES[id].after === save.at && story.finished));
   function travel(id) {
@@ -109,10 +108,8 @@
     save.at = id;
     save.city = to.city || {};
     save.story = to.story || { step: 0, made: {} };
-    if (save.order) save.order.cell = null; // la casilla era de la otra ciudad
     city = new R.City(save); plant = new R.Plant(save, city); story = new R.Story(save, city); track();
-    order = new R.Order(save, city, workshop); choosing = false;
-    justDone = []; missionKey = ''; stockKey = '';
+    justDone = []; missionKey = ''; stockKey = ''; clearTable();
     buildTaller(); persist(); refreshMissions();
     R.audio.play('burst');
     showCity();
@@ -189,7 +186,7 @@
     game = new R.Rain(Math.round(W * z), Math.round(H * z), {
       zoom: z,
       atm: totalAtm(), look, lookFrom, city, lesson: story.firstRain, townMax: city.id === 'piedra' && !story.finished ? 1 : 0,
-      upgrades: activeUpgrades(), control: control(), mode: mode(), tips: save.tips || (save.tips = {}), piece: control() === 'tiro' ? mix.piece : null,
+      upgrades: activeUpgrades(), control: control(), mode: mode(), tips: save.tips || (save.tips = {}), piece: control() === 'tiro' ? fusion.piece : null,
       onEnd: showResults,
     });
   }
@@ -210,7 +207,7 @@
   function showResults(res) {
     state = 'results';
     save.runs++;
-    const used = game.piece; mix.spend(used);
+    const used = game.piece; fusion.spend(used);
     save.bestChain = Math.max(save.bestChain, res.bestChain);
     for (const m of R.MATS) { save.stock[m] += res.cargo[m]; story.add(m, res.cargo[m]); }
     story.add('amigo', res.stats.friends);
@@ -222,10 +219,10 @@
     const turn = city.turn();
     turn.unlocked = Object.values(R.UPGRADES).filter((u) => u.pop > popBefore && u.pop <= city.totalPop);
     const opened = (list) => list.filter((u) => u.pop > popBefore && u.pop <= city.totalPop);
-    turn.machines = save.map ? [] : opened(R.MACHINES); turn.services = opened(Object.entries(R.BUILDINGS).filter(([id]) => city.offers(id)).map(([, b]) => b));
+    turn.machines = save.map ? [] : opened(R.MACHINES.filter((m) => m.pop)); turn.services = opened(Object.entries(R.BUILDINGS).filter(([id]) => city.offers(id)).map(([, b]) => b));
     turn.mood = city.happy !== wasHappy ? (city.happy ? 'up' : 'down') : '';
     persist();
-    showCityReport(turn, res.town); reportOrder();
+    showCityReport(turn, res.town);
 
     $('res-reason').textContent = res.reason;
     const list = $('res-list');
@@ -241,7 +238,7 @@
     }
     const s = res.stats;
     const t = Math.floor(res.time);
-    $('res-stats').innerHTML = (used ? `Pieza gastada: <b>${R.PIECES[used].name}</b>${mix.d.on === used ? ` (te quedan ${mix.count(used)})` : ''}<br>` : '') +
+    $('res-stats').innerHTML = (used ? `Pieza gastada: <b>${R.PIECES[used].name}</b>${fusion.d.on === used ? ` (te quedan ${fusion.count(used)})` : ''}<br>` : '') +
       `Bodega ${res.load}/${res.capacity} en ${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')} · <b>${perMin} u/min</b><br>` +
       `Mejor cadena x${res.bestChain} · Meteoritos ${s.meteors} · Roturas ${s.broken}<br>` +
       `Material aplastado ${s.crushed} · Meteoritos sin parar ${s.lostGround}`;
@@ -373,31 +370,29 @@
     } else if (sel && !b) {
       box.innerHTML = save.map ? '<b>Máquinas</b><div class="build"></div><b>Edificios</b><div class="build"></div><b class="b-sp">Automatizar y grandes obras</b><div class="build"></div>' : '<div class="build"></div>';
       const grids = box.querySelectorAll('.build');
+      let secret = 0, any = 0; // lo que se podría construir aquí, pero falta descubrirlo en la mesa
       for (const [type, d] of Object.entries(R.BUILDINGS)) {
         if (!city.offers(type) || !!d.pier !== !!sea || city.full(type)) continue; // en el mar solo caben muelles
+        if (!city.known(type)) { secret++; continue; }
+        any++;
         const open = city.unlocked(type);
         const el = document.createElement('button');
         el.innerHTML = `<canvas width="56" height="64"></canvas><b>${d.short}</b><span class="cost">${open ? costHtml(city.cost(type)) : `Con ${d.pop} humanos`}</span>`;
         el.title = d.desc;
-        const pays = city.canPay(city.cost(type)), mineNow = order.is('casa', type);
-        el.disabled = !open || (!!save.map && !pays);
+        el.disabled = !open || !city.canPay(city.cost(type));
         if (save.map && open) {
           const [good, bad] = plant.preview(type, sel.c, sel.r);
           el.lastChild.insertAdjacentHTML('beforeend', good.map((g) => `<i class="good">${g}</i>`).join('') + bad.map((g) => `<i class="bad">${g}</i>`).join(''));
         }
-        el.classList.toggle('lack', open && !pays);
-        if (mineNow) { el.classList.add('mine'); el.style.order = -1; }
-        if (open && !pays && !save.map) el.lastChild.insertAdjacentHTML('beforeend', `<i>${mineNow ? 'Ya encargado: ver' : 'Encargar al taller'}</i>`);
         R.drawBuildingIcon(el.querySelector('canvas').getContext('2d'), type, lookNow());
-        el.addEventListener('click', pays ? act(() => { const ok = city.build(type, sel.c, sel.r); if (ok && mineNow) order.clear(); return ok; }, 'thud') : () => {
-          if (!mineNow) order.set('casa', type);
-          order.d.cell = { c: sel.c, r: sel.r }; order.d.run = true; choosing = false;
-          order.work(); persist(); R.audio.play('catch'); showTaller();
-          $('taller').scrollTop = 0;
-        });
+        el.addEventListener('click', act(() => city.build(type, sel.c, sel.r), 'thud'));
         (d.machine ? grids[0] : save.map && !d.special ? grids[1] : grids[grids.length - 1]).appendChild(el);
       }
-      if (save.map) for (const g of grids) if (!g.children.length) { g.previousSibling.remove(); g.remove(); }
+      for (const g of grids) if (!g.children.length) { if (save.map) g.previousSibling.remove(); g.remove(); }
+      if (secret) {
+        box.insertAdjacentHTML('beforeend', `<div class="small">${any ? '' : `<b>Aún no sabes construir nada${sea ? ' sobre el mar' : ' aquí'}.</b> `}${secret > 1 ? `Quedan ${secret} por descubrir` : 'Queda 1 por descubrir'} en la mesa de fusiones.</div><div class="actions"><button class="mini">Ir a la mesa</button></div>`);
+        box.lastChild.firstChild.addEventListener('click', () => showTaller('mesa'));
+      }
     } else if (b) {
       const d = R.BUILDINGS[b.type];
       box.innerHTML = `<div><b>${d.name}</b>${b.state === rules.OK ? '' : ` <span class="no">${b.state === rules.RUIN ? 'en ruinas' : 'con averías'}: no funciona</span>`}${city.frozen(b) ? ' <span class="ice">Helado: necesita una estufa al lado</span>' : ''}</div><div class="small">${d.desc}${city.covered(b) ? " <span class=\"yes\">Protegido por una cúpula.</span>" : ""}</div><div class="actions"></div>`;
@@ -445,8 +440,7 @@
       const n = city.arrivalNeeds();
       const li = (ok, text) => `<li class="${ok ? 'yes' : 'no'}">${ok ? '✓' : '✗'} ${text}</li>`;
       const kinds = Object.entries(R.HUMANS).filter(([k]) => h[k]);
-      const got = order.d && order.d.kind === 'casa' && order.plan().ready;
-      box.innerHTML = (got ? `<div class="yes"><b class="yes">Encargo listo: ${order.name}.</b> Toca la casilla donde lo quieres.</div>` : '<div><b>Toca una casilla</b> para construir, reparar o quitar.</div>') +
+      box.innerHTML = '<div><b>Toca una casilla</b> para construir, reparar o quitar.</div>' +
         (save.map ? `<div class="small">Humanos por lluvia: hasta <b>${city.coming}</b>${plant.appeal ? ` (${plant.appeal > 0 ? '+' : '−'}${Math.abs(plant.appeal)} por cómo está colocada)` : ''}. Ayudas entre vecinas: <b>${plant.linkCount}</b>.${Object.keys(plant.arriving).length ? ` Trenes por lluvia: <b>${costText(plant.arriving)}</b>.` : ''}</div>` : '') +
         '<div class="small">Al acabar cada lluvia llegan humanos si hay:</div><ul class="check">' +
         (city.def.peace ? li(n.paz, `Más máquinas que humanos (${city.machines} y ${city.pop})`) : '') +
@@ -583,14 +577,14 @@
   $('btn-play').addEventListener('click', startRain);
   $('btn-again').addEventListener('click', startRain);
   $('btn-menu').addEventListener('click', showTitle);
-  $('btn-taller').addEventListener('click', showTaller);
-  $('btn-to-taller').addEventListener('click', showTaller);
+  $('btn-taller').addEventListener('click', () => showTaller());
+  $('btn-to-taller').addEventListener('click', () => showTaller());
   $('t-rain').addEventListener('click', startRain);
   $('t-menu').addEventListener('click', showTitle);
   for (const id of ['btn-ciudad', 'btn-to-ciudad', 't-ciudad']) $(id).addEventListener('click', showCity);
   $('c-rain').addEventListener('click', startRain);
   $('c-news').addEventListener('click', () => showNews(showCity));
-  $('c-taller').addEventListener('click', showTaller);
+  $('c-taller').addEventListener('click', () => showTaller());
   $('f-travel').addEventListener('click', () => travel(city.def.next));
   $('f-city').addEventListener('click', showCity);
   $('c-menu').addEventListener('click', showTitle);
@@ -662,10 +656,8 @@
     useSave(s);
   });
   function useSave(s) {
-    save = s; fixSave(); workshop = new R.Workshop(save); city = new R.City(save); plant = new R.Plant(save, city);
-    order = new R.Order(save, city, workshop); choosing = false;
-    factory = new R.Factory(save, workshop);
-    mix = new R.Mix(save); mixA = mixB = null; mixSay('');
+    save = s; fixSave(); fusion = new R.Fusion(save); workshop = new R.Workshop(save); city = new R.City(save); plant = new R.Plant(save, city);
+    clearTable(); tab = 'mesa';
     story = new R.Story(save, city); track(); justDone = []; missionKey = ''; cycleT = -1; refreshCycles();
     buildTaller(); buildRobot(); persist(); refreshStock(); refreshTest(); refreshPiece(); startDemo();
   }
@@ -727,7 +719,7 @@
   // llega con las ciudades anteriores terminadas y lo que suele tener un jugador a esas alturas
   function testSave(id) {
     const s = freshSave(), ids = Object.keys(R.CITIES), n = ids.indexOf(id);
-    s.at = id; s.cities = {}; s.story = { step: 0, made: {} }; s.robot = {};
+    s.at = id; s.cities = {}; s.story = { step: 0, made: {} }; s.robot = {}; s.mix = { found: n ? R.treeOf(ids.slice(0, n)) : [] };
     for (const p of ids.slice(0, n)) {
       const at = [['vivienda', 0, 0], ['vivienda', 1, 0], ['vivienda', 0, 1], ['vivienda', 1, 2], ['huerto', 2, 0], ['planta', 0, 2], ['planta', 3, 0], ['mural', 2, 1], [p === 'helada' ? 'estufa' : 'escuela', 1, 1]];
       s.cities[p] = { story: { step: R.MISSIONS[p].length, made: {}, seen: true }, city: { atm: 25, humans: { ingeniero: 5, agricultor: 5, artista: 4 }, buildings: at.map(([type, c, r]) => ({ type, c, r, state: 'ok' })) } };
@@ -775,7 +767,7 @@
       s.cities[p].city.buildings = at.map(([type, c, r]) => Object.assign({ type, c, r, state: 'ok' }, R.BUILDINGS[type].machine ? { lvl: 2 } : {}));
       s.cities[p].story.step = R.MISSIONS_MAP[p].length;
     }
-    if (n) { Object.assign(s.stock, { armado: 4, grava: 60 }); s.mix = { alloys: ['armado', 'bateria', 'blindado', 'termo', 'nacar'].filter((k) => !R.ALLOYS[k].from || Object.keys(s.cities).includes(R.ALLOYS[k].from)) }; }
+    if (n) { Object.assign(s.stock, { armado: 4, grava: 60 }); s.mix = { found: R.treeOf(Object.keys(s.cities), true) }; }
     else { Object.assign(s.stock, { grava: 60, hierro: 24, niquel: 12, agua: 18, gas: 6 }); s.story.made = { grava: 60 }; }
     return s;
   }
@@ -790,7 +782,17 @@
   $('lab-fill').addEventListener('click', () => { if (!mine) return; for (const m of ALL_MATS) save.stock[m] = Math.max(60, save.stock[m]); persist(); refreshStock(); if (save.map) return showCity(); showTaller(); $('taller').scrollTop = 0; });
 
 
-  // ---------- taller ----------
+  // ---------- taller: tres pestañas (con la fábrica en la ciudad, las máquinas no están aquí) ----------
+  const TABS = ['mesa', 'maquinas', 'robot'];
+  let tab = 'mesa';
+  function openTab(id) {
+    tab = save.map && id === 'maquinas' ? 'mesa' : id;
+    for (const t of TABS) { $('p-' + t).classList.toggle('hidden', t !== tab); $('tab-' + t).setAttribute('aria-selected', t === tab); }
+  }
+  $('t-tabs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { openTab(b.dataset.tab); R.audio.init(); R.audio.play('catch'); refreshTaller(); } });
+  const put = (el, text) => { if (el.textContent !== text) el.textContent = text; };
+
+  // ---------- máquinas ----------
   const cards = {};
   let lockKey = '';
   const lockState = () => R.MACHINES.map((m) => +R.machineLocked(m, save)).join('');
@@ -799,231 +801,210 @@
     const box = $('t-machines');
     box.innerHTML = '';
     for (const k in cards) delete cards[k];
-    const locked = R.MACHINES.filter((m) => R.machineLocked(m, save));
-    $('t-locked').classList.toggle('hidden', !locked.length);
-    $('t-locked').firstChild.textContent = `Máquinas por abrir: ${locked.length}`;
-    $('t-locked').lastChild.innerHTML = locked.map((m) => `<p><b>${m.name}.</b> ${m.locked}${m.pop ? ` Con ${m.pop} humanos.` : ''}</p>`).join('');
     for (const m of R.MACHINES) {
       if (R.machineLocked(m, save)) continue;
       const el = document.createElement('div');
       el.className = 'mach';
-      el.innerHTML =
-        '<canvas width="80" height="80"></canvas><div class="mi"><div class="mh"><b></b><span></span></div>' +
-        ('<div class="queue">' + '<i class="slot"><span></span></i>'.repeat(R.QUEUE_MAX) + '</div>' +
-          '<div class="mb"><button data-a="1">+1</button><button data-a="5">Llenar</button>' +
-          (m.gesture ? '<button data-a="g" class="gest"></button>' : '') + '</div>' +
-          `<div class="arms"><button data-f="take" aria-label="Quitar un brazo de ${m.name}">−</button><span class="pips">${'<u></u>'.repeat(R.ARMS_MAX)}</span><button data-f="add" aria-label="Poner un brazo en ${m.name}">+</button><button data-f="limit"></button></div><div class="why"></div>`) +
-        '</div>';
-      el.querySelector('b').textContent = m.name;
-      el.querySelector('.mh span').textContent = `${R.recipeText(m)} · ${m.time} s`;
+      el.innerHTML = '<canvas width="80" height="80"></canvas><div class="mi"><div class="mh"><b></b><span></span></div><div class="m-bar"><s></s></div><div class="small m-why"></div>' +
+        `<div class="m-row">Hasta <button data-a="-1" aria-label="Guardar menos">−</button><b></b><button data-a="1" aria-label="Guardar más">+</button>${m.gesture ? '<button data-a="g" class="gest"></button>' : ''}</div></div>`;
+      el.querySelector('.mh b').textContent = m.name;
       if (m.gesture) el.querySelector('.gest').textContent = m.gestureName + ' ★';
-      el.querySelectorAll('.mb button').forEach((b) => b.addEventListener('click', () => {
-        R.audio.init();
-        const a = b.dataset.a;
-        if (a === 'g') return openGesture(m);
-        if (workshop.enqueue(m, +a)) { R.audio.play('catch'); persist(); refreshTaller(); }
-      }));
-      el.querySelectorAll('.slot').forEach((sl, i) => sl.addEventListener('click', () => {
-        if (workshop.cancel(m, i)) {
-          if (order.d) order.d.run = false; // si no, el encargo lo volvería a poner
-          R.audio.play('basket'); persist(); refreshTaller(); }
-      }));
-      el.querySelector('.arms').addEventListener('click', (e) => {
+      el.querySelector('.m-row').addEventListener('click', (e) => {
         const b = e.target.closest('button'); if (!b) return;
         R.audio.init();
-        if (b.dataset.f === 'limit') factory.nextLimit(m);
-        else if (!factory[b.dataset.f](m)) return;
-        R.audio.play(b.dataset.f === 'add' ? (factory.arms(m.id) === R.ARMS_MAX ? 'end' : 'catch') : 'basket');
-        factory.work(order); persist(); refreshTaller();
+        if (b.dataset.a === 'g') return openGesture(m);
+        if (!workshop.changeLimit(m.id, +b.dataset.a)) return;
+        workshop.work(); R.audio.play('catch'); persist(); refreshTaller();
       });
       box.appendChild(el);
-      cards[m.id] = { arms: el.querySelector('.arms'), pips: [...el.querySelectorAll('.pips u')], why: el.querySelector('.why'), title: el.querySelector('b'), el, cv: el.querySelector('canvas').getContext('2d'), slots: [...el.querySelectorAll('.slot')], btns: [...el.querySelectorAll('.mb button')] };
+      const [less, more, gest] = el.querySelectorAll('.m-row button');
+      cards[m.id] = { el, cv: el.querySelector('canvas').getContext('2d'), recipe: el.querySelector('.mh span'), bar: el.querySelector('.m-bar s'), why: el.querySelector('.m-why'), limit: el.querySelector('.m-row b'), less, more, gest };
     }
+    const wait = R.MACHINES.filter((m) => m.pop && R.savePop(save) < m.pop);
+    $('t-locked').innerHTML = (Object.keys(cards).length ? '' : '<p>Aún no hay máquinas. Descubre algo en la mesa y se pondrá en marcha la que lo fabrica.</p>') +
+      wait.map((m) => `<p><b>${m.name}.</b> ${m.locked} Con ${m.pop} humanos.</p>`).join('');
   }
-
-  // ---------- encargos ----------
-  // misiones que piden un edificio: es el primero que se ofrece
-  const WANTED = { casa: 'vivienda', huerto: 'huerto', planta: 'planta', mural: 'mural', cupula: 'cupula', abrigo: 'vivienda', huertos: 'huerto', estufa: 'estufa', caliente: 'vivienda', muelle: 'muelle', faro: 'faro', puerto: 'vivienda', nave: 'nave', vecinos: 'vivienda', paz: 'monumento' };
-  let choosing = false, orderKey = '';
-  const wanted = () => (story.mission && WANTED[story.mission.id]) || null;
-  const secs = (t) => (t < 55 ? `${Math.max(5, Math.ceil(t / 5) * 5)} segundos` : t < 90 ? '1 minuto' : `${Math.round(t / 60)} minutos`);
-  function orderStatus(p) {
-    if (p.ready) return 'Ya está todo.';
-    if (p.lacks) return `Falta recoger en la lluvia: ${costText(p.raw)}.`;
-    return order.d.run ? 'Fabricando.' : 'Tienes material para hacerlo.';
-  }
-  function refreshOrder() {
-    const box = $('t-order'), o = order.d, p = o && order.plan();
-    const list = !o && choosing ? order.options() : null, want = wanted();
-    const k = JSON.stringify([o, p && [p.rows, p.raw, p.jobs, p.ready], list, want, save.at, list && list.map((x) => city.canPay(order.cost(x)))]);
-    if (k !== orderKey) {
-      orderKey = k;
-      if (!o) {
-        box.innerHTML = '<h3>Encargo</h3>' + (choosing ? '<div class="build"></div><button class="ghost mini" data-o="close">Ahora no</button>'
-          : '<p class="small">Elige qué quieres construir y las máquinas harán lo que falte.</p>' +
-            `<div class="mb"><button data-o="open">Elegir encargo</button>${want && order.valid('casa', want) ? `<button class="gest" data-o="want">Para la misión: ${R.BUILDINGS[want].short.toLowerCase()}</button>` : ''}</div>`);
-        if (list) {
-          list.sort((a, b) => (b.id === want) - (a.id === want));
-          for (const x of list) {
-            const el = document.createElement('button'), d = order.def(x.kind, x.id);
-            el.dataset.o = 'pick'; el.dataset.kind = x.kind; el.dataset.id = x.id;
-            el.title = d.desc;
-            el.innerHTML = `${x.kind === 'casa' ? '<canvas width="56" height="64"></canvas>' : '<span class="bot">Robot</span>'}<b>${d.short || d.name}</b><span class="cost">${x.id === want ? '<i>Misión</i> ' : ''}${costHtml(order.cost(x))}</span>`;
-            if (x.kind === 'casa') R.drawBuildingIcon(el.querySelector('canvas').getContext('2d'), x.id, lookNow());
-            box.querySelector('.build').appendChild(el);
-          }
-        }
-      } else {
-        const going = o.run && !p.ready;
-        box.innerHTML = `<h3>Encargo: ${order.name}</h3><div class="o-body">${o.kind === 'casa' ? '<canvas width="56" height="64"></canvas>' : ''}<div class="o-rows">` +
-          p.rows.map((r) => `<div class="o-row${r.have >= r.need ? ' ok' : ''}">${R.matIcon(r.mat)}<span>${R.MAT_INFO[r.mat].short || R.MAT_INFO[r.mat].name}</span><i><u style="width:${((r.have + r.coming) / r.need) * 100}%"></u><s style="width:${(r.have / r.need) * 100}%"></s></i><b>${r.have}/${r.need}</b></div>`).join('') +
-          `</div></div><p class="o-say${p.ready ? ' yes' : ''}" role="status">${orderStatus(p)} <span></span></p><div class="mb">` +
-          (p.ready ? `<button data-o="done">${o.kind === 'casa' ? 'Construir en la ciudad' : 'Instalar en el robot'}</button>`
-            : going ? '<button class="ghost" data-o="stop">Parar</button>' : '<button data-o="run">Fabricar lo que falta</button>') +
-          (p.lacks && going ? '<button data-o="rain">Ir a la lluvia</button>' : '') +
-          '<button class="ghost" data-o="drop">Quitar encargo</button></div>';
-        if (o.kind === 'casa') R.drawBuildingIcon(box.querySelector('canvas').getContext('2d'), o.id, lookNow());
-      }
-    }
-    // el tiempo va aparte para no rehacer los botones mientras los tocas
-    if (o) {
-      const t = o.run && !p.ready && !p.lacks && p.time > 0 ? `Listo en ${secs(p.time)}, más o menos.` : '', el = box.querySelector('.o-say span');
-      if (el.textContent !== t) el.textContent = t;
-    }
-  }
-  $('t-order').addEventListener('click', (e) => {
-    const b = e.target.closest('button'); if (!b) return;
-    const a = b.dataset.o, o = order.d;
-    R.audio.init();
-    if (a === 'open' || a === 'close') choosing = a === 'open';
-    else if (a === 'pick' || a === 'want') { order.set(b.dataset.kind || 'casa', b.dataset.id || wanted()); choosing = false; order.work(); R.audio.play('catch'); }
-    else if (a === 'run') { o.run = true; order.work(); R.audio.play('catch'); }
-    else if (a === 'stop') o.run = false;
-    else if (a === 'drop') order.clear();
-    else if (a === 'rain') return $('t-rain').click();
-    else if (a === 'done' && o.kind === 'robot') robotRows[o.id].btn.click();
-    else if (a === 'done') {
-      const c = o.cell; showCity();
-      if (state === 'ciudad' && c && !city.at(c.c, c.r)) { view.sel = { c: c.c, r: c.r }; refreshCity(); }
-      return;
-    }
-    persist(); refreshTaller();
-  });
-  // al acabar la lluvia, cómo va el encargo
-  function reportOrder() {
-    const el = $('res-order');
-    el.classList.toggle('hidden', !order.d);
-    if (!order.d || save.map) return;
-    order.work();
-    const p = order.plan();
-    el.innerHTML = `<b>Encargo: ${order.name}.</b> ${orderStatus(p)}`;
-  }
-
-  // ---------- mesa de mezclas ----------
-  let mixA = null, mixB = null, mixKey = '';
-  const mixOpen = () => control() === 'tiro' && (save.runs >= 2 || !!mine);
-  function mixSay(text, good) { $('x-msg').textContent = text; $('x-msg').classList.toggle('yes', !!good); }
-  const matName = (m) => R.MAT_INFO[m].name;
-  function pieceText(id) { return R.PIECES[id].desc; }
-  function refreshMix() {
-    const open = mixOpen(), d = mix.d;
-    const k = JSON.stringify([open, mixA, mixB, d, save.at, ALL_MATS.map((m) => save.stock[m])]);
-    if (k === mixKey) return;
-    mixKey = k;
-    $('t-mix').classList.toggle('hidden', !open);
-    if (!open) return;
-    $('x-intro').textContent = save.map ? 'Dos materiales recogidos (6 de cada) dan una pieza para la lluvia. Un producto con otra cosa (4 de cada) da 2 de una aleación, para construir.' : 'Junta 6 de dos materiales. Si sale una pieza, el robot la gasta en una lluvia.';
-    $('x-mats').innerHTML = (save.map ? R.MATS.concat(R.PRODUCTS) : R.MATS).filter(shown).map((m) => `<button data-m="${m}" class="${m === mixA || m === mixB ? 'on' : ''}" aria-pressed="${m === mixA || m === mixB}"${save.stock[m] < (save.map ? R.FUSE_COST : R.MIX_COST) && m !== mixA && m !== mixB ? ' disabled' : ''}>${R.matIcon(m)}<span>${matName(m)}</span><b>${save.stock[m]}</b></button>`).join('');
-    const both = mixA && mixB, done = both && mix.tried(mixA, mixB);
-    $('x-go').disabled = !mix.canMix(mixA, mixB) || done;
-    $('x-go').textContent = !both ? 'Elige dos materiales' : done ? 'Esto ya lo probaste' : !mix.canMix(mixA, mixB) ? `Hacen falta ${mix.cost(mixA, mixB)} de cada` : `Mezclar ${matName(mixA).toLowerCase()} y ${matName(mixB).toLowerCase()}`;
-    const baits = R.baitMats(city.def);
-    if (!baits.includes(d.bait)) d.bait = baits[0];
-    const alloys = !save.map ? '' : d.alloys.map((id) => {
-      const p = R.ALLOYS[id], [a, b] = p.mix;
-      return `<div class="piece alloy">${R.matIcon(id)}<div><b>${p.name}</b> · tienes ${save.stock[id]}<br>Para ${p.use}.</div><div class="mb"><button data-fuse="${id}"${mix.canMix(a, b) ? '' : ' disabled'}>Fundir 2 (4 ${matLabel(a, 4)} y 4 ${matLabel(b, 4)})</button></div></div>`;
-    }).join('');
-    $('x-list').innerHTML = alloys + d.known.map((id) => {
-      const p = R.PIECES[id], on = d.on === id, n = mix.count(id), [a, b] = p.mix;
-      return `<div class="piece${on ? ' on' : ''}"><b>${p.name}</b> · tienes ${n}<br>${pieceText(id)}<div class="mb">` +
-        `<button data-on="${id}"${n ? '' : ' disabled'}>${on ? 'Quitar del robot' : 'Montar'}</button>` +
-        `<button data-mix="${id}"${mix.canMix(a, b) ? '' : ' disabled'}>Hacer otra (${matName(a).toLowerCase()} y ${matName(b).toLowerCase()})</button>` +
-        (p.bait ? `<button data-bait="1">Atrae: ${matName(d.bait).toLowerCase()}</button>` : '') + '</div></div>';
-    }).join('');
-    const left = mix.left, more = mix.open.length < Object.keys(R.PIECES).length;
-    const la = mix.leftAlloys;
-    $('x-left').textContent = (save.map ? (la ? `Aleaciones por descubrir aquí: ${la}. ` : 'Ya conoces todas las aleaciones de aquí. ') : '') + (left ? `${left > 1 ? `Quedan ${left} piezas` : 'Queda 1 pieza'} por descubrir. Si una mezcla no sale, recuperas casi todo.` : more ? 'Ya conoces todas las piezas de aquí. En otras ciudades hay materiales para más.' : 'Ya conoces todas las piezas.');
-  }
-  function doMix(a, b) {
-    R.audio.init();
-    const r = mix.mix(a, b); if (!r) return;
-    if (r.alloy) { story.add(r.id, R.FUSE_GIVES); mixSay(r.fresh ? `¡Has descubierto: ${R.ALLOYS[r.id].name}! Sirve para ${R.ALLOYS[r.id].use}.` : `+${R.FUSE_GIVES} ${R.ALLOYS[r.id].name.toLowerCase()}.`, true); } else if (r.ok) mixSay(r.fresh ? `¡Has descubierto: ${R.PIECES[r.id].name}! ${pieceText(r.id)}` : `Otra pieza: ${R.PIECES[r.id].name}.`, true);
-    else mixSay(`No ha salido nada. ${r.text}`);
-    R.audio.play(r.ok ? 'end' : 'thud');
-    if (r.ok) mixA = mixB = null;
-    persist(); refreshMissions(); refreshTaller();
-  }
-  function nextBait() { const l = R.baitMats(city.def); mix.d.bait = l[(l.indexOf(mix.d.bait) + 1) % l.length]; persist(); }
-  $('x-mats').addEventListener('click', (e) => {
-    const b = e.target.closest('button'); if (!b) return;
-    const m = b.dataset.m;
-    if (m === mixA) { mixA = mixB; mixB = null; } else if (m === mixB) mixB = null; else if (!mixA) mixA = m; else mixB = m;
-    refreshMix();
-  });
-  $('x-go').addEventListener('click', () => doMix(mixA, mixB));
-  $('x-list').addEventListener('click', (e) => {
-    const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.fuse) return doMix(...R.ALLOYS[b.dataset.fuse].mix);
-    if (b.dataset.mix) return doMix(...R.PIECES[b.dataset.mix].mix);
-    if (b.dataset.on) { mix.mount(b.dataset.on); persist(); } else nextBait();
-    refreshMix();
-  });
-  // en el menú: qué pieza lleva el robot; cada toque pasa a la siguiente
-  function refreshPiece() {
-    const have = mix.d.known.filter((id) => mix.count(id)), p = mix.piece;
-    $('btn-piece').classList.toggle('hidden', !have.length || control() !== 'tiro');
-    $('btn-piece').textContent = 'Pieza: ' + (p ? R.PIECES[p.id].name + (p.id === 'baliza' ? ` (${matName(p.bait).toLowerCase()})` : '') : 'ninguna');
-  }
-  $('btn-piece').addEventListener('click', () => {
-    const l = [null, ...mix.d.known.filter((id) => mix.count(id))];
-    mix.d.on = l[(l.indexOf(mix.d.on) + 1) % l.length]; persist(); refreshPiece();
-  });
-
-  // ---------- brazos robóticos ----------
-  const armsOpen = () => !save.map && (save.runs >= 2 || !!mine);
-  let armsKey = '';
-  const put = (el, text) => { if (el.textContent !== text) el.textContent = text; };
-  function refreshArms() {
-    const open = armsOpen(), f = factory, full = f.d.total >= f.max;
-    const k = JSON.stringify([open, f.free, f.d.total, full, save.stock.bloque]);
-    if (k !== armsKey) {
-      armsKey = k;
-      $('t-arms').classList.toggle('hidden', !open);
-      $('t-arms').innerHTML = `<div><b>Brazos: ${f.free} de ${f.d.total} libres</b></div>` +
-        (full ? '' : `<button${f.canBuy() ? '' : ' disabled'}>Nuevo brazo<span class="cost">${costHtml(f.cost)}</span></button>`) +
-        `<p class="small"><b>1</b>: la máquina se carga sola. <b>2</b>: además va más rápida. <b>3</b>: es una fábrica y saca 1 extra cada ${R.FACTORY_EVERY} trabajos.</p>`;
-    }
+  function refreshMachines() {
     for (const m of R.MACHINES) {
       const c = cards[m.id]; if (!c) continue;
-      const n = open ? f.arms(m.id) : 0, lim = f.d.limit[m.id], out = Object.keys(m.out)[0];
-      c.arms.classList.toggle('hidden', !open);
-      c.el.classList.toggle('auto', n > 0);
-      c.el.classList.toggle('factory', n === R.ARMS_MAX);
-      put(c.title, n === R.ARMS_MAX ? `${m.name} · FÁBRICA` : m.name);
-      c.pips.forEach((u, i) => u.classList.toggle('on', i < n));
-      const [take, add, limit] = c.arms.querySelectorAll('button');
-      take.disabled = !n; add.disabled = !f.free || n >= R.ARMS_MAX;
-      limit.classList.toggle('hidden', !n);
-      put(limit, lim ? `Hasta ${lim}` : 'Sin límite');
-      const w = n && !workshop.q(m.id).length ? f.why(m, order) : '';
-      put(c.why, !n ? '' : w === 'tope' ? `En pausa: ya tienes ${lim} de ${matLabel(out, 2)}.` : w ? `En pausa: queda poco de ${matLabel(w, 2)}.`
-        : n === R.ARMS_MAX ? `Extra en ${R.FACTORY_EVERY - f.d.count[m.id]} trabajo${R.FACTORY_EVERY - f.d.count[m.id] > 1 ? 's' : ''}.` : '');
+      const j = workshop.job(m.id), lim = workshop.limit(m.id), w = j ? '' : workshop.block(m);
+      put(c.recipe, `${R.recipeText({ in: m.in, out: R.machineOut(m, save) })} · ${Math.round(m.time / (workshop.speed || 1))}\u00a0s`);
+      c.bar.style.width = j ? Math.min(100, (j.t / m.time) * 100) + '%' : '0';
+      put(c.why, j ? 'Trabajando.' : w === 'parada' ? 'Parada.' : w === 'tope' ? `En pausa: ya tienes ${lim}.` : w ? `Espera más ${matLabel(w, 2)}${save.stock[w] ? `: guarda ${workshop.spare(w)} para otras cosas` : ''}.` : '');
+      put(c.limit, !lim ? 'parada' : lim === 999 ? 'sin límite' : `${lim}`);
+      c.less.disabled = !lim; c.more.disabled = lim === 999;
+      if (c.gest) c.gest.disabled = !workshop.canGesture(m);
     }
   }
-  $('t-arms').addEventListener('click', (e) => {
-    if (!e.target.closest('button')) return;
+
+  // ---------- mesa de fusiones ----------
+  const SHELVES = [['base', 'Cae en la lluvia'], ['medio', 'Siguen reaccionando'], ['robot', 'Finales para el robot'], ['ciudad', 'Finales para la ciudad']];
+  let fA = null, fB = null, fOut = null, fNew = null, fBusy = false, fSay = null, fKey = '';
+  const fLow = (id) => R.elName(id).toLowerCase();
+  const fFrom = (id) => `${R.elName(R.TREE[id].mix[0])} + ${fLow(R.TREE[id].mix[1])}`;
+  const short = (n) => (n.length > 10 ? n.slice(0, 8) + '.' : n); // en la ficha caben diez letras
+  const elUrls = {};
+  function elIcon(id) {
+    if (R.TREE[id].t !== 'ciudad') return R.matIcon(id);
+    const k = id + Math.round(lookNow() * 10);
+    if (!elUrls[k]) { const cv = document.createElement('canvas'); cv.width = 56; cv.height = 64; R.drawBuildingIcon(cv.getContext('2d'), id, lookNow()); elUrls[k] = cv.toDataURL(); }
+    return `<img src="${elUrls[k]}" alt="">`;
+  }
+  // acts: botones bajo el texto, [qué hace, elemento, texto]
+  function tableSay(title, cls, lines, acts) { fSay = { title, cls, lines: lines.filter(Boolean), acts: acts || [] }; fKey = ''; }
+  function clearTable() {
+    fA = fB = fOut = null; fKey = '';
+    const m = story && story.mission;
+    tableSay('Toca dos elementos', '', [m && m.el && !fusion.has(m.el) ? m.text + '.' : 'Si reaccionan, sale uno nuevo, que también reacciona. Puedes tocar dos veces el mismo.']);
+  }
+  const maker = (id) => R.MACHINES.find((m) => m.opens === id && !m.pop);
+  function actsOf(id) {
+    const t = R.TREE[id].t, acts = [];
+    if (t === 'ciudad') acts.push(['city', id, 'Ir a la ciudad']);
+    if (t === 'robot' && fusion.count(id)) acts.push(['mount', id, fusion.d.on === id ? 'Quitar' : 'Montar']);
+    if (fusion.byHand(id)) acts.push(['make', id, `Hacer ${t === 'robot' || /a$/.test(R.elName(id)) ? 'otra' : 'otro'} (${fFrom(id).toLowerCase()})`]);
+    return acts;
+  }
+  function whatFor(id) {
+    const t = R.TREE[id].t, m = maker(id);
+    if (t === 'robot') return fusion.d.on === id ? 'El robot la lleva puesta.' : 'Pieza para el robot: dura una lluvia.';
+    if (t === 'ciudad') return 'Ya se puede construir.';
+    if (m) return save.map ? `Lo hace la máquina «${m.name}», que se construye en la ciudad.` : `La máquina «${m.name}» lo hace sola.`;
+    return id === 'oxigeno' ? 'Ahora el fusor de hielo también lo guarda.' : '';
+  }
+  function leftText(id) {
+    const n = fusion.open(id).length;
+    return n ? `Le queda${n > 1 ? 'n' : ''} ${n} ${n > 1 ? 'reacciones' : 'reacción'} con lo que conoces.` : 'Con lo que conoces, no reacciona más.';
+  }
+  const tale = (id) => (R.TREE[id].t === 'base' ? 'Cae en la lluvia.' : fusion.byHand(id) ? R.elText(id) : `${fFrom(id)}. ${R.elText(id)}`);
+  function about(id) {
+    const t = R.TREE[id].t;
+    tableSay(R.elName(id), t, [tale(id), whatFor(id), fusion.isFinal(id) ? '' : leftText(id)], actsOf(id));
+  }
+  const animate = (cls) => { const j = $('f-play'); j.classList.remove('join', 'bump', 'fresh'); void j.offsetWidth; if (cls) j.classList.add(cls); };
+  const pauseFor = (ms) => new Promise((done) => setTimeout(done, ms));
+  // cuando algo sale: qué es, y qué se puede hacer ahora con ello
+  function tell(res) {
+    const id = res.id, t = R.TREE[id].t, n = fusion.open(id).length;
+    tableSay((res.fresh ? '¡Nuevo! ' : '+1 ') + R.elName(id), t, [tale(id), res.fresh && !fusion.missing.length ? 'Y con esto lo has descubierto todo, por ahora.' : whatFor(id), fusion.isFinal(id) ? '' : res.fresh && n ? `Y también reacciona: ${n > 1 ? `${n} fusiones nuevas` : '1 fusión nueva'}.` : leftText(id)], actsOf(id));
+  }
+  function missing(id) {
+    const m = maker(id);
+    R.audio.play('thud');
+    tableSay(`Te falta ${fLow(id)}`, 'bad', [R.TREE[id].t === 'base' ? 'Cae en la lluvia.' : m ? `Lo hace la máquina «${m.name}».` : `Se hace aquí: ${fFrom(id).toLowerCase()}.`], m || R.TREE[id].t === 'base' ? [] : actsOf(id));
+  }
+  async function pick(id) {
+    if (fBusy) return;
     R.audio.init();
-    if (factory.buy()) { R.audio.play('end'); persist(); refreshTaller(); }
+    if (fOut) fA = fB = fOut = null;
+    if (fusion.isFinal(id)) { fA = null; about(id); R.audio.play('shield'); return refreshTaller(); }
+    if (!fA) { fA = id; about(id); R.audio.play('catch'); return refreshTaller(); }
+    const a = fA, r = fusion.result(a, id), known = r && fusion.has(r), lack = fusion.lacks(a, id);
+    if (known && !fusion.byHand(r)) { fA = null; about(r); R.audio.play('shield'); return refreshTaller(); }
+    if (!r && fusion.tried(a, id)) { tableSay('No reaccionan', 'bad', ['Esto ya lo probaste.', `${R.elName(a)}: ${leftText(a).toLowerCase()}`]); R.audio.play('thud'); return refreshTaller(); }
+    if (lack) { missing(lack); return refreshTaller(); }
+    fB = id; fKey = ''; refreshTable(); fBusy = true;
+    // se paga y se guarda ya; lo que se ve después es solo la animación
+    const mine = fusion, res = fusion.fuse(a, id);
+    persist(); animate('join'); R.audio.play('catch');
+    await pauseFor(330);
+    if (mine === fusion && !res.ok) {
+      animate('bump'); R.audio.play('thud');
+      tableSay('No reaccionan', 'bad', [`${R.elName(a)} y ${fLow(id)} no hacen nada juntos.`, `${R.elName(a)}: ${leftText(a).toLowerCase()}`]); paintSay();
+      await pauseFor(260);
+    }
+    fBusy = false; animate('');
+    if (mine !== fusion) return;
+    if (!res.ok) { fB = null; if (!fusion.open(a).length) fA = null; fKey = ''; return refreshTaller(); }
+    fA = fB = null; fOut = res.id; fNew = res.fresh ? res.id : null; tell(res);
+    refreshMissions(); refreshTaller();
+    if (res.fresh) animate('fresh');
+    R.audio.play(!res.fresh ? 'catch' : fusion.isFinal(res.id) ? 'end' : 'friend');
+  }
+  function giveHint() {
+    if (fBusy) return;
+    R.audio.init(); fOut = fB = null;
+    const h = fusion.hint(fA, story.mission && story.mission.el);
+    if (!h) tableSay('Todo descubierto', '', ['No queda nada por descubrir con lo que conoces. En otra ciudad caerán materiales nuevos.']);
+    else {
+      const t = R.TREE[h.id].t;
+      fA = h.a;
+      tableSay(`${R.elName(h.a)} + …`, '', [h.a === h.b ? 'Júntalo consigo mismo.' : `Le falta ${R.TREE[h.b].t === 'base' ? 'algo que cae en la lluvia' : 'algo que has descubierto'}. Empieza por «${R.elName(h.b)[0]}».`,
+        t === 'robot' ? 'Saldrá un final para el robot.' : t === 'ciudad' ? 'Saldrá un edificio.' : 'Saldrá algo que sigue reaccionando.']);
+    }
+    R.audio.play('shield'); refreshTaller();
+  }
+  function paintSay() {
+    const s = fSay;
+    $('f-say').innerHTML = `<b class="${s.cls}">${s.title}</b>` + s.lines.map((l) => `<span>${l}</span>`).join('') + (s.acts.length ? `<div class="mb">${s.acts.map(([a, id, text]) => `<button data-act="${a}" data-id="${id}">${text}</button>`).join('')}</div>` : '');
+  }
+  function refreshTable() {
+    if (fBusy) return;
+    const k = JSON.stringify([fA, fB, fOut, fusion.d.found.length, fusion.d.tried.length, save.at, !!save.map, Object.keys(save.cities).length, Math.round(lookNow() * 10)]);
+    if (k !== fKey) {
+      fKey = k;
+      for (const [slot, id] of [['f-a', fA], ['f-b', fB]]) { $(slot).innerHTML = id ? R.matIcon(id) : ''; $(slot).classList.toggle('full', !!id); $(slot).style.visibility = fOut ? 'hidden' : ''; }
+      $('f-plus').style.visibility = fOut ? 'hidden' : '';
+      $('f-out').className = fOut ? R.TREE[fOut].t : 'hidden'; $('f-out').innerHTML = fOut ? elIcon(fOut) : '';
+      paintSay();
+      const goals = fusion.goals;
+      $('f-count').textContent = `${goals.filter((id) => fusion.has(id)).length} de ${goals.length}`;
+      $('f-shelves').innerHTML = SHELVES.map(([t, name]) => {
+        const list = fusion.list(t), got = t === 'base' ? list : fusion.d.found.filter((id) => R.TREE[id].t === t);
+        return `<h3 class="${t}">${name}${t === 'base' ? '' : `<i>${got.length} de ${list.length}</i>`}</h3><div class="shelf">` + got.map((id) => {
+          const final = fusion.isFinal(id), n = final ? 0 : fusion.open(id).length, dead = fA && !final && !fusion.result(fA, id) && fusion.tried(fA, id);
+          return `<button class="el ${t}${n ? ' live' : final ? '' : ' spent'}${dead ? ' dead' : ''}${id === fA ? ' on' : ''}${id === fNew ? ' born' : ''}" data-id="${id}" aria-label="${R.elName(id)}${n ? ', aún reacciona' : ''}">${t === 'ciudad' ? '' : '<s></s>'}${elIcon(id)}${short(R.elName(id))}</button>`;
+        }).join('') + `<div class="el empty ${t}" aria-label="Por descubrir">?</div>`.repeat(Math.max(0, list.length - got.length)) + '</div>';
+      }).join('');
+      fNew = null;
+    }
+    // las cantidades van aparte: si se rehicieran los botones mientras las máquinas trabajan, se perderían toques
+    for (const el of $('f-shelves').querySelectorAll('.el s')) {
+      const id = el.parentNode.dataset.id, n = R.PIECES[id] ? fusion.count(id) : save.stock[id];
+      put(el, String(n)); el.parentNode.classList.toggle('none', !n);
+    }
+    for (const b of $('f-say').querySelectorAll('[data-act=make]')) b.disabled = !fusion.canPay(...R.TREE[b.dataset.id].mix);
+  }
+  $('f-shelves').addEventListener('click', (e) => { const b = e.target.closest('button.el'); if (b) pick(b.dataset.id); });
+  $('f-a').addEventListener('click', () => { if (fBusy || !fA) return; clearTable(); refreshTaller(); });
+  $('f-hint').addEventListener('click', giveHint);
+  function pieceAct(act, id) {
+    R.audio.init();
+    if (act === 'city') return showCity();
+    if (act === 'mount') { fusion.mount(id); R.audio.play('catch'); } else if (act === 'bait') { nextBait(); R.audio.play('catch'); }
+    else if (act === 'make') { const res = fusion.make(id); if (!res) return; R.audio.play('catch'); if (tab === 'mesa') { fA = null; fOut = id; tell(res); } }
+    if (act === 'mount' && tab === 'mesa') about(id);
+    persist(); refreshMissions(); fKey = ''; refreshTaller();
+  }
+  for (const id of ['f-say', 't-pieces']) $(id).addEventListener('click', (e) => { const b = e.target.closest('button'); if (b && !fBusy) pieceAct(b.dataset.act, b.dataset.id); });
+
+  // ---------- piezas del robot ----------
+  let pieceKey = '';
+  function refreshPieces() {
+    const d = fusion.d, baits = R.baitMats(city.def);
+    if (!baits.includes(d.bait)) d.bait = baits[0];
+    const k = JSON.stringify([fusion.pieces, d.have, d.on, d.bait]);
+    if (k !== pieceKey) {
+      pieceKey = k;
+      $('t-pieces').innerHTML = fusion.pieces.map((id) => {
+        const p = R.PIECES[id], on = d.on === id, n = fusion.count(id);
+        return `<div class="piece${on ? ' on' : ''}">${R.matIcon(id)}<div><b>${p.name}</b> · tienes ${n}<br>${p.desc}<div class="mb">` +
+          (n ? `<button data-act="mount" data-id="${id}">${on ? 'Quitar' : 'Montar'}</button>` : '') + `<button data-act="make" data-id="${id}">Hacer otra (${fFrom(id).toLowerCase()})</button>` +
+          (p.bait ? `<button data-act="bait" data-id="${id}">Atrae: ${matLabel(d.bait, 2)}</button>` : '') + '</div></div></div>';
+      }).join('') || '<p class="small">Aún no tienes ninguna. Son los finales dorados de la mesa de fusiones.</p>';
+    }
+    for (const b of $('t-pieces').querySelectorAll('[data-act=make]')) b.disabled = !fusion.canPay(...R.TREE[b.dataset.id].mix);
+  }
+  function nextBait() { const l = R.baitMats(city.def); fusion.d.bait = l[(l.indexOf(fusion.d.bait) + 1) % l.length]; }
+  // en el menú: qué pieza lleva el robot; cada toque pasa a la siguiente
+  function refreshPiece() {
+    const have = fusion.pieces.filter((id) => fusion.count(id)), p = fusion.piece;
+    $('btn-piece').classList.toggle('hidden', !have.length || control() !== 'tiro');
+    $('btn-piece').textContent = 'Pieza: ' + (p ? R.PIECES[p.id].name + (p.id === 'baliza' ? ` (${matLabel(p.bait, 2)})` : '') : 'ninguna');
+  }
+  $('btn-piece').addEventListener('click', () => {
+    const l = [null, ...fusion.pieces.filter((id) => fusion.count(id))];
+    fusion.d.on = l[(l.indexOf(fusion.d.on) + 1) % l.length]; persist(); refreshPiece();
   });
 
   const robotRows = {};
@@ -1040,7 +1021,6 @@
         if (save.robot[k] || city.totalPop < u.pop || !city.canPay(u.cost)) return;
         R.audio.init();
         city.pay(u.cost); save.robot[k] = true;
-        if (order.is('robot', k)) order.clear();
         R.audio.play('end'); persist(); refreshTaller();
       });
       box.appendChild(el);
@@ -1060,58 +1040,49 @@
 
   let stockKey = '';
   function refreshTaller() {
-    refreshRobot(); refreshMix(); if (!save.map) { refreshOrder(); refreshArms(); }
-    const key = ALL_MATS.map((m) => save.stock[m]).join(',');
+    if (tab === 'mesa') return refreshTable();
+    if (tab === 'robot') { refreshRobot(); return refreshPieces(); }
+    if (lockKey !== lockState()) buildTaller();
+    const list = ALL_MATS.filter((m) => shown(m) && (R.MATS.includes(m) || R.PRODUCTS.includes(m))), key = list.map((m) => m + save.stock[m]).join(',');
     if (key !== stockKey) {
       stockKey = key;
-      $('t-stock').innerHTML = ALL_MATS.filter(shown).map((m) => {
-        const info = R.MAT_INFO[m];
-        return `<div class="${R.PRODUCTS.includes(m) ? 'prod' : ''}">${R.matIcon(m)}<span>${info.short || info.name}</span><b>${save.stock[m]}</b></div>`;
-      }).join('');
+      $('t-stock').innerHTML = list.map((m) => `<div class="${R.PRODUCTS.includes(m) ? 'prod' : ''}">${R.matIcon(m)}<span>${R.MAT_INFO[m].short || R.MAT_INFO[m].name}</span><b>${save.stock[m]}</b></div>`).join('');
     }
-    const n = workshop.jobs();
-    $('t-jobs').textContent = save.map ? '' : n ? `${n} trabajo${n > 1 ? 's' : ''} en marcha` : 'Máquinas paradas';
-    for (const m of R.MACHINES) {
-      const c = cards[m.id]; if (!c || R.machineLocked(m, save)) continue;
-      const q = workshop.q(m.id);
-      c.slots.forEach((sl, i) => {
-        const j = q[i];
-        sl.className = 'slot' + (j ? ' full' : '') + (i === 0 && j ? ' head' : '') + (j && j.bonus ? ' bonus' : '');
-        sl.firstChild.style.width = i === 0 && j ? Math.min(100, (j.t / m.time) * 100) + '%' : '0';
-      });
-      const afford = workshop.canAfford(m) && q.length < R.QUEUE_MAX;
-      for (const b of c.btns) b.disabled = b.dataset.a === 'g' ? !workshop.canGesture(m) : !afford;
-    }
+    refreshMachines();
   }
 
   const sceneCtx = $('t-scene').getContext('2d');
   function updateTaller(t) {
-    const look = lookNow();
-    for (const m of R.MACHINES) {
+    const look = lookNow(), busy = save.map ? plant.list.some((b) => b.on) : workshop.jobs() > 0;
+    if (tab === 'maquinas') for (const m of R.MACHINES) {
       const c = cards[m.id]; if (!c) continue;
-      const j = workshop.q(m.id)[0];
-      R.drawMachine(c.cv, m.id, t, !!j, workshop.flash[m.id] || 0, R.machineLocked(m, save), look, j ? j.t / m.time : 0);
-      if (armsOpen()) R.drawArms(c.cv, factory.arms(m.id), t, !!j, look);
+      const j = workshop.job(m.id);
+      R.drawMachine(c.cv, m.id, t, !!j, workshop.flash[m.id] || 0, false, look, j ? j.t / m.time : 0);
     }
-    R.drawRoom(sceneCtx, t, look, save.at, workshop.jobs() > 0);
+    R.drawRoom(sceneCtx, t, look, save.at, busy || fBusy);
     workshop.takeProduced(); // lo que se hace a la vista no sale en el aviso
     refreshTaller();
   }
 
-  function showTaller() {
+  function showTaller(where) {
     R.audio.init();
     if (finalPending()) return showFinal();
     state = 'taller';
     R.setPaint(gifts()); R.setLook(lookNow()); // el robot de la sala
-    if (lockKey !== lockState()) buildTaller();
+    buildTaller();
     $('taller').classList.toggle('map', !!save.map);
-    const p = (save.map ? plant : workshop).takeProduced();
-    const items = Object.entries(p).filter(([, v]) => v > 0).map(([k, v]) => `+${v} ${(v === 1 && R.MAT_INFO[k].one) || (R.MAT_INFO[k].short || R.MAT_INFO[k].name).toLowerCase()}`);
+    const p = (save.map ? plant : workshop).takeProduced(), note = save.workshop.note;
+    const items = Object.entries(p).filter(([, v]) => v > 0).map(([k, v]) => `+${v} ${matLabel(k, v)}`);
     const news = $('t-news');
-    news.classList.toggle('hidden', !items.length);
-    news.textContent = items.length ? 'Mientras no mirabas, las máquinas hicieron: ' + items.join(', ') + '.' : '';
+    news.classList.toggle('hidden', !items.length && !note);
+    news.textContent = note ? 'El taller ha cambiado. En la mesa juntas dos elementos y descubres otros, piezas para el robot y edificios. Lo que ya sabías hacer sigue descubierto. Las máquinas ahora trabajan solas.' + (note.back ? ` Los brazos ya no hacen falta: te devolvemos ${note.back} bloques.` : '')
+      : items.length ? 'Mientras no mirabas, las máquinas hicieron: ' + items.join(', ') + '.' : '';
+    if (note) { delete save.workshop.note; persist(); }
+    if (!fBusy) clearTable();
+    openTab(where || tab);
     showOnly('taller');
     refreshTaller();
+    $('taller').scrollTop = 0;
   }
 
   // gestos opcionales
@@ -1190,7 +1161,7 @@
     updateMusic();
     if (cycleT >= 0) cycleT += dt;
     uiT += dt;
-    if (uiT > 0.25) { uiT = 0; if (!save.map && order.work() + (armsOpen() ? factory.work(order) : 0)) persist(); if (state !== 'rain') refreshMissions(); const n = workshop.jobs(); $('badge').textContent = n ? n : ''; }
+    if (uiT > 0.25) { uiT = 0; if (!save.map && workshop.work()) persist(); if (state !== 'rain') refreshMissions(); const n = state === 'rain' ? 0 : fusion.ready; $('badge').textContent = n ? n : ''; }
     requestAnimationFrame(frame);
   }
 
@@ -1219,5 +1190,5 @@
   };
 
   // acceso para pruebas automáticas
-  R._debug = { get game() { return game; }, get state() { return state; }, get workshop() { return workshop; }, get save() { return save; }, get city() { return city; }, get factory() { return factory; }, get plant() { return plant; }, get order() { return order; }, get view() { return view; }, get story() { return story; }, travel, startRain, showTaller, showCity };
+  R._debug = { get game() { return game; }, get state() { return state; }, get workshop() { return workshop; }, get save() { return save; }, get city() { return city; }, get plant() { return plant; }, get fusion() { return fusion; }, get view() { return view; }, get story() { return story; }, travel, startRain, showTaller, showCity, useSave };
 })();

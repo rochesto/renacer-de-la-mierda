@@ -155,21 +155,6 @@
   }
 
   // working: tiene trabajo; k: cuánto lleva (0..1)
-  // brazos robóticos montados en una máquina: uno a cada lado y otro arriba
-  R.drawArms = function (c, n, time, working, look) {
-    if (!n) return;
-    c.setTransform(R.PX, 0, 0, R.PX, 0, 0);
-    const Y = css(yellow(quant(look)));
-    const seg = (x0, y0, x1, y1, w, col) => { const k = Math.ceil(Math.hypot(x1 - x0, y1 - y0) * 2); for (let i = 0; i <= k; i++) dot(c, col, R.snap(x0 + ((x1 - x0) * i) / k - w / 2), R.snap(y0 + ((y1 - y0) * i) / k - w / 2), w, w); };
-    [[2.5, FLOOR - 1, 1], [37.5, FLOOR - 1, -1], [20, 1, 0]].slice(0, n).forEach(([x, y, d], i) => {
-      const q = working ? Math.sin(time * 3 + i * 2.1) : -0.6;
-      const ex = x + d * (1.5 + q), ey = d ? y - 10 : y + 3, hx = d ? x + d * (7 + q * 2.5) : x + q * 6, hy = d ? y - 8 + q * 3 : y + 8;
-      for (const [w, a, b] of [[3, '#120c14', '#120c14'], [2, Y, '#c8d4dc']]) { seg(x, y, ex, ey, w, a); seg(ex, ey, hx, hy, w, b); }
-      dot(c, '#120c14', hx - 2, hy, 4, 2.5); dot(c, '#c8d4dc', hx - 1.5, hy, 1, 2); dot(c, '#c8d4dc', hx + 0.5, hy, 1, 2);
-      if (working && q > 0.8) dot(c, '#ffffff', hx - 0.5, hy + 2.5, 1, 1);
-      dot(c, '#120c14', x - 2.5, y - (d ? 0.5 : 1), 5, 2); dot(c, Y, x - 2, y - (d ? 0 : 0.5), 4, 1);
-    });
-  };
   R.drawMachine = function (c, id, time, working, flash, locked, look, k = 0) {
     const t = quant(look), M = steel(t).map(css);
     c.setTransform(R.PX, 0, 0, R.PX, 0, 0); c.imageSmoothingEnabled = false;
@@ -252,13 +237,28 @@
 
   // ---------- iconos de materiales (10x10) ----------
   const GOLD = ['241408 7c4c10 b87c1c e8b030 ffe070 fffce0'].concat(['241408 7c4c10 b87c1c e8b030 ffe070 fffce0', '241408 8c5410 d08c18 ffc830 ffec80 ffffff']);
+  // la chispa y las piezas del robot
+  const ink = (s) => pal(s).map(hex);
+  const ART = {
+    chispa(p) { const Y = [[0.5, -4.5, 2, 1], [0, -3.5, 2, 1], [-1, -2.5, 2.5, 1], [-2, -1.5, 3, 1], [-2.5, -0.5, 5, 1], [0, 0.5, 2, 1], [-0.5, 1.5, 2, 1], [-1, 2.5, 1.5, 1], [-1.5, 3.5, 1, 1]]; for (const q of Y) { p.rect(...q, 0xffb02c); p.rect(q[0], q[1], Math.min(1, q[2]), 1, 0xfff4a0); } for (const [x, y] of [[-4, -3], [3.5, -2], [3, 3], [-4, 2.5]]) p.rect(x, y, 1, 1, 0xff7a2c); },
+    cohete(p) { p.plate(-1.8, -3, 3.6, 6, ink('8c98b0 c4d0e0 f4f8ff ffffff'), 0, undefined, 0.5); p.draw(-2, -5, 2, -2.5, (x, y) => Math.abs(x) < (y + 5) * 0.75, 0xe84838); p.rect(-3.5, 0.5, 1.7, 2.5, 0xe84838); p.rect(1.8, 0.5, 1.7, 2.5, 0xb02c2c); p.ball(0, -0.6, 1, 1, 0x38a8f4, 0); p.rect(-1, 3, 2, 1, 0xffc83c); p.rect(-0.5, 4, 1, 1, 0xff7a2c); },
+    baliza(p) { p.rect(-3, 3, 6, 1.5, 0x5c6884); p.plate(-2, -1, 4, 4, ink('b02c2c e84838 ff8060'), 0, undefined, 1); p.ball(0, -1.2, 1.4, 1.4, 0xfff4a0, 0); for (const [x, y, w, h] of [[-0.5, -5, 1, 1.5], [-4.5, -1.5, 1.5, 1], [3, -1.5, 1.5, 1], [-3.5, -4, 1, 1], [2.5, -4, 1, 1]]) p.rect(x, y, w, h, 0xffd24d); },
+    escarcha(p) { for (const [x, y, w, h] of [[-0.5, -4.5, 1, 9], [-4.5, -0.5, 9, 1]]) p.rect(x, y, w, h, 0xc8fbff); for (let i = -3; i <= 3; i += 0.5) { p.rect(i - 0.25, i - 0.25, 1, 0.5, 0x70e0ff); p.rect(i - 0.25, -i - 0.25, 1, 0.5, 0x70e0ff); } for (const [x, y] of [[-1.5, -3.5], [1, -3.5], [-1.5, 3], [1, 3], [-3.5, -1.5], [-3.5, 1], [3, -1.5], [3, 1]]) p.rect(x, y, 0.5, 0.5, 0xffffff); p.rect(-1, -1, 2, 2, 0xffffff); },
+    casco(p) { p.draw(-4.5, -4, 4.5, 2, (x, y) => (x / 4.4) ** 2 + ((y - 1.6) / 5.2) ** 2 < 1 && y < 1.8, (x, y) => (x + y < -3 ? 0xfff0a0 : x > 2 ? 0xc88418 : 0xf4b830)); p.rect(-5, 1.5, 10, 1.5, 0xc88418); p.rect(-5, 1.5, 10, 0.5, 0xffe070); p.rect(-0.5, -3.6, 1, 5, 0xc88418); },
+    toldo(p) { p.draw(-5, -4, 5, 1, (x, y) => y > -4 + Math.abs(x) * 0.3 && y < 0.5 + (Math.abs(((x + 10) % 2.5) - 1.25) < 0.9 ? 0.6 : 0), (x) => (Math.floor((x + 10) / 1.25) % 2 ? 0xf4f8ff : 0x38a0d8)); p.rect(-4, 0.5, 1, 4, 0x8c98b0); p.rect(3, 0.5, 1, 4, 0x8c98b0); },
+    trabuco(p) { p.draw(-5, -4, 5, 4, (x, y) => { const u = (x - y) * 0.707, v = (x + y) * 0.707; return u > -4.5 && u < 4 && Math.abs(v) < (u > 1 ? 0.9 + (u - 1) * 0.5 : 0.9); }, (x, y) => (x - y < -2.5 ? 0x8c5028 : x + y < -0.4 ? 0xe4ecf8 : 0x8c98b0)); for (const [x, y] of [[4, -1.5], [2, -4.5], [4, -4]]) p.rect(x, y, 1, 1, 0xffe08a); },
+    mecha(p) { p.ball(-0.6, 1.2, 3.4, 3.4, ink('1c1a2c 34324c 5c5a80 b4b0d8'), 0); p.rect(0.8, -3, 1.6, 1.4, 0x8c98b0); p.rect(2, -4, 1.5, 0.75, 0xd8b078); p.rect(3.2, -5, 1.2, 1.2, 0xff7a2c); p.rect(3.5, -4.7, 0.6, 0.6, 0xfff4a0); },
+    prisma(p) { p.draw(-4, -4, 4, 3.5, (x, y) => Math.abs(x) < (y + 4) * 0.52, (x, y) => (Math.abs(x) > (y + 4) * 0.52 - 0.6 || y > 2.8 ? 0xf4ffff : x < 0 ? 0xa8e8f4 : 0x70c0dc)); [0xff6a70, 0xffd24d, 0x5cf0a0, 0x6ca8ff].forEach((c, i) => p.rect(1.5 + i * 0.2, -1.5 + i, 3.4 - i * 0.2, 0.75, c)); p.rect(-5, 0.5, 3, 0.5, 0xffffff); },
+    aliado(p) { p.plate(-4, -3, 8, 6.5, ink('34584c 4c8c74 7cd0a8 c8ffe4'), 0, undefined, 1.5); p.rect(-2.8, -1.4, 5.6, 2.6, 0x10241c); p.rect(-1.8, -0.9, 1.2, 1.4, 0x7cffb0); p.rect(0.8, -0.9, 1.2, 1.4, 0x7cffb0); p.rect(-0.25, -5, 0.5, 2, 0x8c98b0); p.rect(-0.75, -5, 1.5, 1, 0xff6a70); p.rect(-3, 3.5, 2, 1, 0x34584c); p.rect(1, 3.5, 2, 1, 0x34584c); },
+  };
   const icons = {};
   function icon(m) {
     if (icons[m]) return icons[m];
     const raw = { hierro: ['metal', 118], niquel: ['metal', 131, GOLD], agua: ['ice', 125], gas: ['gas', 97], sal: ['salt', 121] }[m];
     if (raw) return (icons[m] = makeMeteor(raw[0], 3.6, raw[1], 0.8, raw[2]));
     const p = new Px(11, 11, 5.5, 5.5), out = 0x141020, f = (s) => pal(s).map(hex);
-    if (R.ALLOYS && R.ALLOYS[m]) {
+    if (ART[m]) ART[m](p);
+    else if (R.ALLOYS && R.ALLOYS[m]) {
       // lingote facetado con el color de la aleación y su marca
       const c = parseInt(R.ALLOYS[m].color.slice(1), 16);
       p.draw(-5, -5, 5, 5, (x, y) => Math.abs(x) + Math.abs(y) * 0.8 < 4.6 && Math.abs(y) < 4, (x, y) => R.art.mix(c, x + y < -1.5 ? 0xffffff : x + y > 2 ? 0x201830 : c, x + y < -1.5 ? 0.6 : x + y > 2 ? 0.45 : 0));

@@ -48,11 +48,11 @@
     desierto: [
       ['met:sand', 'Arenisca', 'Al lanzarla sale en abanico. Rota, deja arena.'],
       ['wind', 'Viento', 'De vez en cuando empuja lo que cae y arrastra tus montones hacia un lado.'],
-      ['mat:vidrio', 'Vidrio', 'El horno de vidrio lo hace con arena. Aquí casi todos los edificios lo piden.'],
+      ['mat:vidrio', 'Vidrio', 'Descúbrelo en la mesa con la arena. Aquí casi todos los edificios lo piden.'],
       ['bld:cupula', 'Cúpula', 'Protege de los meteoritos las 8 casillas de alrededor.'],
     ],
     helada: [
-      ['met:coal', 'Carbón', 'Al lanzarlo, lo que rompe explota también. En la caldera da calor.'],
+      ['met:coal', 'Carbón', 'Al lanzarlo, lo que rompe explota también. En la mesa da calor.'],
       ['snow', 'Ventisca', 'El suelo se hiela y el robot patina: frena antes de llegar.'],
       ['bld:estufa', 'Gran estufa', 'Lo que está helado no funciona. La estufa deshiela las 8 casillas de alrededor.'],
     ],
@@ -158,7 +158,9 @@
     // lo que se puede construir aquí
     offers(type) { const d = R.BUILDINGS[type]; return (!d.needs || R.cityVisited(this.save, d.needs)) && (!d.only || d.only === this.id) && (!(d.machine || d.map) || !!this.save.map) && (!d.next || (!!this.def.next && R.cityVisited(this.save, this.def.next))); }
     full(type) { const d = R.BUILDINGS[type]; return !!d.max && (d.roam ? R.listAll(this.save, type) : this.list(type)).length >= d.max; }
-    unlocked(type) { return this.offers(type) && this.totalPop >= (R.BUILDINGS[type].pop || 0); }
+    // un edificio del árbol, o una máquina del mapa, hay que descubrirlo antes en la mesa de fusiones
+    known(type) { const m = R.BUILDINGS[type].machine && R.MACHINES.find((q) => q.id === type); return R.knows(this.save, m ? m.opens : type); }
+    unlocked(type) { return this.offers(type) && this.known(type) && this.totalPop >= (R.BUILDINGS[type].pop || 0); }
     get free() { return Math.max(0, this.working('vivienda') * HOUSE - this.pop); }
     get beds() { return this.list('vivienda').length * HOUSE; }
     // aspecto: el nivel de una máquina o la casa pintada

@@ -156,7 +156,7 @@
       this.tide = 0; this.tideT = rand(8, 12); this.tideH = 0; this.wells = []; this.sentry = null; this.sentryT = rand(6, 9); // mareas: el agua frena al robot y a lo que cae
       // primera lluvia: más corta, sin ráfagas y con instrucciones paso a paso
       this.mode = R.MODES[cfg.mode] || R.MODES.dificil;
-      // pieza de la mesa de mezclas: charge es lo que le queda (las de oleada se recargan en cada una)
+      // pieza de la mesa de fusiones: charge es lo que le queda (las de oleada se recargan en cada una)
       this.piece = cfg.piece ? cfg.piece.id : null; this.bait = cfg.piece ? cfg.piece.bait : null;
       this.charge = USES[this.piece] || 0;
       this.slowMax = SLOW_MAX * (this.mode.slow || 1) * (this.piece === 'escarcha' ? 1.3 : 1) * (this.city && this.city.save && R.countAll(this.city.save, 'observatorio') ? 1.15 : 1);
@@ -227,7 +227,7 @@
     // el robot atiende al dedo: con el tirachinas, mientras no tenga nada atrapado
     get driving() { return this.sling ? this.pointerActive && !this.held : this.robot.shield; }
 
-    // ---------- pieza de la mesa de mezclas ----------
+    // ---------- pieza de la mesa de fusiones ----------
     ammo(h) { return this.piece === 'cohete' && this.charge > 0 && h.type !== 'gas' ? ROCKET : AMMO[h.type]; }
     usePiece(x, y, text) {
       this.charge--;

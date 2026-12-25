@@ -12,7 +12,7 @@
   <link rel="icon" type="image/png" href="icons/icono-192.png">
   <link rel="apple-touch-icon" href="icons/icono-180.png">
   <title>Renacer</title>
-  <meta name="claude:search" content="Prototipo jugable de un juego en pixel art de 16 bits para móvil vertical, con un solo dedo. Un robot rompe meteoritos atrapándolos y lanzándolos con un tirachinas contra los demás; protege el material que queda en el suelo y lo recoge entre oleadas; en el taller lo transforma en bloques, acero y agua, y con eso construye una ciudad isométrica a la que vuelven los humanos. Tiene misiones que enseñan a jugar, mejoras del robot, servicios para los humanos y cinco ciudades: piedra, desierto, helada, costa y la capital de las máquinas. Mezcla de arcade y construcción de ciudades. El mundo pasa de ruinas oxidadas a una ciudad limpia y verde según se avanza.">
+  <meta name="claude:search" content="Prototipo jugable de un juego en pixel art de 16 bits para móvil vertical, con un solo dedo. Un robot rompe meteoritos atrapándolos y lanzándolos con un tirachinas contra los demás; protege el material que queda en el suelo y lo recoge entre oleadas; en el taller fusiona los materiales de dos en dos para descubrir otros, piezas para el robot y edificios, y con ellos levanta una ciudad isométrica a la que vuelven los humanos. Tiene misiones que enseñan a jugar, mejoras del robot, servicios para los humanos y cinco ciudades: piedra, desierto, helada, costa y la capital de las máquinas. Mezcla de arcade y construcción de ciudades. El mundo pasa de ruinas oxidadas a una ciudad limpia y verde según se avanza.">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -99,7 +99,6 @@
     <section id="results" class="screen hidden">
       <h2 id="res-reason">FIN DE LA LLUVIA</h2>
       <div id="res-list"></div>
-      <p id="res-order" class="small hidden"></p>
       <p id="res-city" class="news hidden"></p>
       <div class="mission"></div>
       <div id="res-stats" class="small"></div>
@@ -113,32 +112,40 @@
     </section>
 
     <section id="taller" class="panel hidden">
-      <canvas id="t-scene" width="360" height="100"></canvas>
-      <header class="t-head"><h2>TALLER</h2><span id="t-jobs" class="small"></span></header>
+      <div class="t-top"><canvas id="t-scene" width="360" height="100"></canvas><h2>TALLER</h2></div>
       <div class="mission"></div>
       <p id="t-news" class="news hidden"></p>
-      <div id="t-order"></div>
-      <div id="t-stock" class="stock"></div>
-      <div id="t-mix" class="hidden">
-        <h3>Mesa de mezclas</h3>
-        <p id="x-intro" class="small">Junta 6 de dos materiales. Si sale una pieza, el robot la gasta en una lluvia.</p>
-        <div id="x-mats"></div>
-        <button id="x-go"></button>
-        <p id="x-msg" role="status"></p>
-        <div id="x-list"></div>
-        <p id="x-left" class="small"></p>
+      <div id="t-tabs" role="tablist">
+        <button role="tab" id="tab-mesa" data-tab="mesa" aria-controls="p-mesa">Mesa</button>
+        <button role="tab" id="tab-maquinas" data-tab="maquinas" aria-controls="p-maquinas">Máquinas</button>
+        <button role="tab" id="tab-robot" data-tab="robot" aria-controls="p-robot">Robot</button>
       </div>
-      <h3 id="t-mach-h">Máquinas</h3>
-      <div id="t-arms" class="hidden"></div>
-      <div id="t-machines"></div>
-      <details id="t-locked"><summary></summary><div></div></details>
-      <h3>Robot</h3>
-      <div id="t-robot"></div>
-      <p id="t-foot" class="small">Las colas siguen avanzando mientras juegas, también durante la lluvia. Toca un trabajo en espera para cancelarlo y recuperar el material.</p>
-      <div class="actions">
-        <button id="t-ciudad" class="big">Ir a la ciudad</button>
+      <div id="p-mesa" role="tabpanel" aria-labelledby="tab-mesa">
+        <div id="f-mesa">
+          <button id="f-hint" class="ghost mini">Pista</button><span id="f-count"></span>
+          <div id="f-play">
+            <button class="hole" id="f-a" aria-label="Primer elemento: tócalo para quitarlo"></button><span id="f-plus">+</span><span class="hole" id="f-b"></span>
+            <div id="f-out" class="hidden"></div><div id="f-ring"></div>
+          </div>
+          <div id="f-say" role="status"></div>
+        </div>
+        <div id="f-shelves"></div>
+        <p class="small f-key"><u></u>Aún reacciona con algo que ya conoces. Cada fusión gasta 1 de cada elemento.</p>
       </div>
-      <div class="actions">
+      <div id="p-maquinas" role="tabpanel" aria-labelledby="tab-maquinas">
+        <div id="t-stock" class="stock"></div>
+        <p class="small">Trabajan solas con lo que recoges, también durante la lluvia, hasta tener la cantidad que elijas.</p>
+        <div id="t-machines"></div>
+        <div id="t-locked" class="small"></div>
+      </div>
+      <div id="p-robot" role="tabpanel" aria-labelledby="tab-robot">
+        <h3>Pieza para la próxima lluvia</h3>
+        <div id="t-pieces"></div>
+        <h3>Mejoras</h3>
+        <div id="t-robot"></div>
+      </div>
+      <div class="actions t-nav">
+        <button id="t-ciudad">Ir a la ciudad</button>
         <button id="t-rain" class="ghost">Otra lluvia</button>
         <button id="t-menu" class="ghost">Menú</button>
       </div>
@@ -198,9 +205,7 @@
   <script src="js/music.js"></script>
   <script src="js/fx.js"></script>
   <script src="js/rain.js"></script>
-  <script src="js/mix.js"></script>
-  <script src="js/order.js"></script>
-  <script src="js/factory.js"></script>
+  <script src="js/fusion.js"></script>
   <script src="js/workshop.js"></script>
   <script src="js/city.js"></script>
   <script src="js/story.js"></script>

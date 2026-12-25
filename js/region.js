@@ -29,21 +29,14 @@
     { from: 'electro', to: 'ensambla', item: 'oxigeno', save: { chip: 1 }, text: 'con aire limpio, la ensambladora ahorra 1 circuito' },
   );
 
-  // ---------- aleaciones: se descubren en la mesa juntando un producto con otra cosa ----------
-  R.FUSE_COST = 4; R.FUSE_GIVES = 2; // 4 + 4 dan 2
+  // ---------- aleaciones: se hacen a mano en la mesa de fusiones (js/fusion.js) ----------
   R.ALLOYS = {
-    armado: { name: 'Hormigón armado', short: 'Armado', color: '#c8a878', mix: ['acero', 'bloque'], use: 'terreno, nivel 3 y estaciones',
-      hint: { bloque: 'Los bloques se agrietan: por dentro les vendría bien algo que no se doble.', acero: 'Unas varillas de acero sujetarían algo de piedra.' } },
-    bateria: { name: 'Baterías', short: 'Baterías', color: '#ffd24d', mix: ['aguaL', 'niquel'], use: 'drones',
-      hint: { aguaL: 'El agua conduce la corriente: falta un metal dorado.', niquel: 'El níquel guardaría energía dentro de un líquido.' } },
-    blindado: { name: 'Cristal blindado', short: 'Blindado', color: '#9ce8ff', from: 'desierto', mix: ['acero', 'vidrio'], use: 'la estación de Piedra y el reloj',
-      hint: { vidrio: 'El vidrio se rompe: un marco de metal fuerte lo protegería.', acero: 'Con acero se podría enmarcar algo transparente.' } },
-    termo: { name: 'Placa térmica', short: 'Térmica', color: '#ff9c50', from: 'helada', mix: ['bloque', 'calor'], use: 'la estación del desierto, el reloj y el acueducto',
-      hint: { calor: 'El calor se escapa: habría que encerrarlo en piedra.', bloque: 'Un bloque caliente tardaría mucho en enfriarse.' } },
-    nacar: { name: 'Nácar', short: 'Nácar', color: '#ffb8d8', from: 'costa', mix: ['coral', 'vidrio'], use: 'la estación helada, el acueducto y el observatorio',
-      hint: { coral: 'El coral brillaría con algo transparente encima.', vidrio: 'El vidrio, con algo del mar, cambiaría de color.' } },
-    vivo: { name: 'Circuito vivo', short: 'Vivo', color: '#7cffb0', from: 'capital', mix: ['aguaL', 'nucleo'], use: 'la estación de la costa, el observatorio y el puerto',
-      hint: { nucleo: 'Los núcleos piensan solos: para estar vivos les falta lo mismo que a las plantas.', aguaL: 'El agua da vida: con algo que piense, despertaría.' } },
+    armado: { name: 'Hormigón armado', short: 'Armado', color: '#c8a878' },
+    bateria: { name: 'Baterías', short: 'Batería', color: '#ffd24d' },
+    blindado: { name: 'Cristal blindado', short: 'Blindado', color: '#9ce8ff' },
+    termo: { name: 'Placa térmica', short: 'Térmica', color: '#ff9c50' },
+    nacar: { name: 'Nácar', short: 'Nácar', color: '#ffb8d8' },
+    vivo: { name: 'Circuito vivo', short: 'Vivo', color: '#7cffb0' },
   };
   for (const [k, a] of Object.entries(R.ALLOYS)) R.MAT_INFO[k] = { name: a.name, short: a.short, color: a.color };
 
@@ -62,7 +55,7 @@
   R.TASKS = {
     recoger: { name: 'Recoger', desc: 'trae 10 de lo que menos tienes de esta ciudad' },
     reparar: { name: 'Reparar', desc: 'arregla las averías, pagando el material' },
-    fusionar: { name: 'Fusionar', desc: 'mantiene 6 de cada aleación que conozcas y gasta 3 y 3 en vez de 4 y 4. Solo usa lo que pase de 12' },
+    fusionar: { name: 'Fusionar', desc: 'hace 2 de cada aleación que conozcas si tienes menos de 6. Solo usa lo que pase de 12' },
     mezclar: { name: 'Mezclar', desc: 'rehace tu última pieza cuando se acaba' },
   };
   const RAW = { rock: 'grava', metal: ['hierro', 'niquel'], ice: 'agua', gas: 'gas', sand: 'arena', coal: 'carbon', salt: 'sal', sat: 'chip' };
@@ -131,15 +124,20 @@
         this.add(k, 10); return `+10 ${R.MAT_INFO[k].name.toLowerCase()}`;
       }
       if (kind === 'reparar') { const n = this.city.d.buildings.filter((o) => o.state !== 'ok' && this.city.repair(o)).length; return n ? `${n} reparado${n > 1 ? 's' : ''}` : ''; }
-      const mix = new R.Mix(this.save);
+      const mix = new R.Fusion(this.save);
+      mix.onMade = (k, v) => this.count(k, v);
       if (kind === 'fusionar') {
         const done = [];
-        for (const k of mix.d.alloys) if (s[k] < 6 && R.ALLOYS[k].mix.every((m) => s[m] >= 12)) { mix.mix(...R.ALLOYS[k].mix); for (const m of R.ALLOYS[k].mix) s[m]++; this.count(k, R.FUSE_GIVES); done.push(R.ALLOYS[k].name.toLowerCase()); }
+        for (const k of Object.keys(R.ALLOYS)) {
+          if (!mix.has(k) || s[k] >= 6) continue;
+          let n = 0; while (n < 2 && R.TREE[k].mix.every((m) => s[m] > 12) && mix.make(k)) n++;
+          if (n) done.push(`${n} de ${R.ALLOYS[k].name.toLowerCase()}`);
+        }
         return done.length ? 'fusión de ' + done.join(' y ') : '';
       }
       const p = mix.d.last;
-      if (!p || mix.count(p) || !R.PIECES[p] || !mix.canMix(...R.PIECES[p].mix)) return '';
-      mix.mix(...R.PIECES[p].mix); return 'otra pieza: ' + R.PIECES[p].name;
+      if (!p || mix.count(p) || !R.PIECES[p] || !mix.make(p)) return '';
+      return 'otra pieza: ' + R.PIECES[p].name;
     },
     count(k, v) { if (this.onMade) this.onMade(k, v); },
   }));
@@ -150,23 +148,23 @@
   const all = (t) => (s) => R.countAll(s.save, t) >= 1;
   const land = { id: 'm-land', where: 'ciudad', text: 'Amplía la ciudad: toca el terreno de fuera y cómpralo', done: (s) => s.city.d.land.length > R.landStart(s.city.id).length };
   const put = (list, at, ...m) => { list.splice(list.findIndex((q) => q.id === at), 0, ...m); return list; };
-  put(M.mapa, 'm-level', land, { id: 'm-alloy', where: 'taller', text: 'En la mesa del taller, junta bloques y acero: sacarás hormigón armado', max: 2, val: (s) => s.made('armado') });
+  put(M.mapa, 'm-level', land, { id: 'm-alloy', where: 'taller', el: 'armado', text: 'En la mesa del taller, junta un bloque y hierro: sacarás hormigón armado', max: 2, val: (s) => s.made('armado') });
   R.MISSIONS_MAP = {
     piedra: M.mapa,
-    desierto: put(over(M.desierto, { vidrio: 'Construye un horno de vidrio y haz 4 de vidrio' }), 'atm',
-      { id: 'm-back', where: 'ciudad', text: 'Descubre el cristal blindado, vuelve a Piedra y construye allí su estación: te mandará bloques', done: (s) => !!(s.save.trains || {}).piedra || all('estacion')(s) }),
-    helada: put(over(M.helada, { calor: 'Construye una caldera y haz 4 de calor' }), 'atm',
-      { id: 'm-drone', where: 'ciudad', text: 'Construye un centro de drones y dale una tarea', done: all('drones') },
-      { id: 'm-work1', where: 'ciudad', text: 'Con placas térmicas, vuelve a Piedra y levanta la torre del reloj', done: all('reloj') }),
-    costa: put(over(M.costa, { coral: 'Construye un vivero y haz 4 de coral' }), 'atm',
+    desierto: put(over(M.desierto, { vidrio: 'Descubre el vidrio (arena y una chispa), construye su horno y haz 4' }), 'atm',
+      { id: 'm-back', where: 'ciudad', el: 'estacion', text: 'Descubre la estación, vuelve a Piedra y constrúyela allí: te mandará bloques', done: (s) => !!(s.save.trains || {}).piedra || all('estacion')(s) }),
+    helada: put(over(M.helada, { calor: 'Descubre el calor (carbón y una chispa), construye una caldera y haz 4' }), 'atm',
+      { id: 'm-drone', where: 'ciudad', el: 'drones', text: 'Descubre los drones (acero y batería), construye su centro y dale una tarea', done: all('drones') },
+      { id: 'm-work1', where: 'ciudad', el: 'reloj', text: 'Descubre la torre del reloj, vuelve a Piedra y levántala allí', done: all('reloj') }),
+    costa: put(over(M.costa, { coral: 'Descubre el coral (sal y agua), construye un vivero y haz 4' }), 'atm',
       { id: 'm-trains', where: 'ciudad', text: 'Ten 2 estaciones de tren en otras ciudades', max: 2, val: (s) => R.countAll(s.save, 'estacion') }),
-    capital: put(over(M.capital, { nucleo: 'Construye una ensambladora y haz 4 núcleos' }), 'atm',
+    capital: put(over(M.capital, { nucleo: 'Descubre el núcleo (circuitos con corriente), construye una ensambladora y haz 4' }), 'atm',
       { id: 'm-works', where: 'ciudad', text: 'Levanta 2 grandes obras en las ciudades anteriores', max: 2, val: (s) => R.WORKS.reduce((n, w) => n + R.countAll(s.save, w), 0) }),
   };
   R.NEWS.mapa.push(['bld:planta', 'Terreno', 'La ciudad crece: toca el terreno de fuera para comprarlo. Acerca y aleja con dos dedos o con los botones, y arrastra para moverte.']);
   R.NEWS_MAP = {
     desierto: [['bld:vidrio', 'Horno de vidrio', 'Aquí también se construye en el mapa. El calor de un horno al lado le ahorra arena.'],
-      ['bld:estacion', 'Vuelve a Piedra', 'Con aleaciones de esta ciudad se abren cosas en la anterior: la estación te mandará bloques en cada lluvia.']],
+      ['bld:estacion', 'Vuelve a Piedra', 'Con lo que descubras aquí se abren cosas en la anterior: la estación te mandará bloques en cada lluvia.']],
     helada: [['bld:caldera', 'Caldera', 'Hace calor con carbón y echa humo. Las máquinas, los drones y las estaciones no se hielan.'], ['bld:reloj', 'Grandes obras', 'En las ciudades anteriores puedes levantar una obra que ayuda en todas.']],
     costa: [['bld:vivero', 'Vivero', 'Hace coral y además limpia el humo de las casas de al lado.']],
     capital: [['bld:ensambla', 'Ensambladora', 'Hace núcleos. Con un horno y un electrolizador al lado gasta la mitad.'],

@@ -65,7 +65,7 @@
       const m = machine(b.type), inp = Object.assign({}, m.in);
       for (const { l } of this.helps(b)) for (const k in l.save || {}) inp[k] -= l.save[k];
       for (const k in inp) if (inp[k] <= 0) delete inp[k];
-      return { in: inp, out: m.out, time: m.time };
+      return { in: inp, out: R.machineOut(m, this.save), time: m.time };
     }
     rate(b) { return this.city.machineSpeed * ((b.lvl || 1) >= 2 ? FAST : 1); }
     bonus(b) { return (this.workers(b) ? WORKERS : 0) + ((b.lvl || 1) >= 3 ? BIG : 0); }
@@ -96,7 +96,7 @@
         b.on = false; b.t = 0; done++;
         b.acc = (b.acc || 0) + this.bonus(b) + 1e-9;
         const extra = b.acc >= 1 ? 1 : 0; b.acc -= extra;
-        Object.entries(m.out).forEach(([k, v], i) => this.add(k, v + (i ? 0 : extra)));
+        Object.entries(this.recipe(b).out).forEach(([k, v], i) => this.add(k, v + (i ? 0 : extra)));
       }
       return done;
     }
@@ -137,7 +137,7 @@
   R.Plant = Plant;
 
   R.NEWS.mapa = [
-    ['bld:prensa', 'Máquinas en la ciudad', 'Se construyen como un edificio y trabajan solas con lo que recoges.'],
+    ['bld:prensa', 'Máquinas en la ciudad', 'Descubre su producto en la mesa del taller. Se construyen como un edificio y trabajan solas con lo que recoges.'],
     ['bld:fusor', 'Vecinas que se ayudan', 'Pega dos máquinas por un lado y una puede ahorrar material a la otra. Al tocar una casilla verás qué conviene.'],
     ['bld:vivienda', 'Trabajadores', 'Una máquina pegada a una casa con humanos saca 1 extra cada 2 trabajos.'],
     ['bld:horno', 'Humo', 'Prensa, horno y hormigonera echan humo: por cada casa pegada llega un humano menos en cada lluvia. Un huerto o un mural junto a la casa lo limpia.'],
@@ -146,15 +146,19 @@
   const has = (t) => (s) => s.city.list(t).length >= 1;
   R.MISSIONS.mapa = [
     { id: 'grava', where: 'lluvia', text: 'Recoge 25 de grava en la lluvia', max: 25, val: (s) => s.made('grava') },
+    { id: 'f-bloque', add: true, where: 'taller', el: 'bloque', text: 'En la mesa del taller, junta grava con grava', done: (s) => s.knows('bloque') },
     { id: 'm-prensa', where: 'ciudad', text: 'Toca una casilla y construye una prensa', done: has('prensa') },
+    { id: 'f-acero', add: true, where: 'taller', el: 'acero', text: 'Junta en la mesa dos metales distintos', done: (s) => s.knows('acero') },
     { id: 'm-horno', where: 'ciudad', text: 'Construye un horno', done: has('horno') },
     { id: 'acero', where: 'ciudad', text: 'Espera a que el horno haga 1 acero', max: 1, val: (s) => s.made('acero') },
+    { id: 'f-agua', add: true, where: 'taller', el: 'aguaL', text: 'Derrite el hielo en la mesa: júntalo con algo que arda', done: (s) => s.knows('aguaL') },
     { id: 'm-link', where: 'ciudad', text: 'Construye un fusor pegado al horno: el calor le ahorra hielo', done: (s) => s.city.plant.linkCount >= 1 },
-    { id: 'casa', where: 'ciudad', text: 'Construye una vivienda. Ojo con el humo', done: has('vivienda') },
+    { id: 'casa', where: 'ciudad', el: 'vivienda', text: 'Descubre la vivienda (acero y bloque) y constrúyela. Ojo con el humo', done: has('vivienda') },
+    { id: 'f-aire', add: true, where: 'taller', el: 'oxigeno', text: 'Descubre el oxígeno: junta agua y níquel, y lo que salga, otra vez con agua', done: (s) => s.knows('oxigeno') },
     { id: 'humano', where: 'lluvia', text: 'Acaba una lluvia con casa, 2 agua y 1 oxígeno: llegará el primer humano', done: (s) => s.city.pop >= 1 },
-    { id: 'huerto', where: 'ciudad', text: 'Construye un huerto. Junto a una casa, limpia el humo', done: has('huerto') },
+    { id: 'huerto', where: 'ciudad', el: 'huerto', text: 'Descubre el huerto (agua y bloque) y constrúyelo. Junto a una casa, limpia el humo', done: has('huerto') },
     { id: 'm-home', where: 'ciudad', text: 'Haz un hogar completo: una casa con una máquina y un huerto o mural al lado', done: (s) => s.city.plant.homes.some((b) => s.city.plant.complete(b)) },
-    { id: 'planta', where: 'ciudad', text: 'Construye una planta de atmósfera', done: has('planta') },
+    { id: 'planta', where: 'ciudad', el: 'planta', text: 'Descubre la planta de atmósfera (acero y gas) y constrúyela', done: has('planta') },
     { id: 'm-links', where: 'ciudad', text: 'Consigue 3 ayudas entre vecinas', max: 3, val: (s) => s.city.plant.linkCount },
     { id: 'm-level', where: 'ciudad', text: 'Mejora una máquina a nivel 3: será una fábrica', done: (s) => s.city.plant.list.some((b) => b.lvl >= 3) },
     { id: 'atm', where: 'lluvia', text: 'Sube la atmósfera al 15%', max: 15, val: (s) => s.city.atm },

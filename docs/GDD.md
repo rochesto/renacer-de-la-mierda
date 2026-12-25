@@ -97,26 +97,19 @@ Si el sistema pide menos movimiento, no hay destellos, congelación ni temblor.
 
 ### 3.2 Taller ← *jugable en el prototipo*
 
-- Las máquinas transforman lo recogido. Cada una tiene una **cola de 5 trabajos**.
-- La cola **avanza mientras juegas, en cualquier pantalla** (también durante la lluvia),
-  pero no con el juego cerrado: así no hay esperas de tiempo real. El bucle natural es
-  llenar las colas antes de salir a la lluvia y recoger los productos al volver.
-- Al encolar se paga el material. Tocar un trabajo que aún no ha empezado lo cancela y
-  devuelve el material.
-- **Encargos.** Eliges un edificio o una mejora del robot y el taller calcula lo que falta, llena las
-  colas y sigue solo, también después de cada lluvia, hasta tenerlo todo. Si falta materia prima, dice
-  cuánta hay que recoger. Hay un encargo a la vez; el de la misión sale el primero. Desde la Ciudad, un
-  edificio que no puedes pagar se encarga con un toque, y al estar listo vuelves a esa misma casilla.
-  Cancelar un trabajo a mano para el encargo. No cambia costes ni tiempos.
-- **Brazos robóticos y fábricas** (desde la tercera lluvia). Los brazos se reparten entre las máquinas y se
-  mueven gratis. Con 1, la máquina se carga sola; con 2, va un 50% más rápida; con 3 es una **fábrica** y
-  saca 1 producto extra cada 3 trabajos. Cada máquina para al llegar a su tope (5, 10, 20, 40 o sin límite).
-  Nunca gastan las últimas 12 unidades de cada material recogido ni las 4 últimas de agua, y lo que pide el
-  encargo va antes. El primer brazo es gratis; los demás cuestan bloques: 3 más la mitad de los que tengas.
-  Medido (16 partidas por caso, un bot que compra 15 brazos): 46 y 50 lluvias, frente a 45 y 49 sin brazos.
-  Cobrarlos en acero y níquel alargaba el juego un 40%.
+Tres pestañas: **Mesa** (descubrir), **Máquinas** (producir) y **Robot** (piezas y mejoras).
+
+- **Mesa de fusiones.** Tocas dos elementos y, si reaccionan, sale otro, que a su vez reacciona con más. Ver abajo.
+- **Máquinas.** Cada una se abre al descubrir su producto y **trabaja sola** con lo recogido, en cualquier pantalla
+  (también durante la lluvia), pero no con el juego cerrado: así no hay esperas de tiempo real. Se para al llegar a
+  la cantidad que elijas (0, 5, 10, 20, 40 o sin límite; de entrada, 20) y dice por qué está parada.
+  No tocan las 2 últimas unidades de cada material recogido (4 de níquel desde la tercera lluvia: es lo que pide un
+  mural) ni las 4 últimas de agua. Hormigonera y electrolizador los inventan los humanos, con 9 y 14.
+- Se quitaron los encargos, las colas y los brazos robóticos: eran cuatro formas distintas de mandar lo mismo.
+- **Siguiente paso:** las máquinas pasan a ser edificios de la ciudad, como en la prueba de abajo, y en el taller
+  quedan solo la mesa y el robot.
 - **En prueba: la fábrica dentro de la ciudad** (`js/plant.js` y `js/region.js`, Laboratorio, las cinco ciudades). Sustituye a la
-  lista de máquinas, los brazos y los encargos. El mapa es de 10 × 10 y las máquinas son edificios que
+  pestaña de máquinas. El mapa es de 10 × 10 y las máquinas son edificios que
   trabajan solos y suben hasta nivel 3 (2: el doble de rápida; 3: además 1 extra cada 3 trabajos).
   - *Vecinas* (pegadas por un lado): horno → fusor (−2 hielo), fusor → hormigonera (−1 agua), prensa →
     hormigonera (−2 grava), fusor → electrolizador (−1 agua), electrolizador → horno (−1 hierro y −1
@@ -130,14 +123,14 @@ Si el sistema pide menos movimiento, no hay destellos, congelación ni temblor.
   - *Terreno*: se empieza con 20 casillas (más en la costa) y se compran parcelas de 2 × 2 pegadas a lo tuyo:
     5 bloques la primera, y luego uno más cada vez y hormigón armado. Las esquinas piden aleaciones de
     ciudades posteriores.
-  - *Aleaciones* (mesa del taller, por descubrir, 4 + 4 → 2): armado (acero + bloque), baterías (agua +
-    níquel), blindado (acero + vidrio), térmica (bloque + calor), nácar (coral + vidrio), vivo (agua + núcleo).
+  - *Aleaciones*: los elementos intermedios sin máquina (armado, batería, blindado, térmica, nácar y vivo), que se
+    hacen a mano en la mesa. Aquí se descubren además drones, estación y grandes obras: 40 en vez de 32.
   - *Volver atrás*: la estación de tren de cada ciudad pide la aleación de la siguiente y luego manda 3-12
     de su producto por lluvia mientras estás en otra. Grandes obras con efecto en todas: reloj (Piedra, +1
     humano), acueducto (Desierto, +3 agua y +2 oxígeno), observatorio (Helada, +15% de cámara lenta) y
     puerto (Costa, trenes +50%). Hay misiones que lo piden en cada ciudad.
   - *Drones*: hasta 3, te siguen a todas las ciudades. Tareas: recoger 10 de lo que falte, reparar,
-    fusionar (3 + 3 en vez de 4 + 4) o rehacer la última pieza.
+    fusionar (2 de cada aleación que baje de 6) o rehacer la última pieza.
   - Medido (8 partidas completas por opción): 39 lluvias a mano y 40 con drones y estaciones. Automatizar
     ahorra acciones, no lluvias. Antes salía a 48, porque los drones no te seguían.
   - Medido (64 partidas, hasta 12 humanos y 15% de atmósfera): 7,7 lluvias colocando bien y 9,0 al azar.
@@ -153,22 +146,52 @@ Si el sistema pide menos movimiento, no hay destellos, congelación ni temblor.
 | Fusor de hielo | 3 hielo → 2 agua + 1 oxígeno | 10 s | — |
 | Horno de vidrio | arena → vidrio | — | — (se abre al llegar al desierto; 10 s, 4 arena → 1 vidrio) |
 
-#### Mesa de mezclas ← *jugable en el prototipo*
+#### Mesa de fusiones ← *jugable en el prototipo*
 
-6 + 6 de dos materiales dan una **pieza**. El robot lleva una sola y se gasta al acabar la lluvia (salir desde la pausa no la
-gasta). Las recetas se descubren: si no sale nada, se pierde 1 de cada material y hay una pista. Sale a partir de la tercera lluvia.
+Se empieza solo con lo que cae en la lluvia. Cada fusión gasta **1 de cada elemento**; si no reaccionan, también, pero esa
+pareja queda apuntada y no se vuelve a pagar. Un punto marca lo que aún reacciona con algo conocido, y **Pista** enseña un
+elemento, de dónde sale el otro y su inicial; con una misión de descubrir, lleva hacia ella. Los **finales** ya no
+reaccionan: en **dorado**, piezas para el robot; en **azul**, edificios, que no se pueden construir hasta descubrirlos.
+Escuela, bomberos y plaza no están en la mesa: los piden los humanos. Lo descubierto vale para todas las ciudades.
 
-| Pieza | Mezcla | Efecto |
+| Elemento | Fusión | Quién lo repite |
 |---|---|---|
-| Cohete | gas + hierro | Los 3 primeros tiros de cada oleada explotan y lo que rompen deja el doble |
-| Escarcha | hielo + gas | La cámara lenta dura un 30 % más |
-| Casco | grava + hierro | Los 3 primeros golpes no aturden: rompe lo que golpea y deja todo su material |
-| Toldo | hielo + grava | Los 3 primeros aplastamientos de cada oleada no quitan material |
-| Baliza | gas + níquel | El material elegido pesa el triple al sortear qué cae |
-| Trabuco (Desierto) | arena + hierro | Los 5 primeros tiros de cada oleada sueltan dos perdigones más, que no dejan material |
-| Mecha (Helada) | carbón + gas | Lo primero que rompe cada tiro explota |
-| Prisma (Costa) | sal + níquel | El tiro se curva hacia lo que tiene más cerca de su camino |
-| Aliado (Capital) | circuitos + hierro | Un centinela amigo rompe hasta 9 meteoritos en cada oleada |
+| Bloques | grava + grava | Prensa |
+| Acero | hierro + níquel | Horno |
+| Agua | hielo + gas | Fusor |
+| Oxígeno | agua + batería | Fusor (no lo guarda hasta descubrirlo) |
+| Chispa | gas + hierro | A mano |
+| Batería | agua + níquel | A mano |
+| Armado | bloques + hierro | A mano |
+| Vidrio (Desierto) | arena + chispa | Horno de vidrio |
+| Calor (Helada) | carbón + chispa | Caldera |
+| Coral (Costa) | agua + sal | Vivero |
+| Nácar (Costa) | coral + vidrio | A mano |
+| Núcleo (Capital) | batería + circuitos | Ensambladora |
+| Vivo (Capital) | agua + núcleo | A mano |
+
+Edificios: vivienda (acero + bloques), huerto (agua + bloques), planta (acero + gas), mural (bloques + níquel), cúpula (acero +
+vidrio), estufa (acero + calor), muelle (bloques + coral), faro (acero + coral), nave (acero + núcleo) y monumento (nácar + vivo).
+
+Una pieza se gasta al acabar la lluvia (salir desde la pausa no la gasta) y el robot lleva una sola.
+
+| Pieza | Fusión | Efecto |
+|---|---|---|
+| Cohete | acero + chispa | Los 3 primeros tiros de cada oleada explotan y lo que rompen deja el doble |
+| Baliza | batería + chispa | El material elegido pesa el triple al sortear qué cae |
+| Casco | acero + armado | Los 3 primeros golpes no aturden: rompe lo que golpea y deja todo su material |
+| Toldo | hielo + armado | Los 3 primeros aplastamientos de cada oleada no quitan material |
+| Escarcha | hielo + oxígeno | La cámara lenta dura un 30 % más |
+| Trabuco (Desierto) | acero + arena | Los 5 primeros tiros de cada oleada sueltan dos perdigones más, que no dejan material |
+| Mecha (Helada) | calor + gas | Lo primero que rompe cada tiro explota |
+| Prisma (Costa) | sal + vidrio | El tiro se curva hacia lo que tiene más cerca de su camino |
+| Aliado (Capital) | armado + núcleo | Un centinela amigo rompe hasta 9 meteoritos en cada oleada |
+
+Son 32 descubrimientos, 16 de ellos en Piedra. Probando al azar hacen falta unos 74 intentos para completar Piedra, y unos 41
+siguiendo el punto (simulado).
+
+**Partidas de antes de la mesa:** se da por descubierto lo que ya se había hecho, construido o mezclado, las colas devuelven el
+material y los brazos, sus bloques. La partida anterior queda guardada aparte en el dispositivo (`renacer.v1.antes`).
 
 Cada pieza aparece al llegar a la ciudad de su material, y después sirve en todas.
 
@@ -267,9 +290,9 @@ atmósfera el daño sigue siendo alto; hay que probar con personas si molesta.
 - **Primera lluvia guiada:** dos oleadas de 25 s, sin ráfagas y con cuatro pasos que se superan haciéndolos
   (romper, amontonar, ver la recogida, proteger). Al principio solo cae roca cerca del robot. Se
   repite hasta cumplir la primera misión.
-- **11 misiones, una cada vez**, visibles en todas las pantallas: 25 grava → 4 bloques →
-  1 acero → vivienda → 2 agua → primer humano → huerto → planta → mural →
-  15% de atmósfera → 8 humanos.
+- **14 misiones, una cada vez**, visibles en todas las pantallas: 25 grava → descubrir bloques → acero →
+  descubrir la vivienda → construirla → descubrir agua → oxígeno → primer humano → huerto → planta → mural →
+  una pieza dorada → 15% de atmósfera → 8 humanos.
 - **Final:** una escena con tu ciudad y el resumen de la partida. Se puede seguir jugando.
 - Hasta terminar, cada lluvia daña **un edificio como máximo**.
 - **Ciclo:** el botón principal lleva siempre al paso siguiente: Lluvia → Taller → Ciudad →
@@ -278,7 +301,8 @@ atmósfera el daño sigue siendo alto; hay que probar con personas si molesta.
 
 **Medición (18 partidas de un bot con tres niveles de habilidad, 60 s de taller por ciclo):**
 la vivienda cae en las lluvias 1–2, el primer humano en la 2–5 y el final en la 7–12.
-Con la recogida del suelo (12 partidas) el final llega en la **6–7**. Con el tirachinas, ver 6.5.
+Con la recogida del suelo (12 partidas) el final llega en la **6–7**. Con la mesa de fusiones (simulado, siguiendo las
+misiones): 8 lluvias con lo que se recoge de media, 6 recogiendo mucho y 12 recogiendo poco. Con el tirachinas, ver 6.5.
 Con la primera versión de la planta (hasta +3%, solo con gas) y daño sin límite de
 tutorial hacían falta de 19 a más de 40 lluvias.
 
@@ -556,4 +580,6 @@ aplasta mucho menos material (§3.1).
 7. ✅ Ciudad del desierto y viaje entre ciudades.
 8. ✅ Ciudad helada, servicios, máquinas nuevas y regalos de los humanos.
    Después, la costa y la capital: las cinco ciudades están hechas.
-9. Empaquetado con Capacitor y pruebas en dispositivos reales.
+9. ✅ Mesa de fusiones y máquinas que trabajan solas, sin encargos, colas ni brazos.
+10. Las máquinas pasan a la ciudad para todos (hoy, en prueba en el Laboratorio).
+11. Empaquetado con Capacitor y pruebas en dispositivos reales.

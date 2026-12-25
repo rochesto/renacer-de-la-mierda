@@ -1,7 +1,7 @@
 // Fase 2: TALLER.
-// Las máquinas transforman lo recogido. Cada una tiene una cola de 5 trabajos que
-// avanza mientras juegas, estés en la pantalla que estés (no avanza con el juego cerrado:
-// sin esperas de tiempo real).
+// Las máquinas transforman lo recogido. Cada una se abre al descubrir su producto en la mesa de
+// fusiones (js/fusion.js) y trabaja sola hasta tener lo que le pidas, estés en la pantalla que
+// estés (no avanza con el juego cerrado: sin esperas de tiempo real).
 (function () {
   const R = (window.R = window.R || {});
 
@@ -15,20 +15,25 @@
     calor: { name: 'Pilas de calor', short: 'Calor', color: '#ff8a3c' },
     coral: { name: 'Coral', short: 'Coral', color: '#ff7a78' },
     nucleo: { name: 'Núcleos', short: 'Núcleos', one: 'núcleo', color: '#5cf0c8' },
+    chispa: { name: 'Chispa', short: 'Chispa', color: '#ffb02c' },
   });
-  R.QUEUE_MAX = 5;
+  R.LIMITS = [0, 5, 10, 20, 40, 999]; // cuánto producto se guarda; 0: parada, 999: sin límite
+  const LIMIT = 20;
+  const SPARE = 2, SPARE_WATER = 4;   // lo que las máquinas no tocan: para la mesa y para los humanos
+  const SPARE_NICKEL = 4;             // desde la tercera lluvia, el níquel de un mural: si no, el horno se lo come todo
 
+  // opens: el elemento que abre la máquina al descubrirlo
   R.MACHINES = [
-    { id: 'prensa', name: 'Prensa', in: { grava: 5 }, out: { bloque: 1 }, time: 8, gesture: 'press', gestureName: 'Prensar' },
-    { id: 'horno', name: 'Horno', in: { hierro: 3, niquel: 1 }, out: { acero: 1 }, time: 12, gesture: 'heat', gestureName: 'Templar' },
-    { id: 'fusor', name: 'Fusor de hielo', in: { agua: 3 }, out: { aguaL: 2, oxigeno: 1 }, time: 10 },
-    { id: 'vidrio', name: 'Horno de vidrio', in: { arena: 4 }, out: { vidrio: 1 }, time: 10, needs: 'desierto', locked: 'Arena → vidrio. Se abre en la ciudad del desierto.' },
+    { id: 'prensa', name: 'Prensa', opens: 'bloque', in: { grava: 5 }, out: { bloque: 1 }, time: 8, gesture: 'press', gestureName: 'Prensar' },
+    { id: 'horno', name: 'Horno', opens: 'acero', in: { hierro: 3, niquel: 1 }, out: { acero: 1 }, time: 12, gesture: 'heat', gestureName: 'Templar' },
+    { id: 'fusor', name: 'Fusor de hielo', opens: 'aguaL', in: { agua: 3 }, out: { aguaL: 2, oxigeno: 1 }, time: 10 },
+    { id: 'vidrio', name: 'Horno de vidrio', opens: 'vidrio', in: { arena: 4 }, out: { vidrio: 1 }, time: 10 },
     // las que inventan los humanos cuando son bastantes
-    { id: 'hormigonera', name: 'Hormigonera', in: { grava: 6, aguaL: 1 }, out: { bloque: 2 }, time: 10, pop: 9, locked: 'Grava y agua → el doble de bloques.' },
-    { id: 'electro', name: 'Electrolizador', in: { aguaL: 2 }, out: { oxigeno: 3 }, time: 8, pop: 14, locked: 'Agua → mucho oxígeno.' },
-    { id: 'caldera', name: 'Caldera', in: { carbon: 4 }, out: { calor: 1 }, time: 9, needs: 'helada', locked: 'Carbón → calor. Se abre en la ciudad helada.' },
-    { id: 'vivero', name: 'Vivero de coral', in: { sal: 4, aguaL: 2 }, out: { coral: 1 }, time: 9, needs: 'costa', locked: 'Sal y agua → coral. Se abre en la costa.' },
-    { id: 'ensambla', name: 'Ensambladora', in: { chip: 4 }, out: { nucleo: 1 }, time: 9, needs: 'capital', locked: 'Circuitos → núcleos. Se abre en la capital.' },
+    { id: 'hormigonera', name: 'Hormigonera', opens: 'bloque', in: { grava: 6, aguaL: 1 }, out: { bloque: 2 }, time: 10, pop: 9, locked: 'Grava y agua → el doble de bloques.' },
+    { id: 'electro', name: 'Electrolizador', opens: 'oxigeno', in: { aguaL: 2 }, out: { oxigeno: 3 }, time: 8, pop: 14, locked: 'Agua → mucho oxígeno.' },
+    { id: 'caldera', name: 'Caldera', opens: 'calor', in: { carbon: 4 }, out: { calor: 1 }, time: 9 },
+    { id: 'vivero', name: 'Vivero de coral', opens: 'coral', in: { sal: 4, aguaL: 2 }, out: { coral: 1 }, time: 9 },
+    { id: 'ensambla', name: 'Ensambladora', opens: 'nucleo', in: { chip: 4 }, out: { nucleo: 1 }, time: 9 },
   ];
 
   function matName(k) { return (R.MAT_INFO[k] && (R.MAT_INFO[k].short || R.MAT_INFO[k].name)) || k; }
@@ -37,77 +42,87 @@
     return `${side(m.in)} → ${side(m.out)}`;
   };
 
-  // una máquina con `needs` se abre al llegar a esa ciudad; con `pop`, al llegar a esos humanos
-  R.machineLocked = (m, save) => (!!m.needs && !R.cityVisited(save, m.needs)) || (!!m.pop && R.savePop(save) < m.pop);
+  // con `pop`, además, hacen falta esos humanos
+  R.machineLocked = (m, save) => !R.knows(save, m.opens) || (!!m.pop && R.savePop(save) < m.pop);
+  // solo sale lo que ya se conoce: el fusor no guarda oxígeno hasta que lo descubres
+  R.machineOut = (m, save) => Object.fromEntries(Object.entries(m.out).filter(([k]) => R.knows(save, k)));
 
   // ---------- modelo ----------
   class Workshop {
     constructor(save) {
       this.save = save;
-      if (!save.workshop || !save.workshop.queues) save.workshop = { queues: {} };
-      for (const m of R.MACHINES) if (!Array.isArray(save.workshop.queues[m.id])) save.workshop.queues[m.id] = [];
+      const old = save.workshop && save.workshop.queues, d = (this.d = save.workshop && save.workshop.on ? save.workshop : (save.workshop = { on: {}, limit: {} }));
+      if (!d.limit || typeof d.limit !== 'object') d.limit = {};
+      for (const m of R.MACHINES) {
+        if (!d.on[m.id] || typeof d.on[m.id].t !== 'number') d.on[m.id] = null;
+        if (!R.LIMITS.includes(d.limit[m.id])) d.limit[m.id] = LIMIT;
+      }
+      if (old || save.factory) this.convert(old || {}, save.factory);
+      delete save.factory; delete save.order;
       this.flash = {};
       this.produced = {}; // lo hecho desde la última vez que miraste el taller
     }
-    q(id) { return this.save.workshop.queues[id]; }
-    canAfford(m) { return !R.machineLocked(m, this.save) && Object.entries(m.in).every(([k, v]) => (this.save.stock[k] || 0) >= v); }
-    enqueue(m, n = 1) {
-      const q = this.q(m.id);
-      let added = 0;
-      while (added < n && q.length < R.QUEUE_MAX && this.canAfford(m)) {
-        for (const [k, v] of Object.entries(m.in)) this.save.stock[k] -= v;
-        q.push({ t: 0, g: 0, bonus: 0 });
-        added++;
+    // partida con colas y brazos: el trabajo en marcha sigue, los que esperaban devuelven el material y los brazos, sus bloques
+    convert(queues, factory) {
+      for (const m of R.MACHINES) {
+        const q = Array.isArray(queues[m.id]) ? queues[m.id].filter((j) => j && typeof j.t === 'number') : [];
+        this.d.on[m.id] = q[0] || null;
+        for (let i = 1; i < q.length; i++) for (const [k, v] of Object.entries(m.in)) this.save.stock[k] += v;
       }
-      return added;
+      let back = 0;
+      for (let n = 1; factory && n < Math.min(27, factory.total); n++) back += 3 + Math.floor(n / 2);
+      this.save.stock.bloque += back;
+      if (this.save.runs) this.d.note = { back }; // el taller lo cuenta una vez
     }
-    // quitar un trabajo que aún no ha empezado devuelve los materiales
-    cancel(m, idx) {
-      const q = this.q(m.id);
-      if (idx <= 0 || idx >= q.length) return false;
-      q.splice(idx, 1);
-      for (const [k, v] of Object.entries(m.in)) this.save.stock[k] += v;
-      return true;
+    job(id) { return this.d.on[id]; }
+    limit(id) { return this.d.limit[id]; }
+    changeLimit(id, step) { const i = R.LIMITS.indexOf(this.limit(id)) + step; if (i < 0 || i >= R.LIMITS.length) return false; this.d.limit[id] = R.LIMITS[i]; return true; }
+    spare(k) { return !R.MATS.includes(k) ? SPARE_WATER : k === 'niquel' && this.save.runs > 2 ? SPARE_NICKEL : SPARE; }
+    // por qué no trabaja: '' si puede, 'parada', 'tope' si ya hay bastante, o el material que falta
+    block(m) {
+      const lim = this.limit(m.id), s = this.save.stock;
+      if (!lim) return 'parada';
+      if (lim < 999 && Object.keys(R.machineOut(m, this.save)).every((k) => s[k] >= lim)) return 'tope';
+      return Object.keys(m.in).find((k) => s[k] - m.in[k] < this.spare(k)) || '';
     }
-    // velocidad de una máquina: la de la ciudad por la de sus brazos (js/factory.js)
-    rate(id) { return (this.speed || 1) * (this.factory ? this.factory.rate(id) : 1); }
+    // pone en marcha las máquinas que puedan trabajar
+    work() {
+      let n = 0;
+      for (const m of R.MACHINES) {
+        if (this.job(m.id) || R.machineLocked(m, this.save) || this.block(m)) continue;
+        for (const [k, v] of Object.entries(m.in)) this.save.stock[k] -= v;
+        this.d.on[m.id] = { t: 0, g: 0, bonus: 0 }; n++;
+      }
+      return n;
+    }
     update(dt) {
       let done = 0;
       for (const m of R.MACHINES) {
-        const q = this.q(m.id);
-        if (!q.length || this.hold === m.id) continue;
-        const j = q[0];
-        j.t += dt * this.rate(m.id); // los ingenieros de la ciudad aceleran las máquinas
-        if (j.t >= m.time) {
-          q.shift();
-          const outs = Object.entries(m.out);
-          for (const [k, v] of outs) {
-            this.save.stock[k] = (this.save.stock[k] || 0) + v;
-            this.produced[k] = (this.produced[k] || 0) + v;
-            if (this.onMade) this.onMade(k, v);
-          }
-          const more = this.factory ? this.factory.extra(m.id) : 0;
-          if (more) j.bonus = (j.bonus || 0) + more;
-          if (j.bonus) {
-            const k = outs[0][0];
-            this.save.stock[k] += j.bonus;
-            this.produced[k] = (this.produced[k] || 0) + j.bonus;
-          }
-          this.flash[m.id] = 0.6;
-          done++;
-        }
+        const j = this.job(m.id);
+        if (!j || this.hold === m.id) continue;
+        j.t += dt * (this.speed || 1); // los ingenieros de la ciudad aceleran las máquinas
+        if (j.t < m.time) continue;
+        this.d.on[m.id] = null;
+        Object.entries(R.machineOut(m, this.save)).forEach(([k, v], i) => {
+          const n = v + (i ? 0 : j.bonus || 0);
+          this.save.stock[k] = (this.save.stock[k] || 0) + n;
+          this.produced[k] = (this.produced[k] || 0) + n;
+          if (this.onMade) this.onMade(k, n);
+        });
+        this.flash[m.id] = 0.6;
+        done++;
       }
       for (const k in this.flash) this.flash[k] = Math.max(0, this.flash[k] - dt);
       return done;
     }
-    canGesture(m) { const q = this.q(m.id); return !!m.gesture && q.length > 0 && !q[0].g; }
+    canGesture(m) { const j = this.job(m.id); return !!m.gesture && !!j && !j.g; }
     applyGesture(m, result) {
-      const q = this.q(m.id); if (!q.length) return;
-      const j = q[0]; j.g = 1;
+      const j = this.job(m.id); if (!j) return;
+      j.g = 1;
       if (result === 'perfecto') { j.bonus = 1; j.t = m.time; }
       else if (result === 'bien') j.t = Math.min(m.time, j.t + m.time * 0.5);
     }
-    jobs() { return R.MACHINES.reduce((s, m) => s + this.q(m.id).length, 0); }
+    jobs() { return R.MACHINES.filter((m) => this.job(m.id)).length; }
     takeProduced() { const p = this.produced; this.produced = {}; return p; }
   }
   R.Workshop = Workshop;

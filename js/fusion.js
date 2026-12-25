@@ -1,0 +1,153 @@
+// MESA DE FUSIONES: dos elementos dan otro, que a su vez reacciona con más.
+// Todo sale de lo que cae en la lluvia. Hay dos clases de finales, que ya no reaccionan:
+// las piezas del robot y los edificios. Lo que se descubre abre su máquina o se puede construir.
+(function () {
+  const R = (window.R = window.R || {});
+
+  // piezas: el robot lleva una y la gasta en una lluvia
+  R.PIECES = {
+    cohete: { name: 'Cohete', desc: 'Los 3 primeros tiros de cada oleada explotan, y lo que rompen deja el doble.', hud: 'COHETE' },
+    baliza: { name: 'Baliza', desc: 'Cae más del material que elijas.', hud: 'BALIZA', bait: true },
+    casco: { name: 'Casco', desc: 'Las 3 primeras veces que algo te golpee, lo rompes de un cabezazo y deja todo su material.', hud: 'CASCO' },
+    toldo: { name: 'Toldo', desc: 'En cada oleada, los 3 primeros aplastamientos no te quitan material.', hud: 'TOLDO' },
+    escarcha: { name: 'Escarcha', desc: 'La cámara lenta dura un 30 % más.', hud: 'ESCARCHA' },
+    trabuco: { name: 'Trabuco', desc: 'Los 5 primeros tiros de cada oleada sueltan además dos perdigones.', hud: 'TRABUCO' },
+    mecha: { name: 'Mecha', desc: 'Lo primero que rompe cada tiro explota.', hud: 'MECHA' },
+    prisma: { name: 'Prisma', desc: 'Tus tiros se curvan solos hacia el meteorito que tengan más a mano.', hud: 'PRISMA' },
+    aliado: { name: 'Aliado', desc: 'En cada oleada te ayuda un centinela amigo.', hud: 'ALIADO' },
+  };
+
+  // t: 'base' cae en la lluvia (from: desde qué ciudad), 'medio' sigue reaccionando, 'robot' y 'ciudad' son finales.
+  // text: lo que se cuenta al descubrirlo; en los finales vale la descripción de la pieza o del edificio
+  R.TREE = {
+    grava: { t: 'base' }, hierro: { t: 'base' }, niquel: { t: 'base' }, agua: { t: 'base' }, gas: { t: 'base' },
+    arena: { t: 'base', from: 'desierto' }, carbon: { t: 'base', from: 'helada' }, sal: { t: 'base', from: 'costa' }, chip: { t: 'base', from: 'capital' },
+
+    bloque: { t: 'medio', mix: ['grava', 'grava'], text: 'Grava prensada. Casi todo se construye con esto.' },
+    acero: { t: 'medio', mix: ['hierro', 'niquel'], text: 'Dos metales juntos aguantan más que cada uno.' },
+    aguaL: { t: 'medio', mix: ['agua', 'gas'], text: 'El gas arde y el hielo se derrite.' },
+    chispa: { t: 'medio', mix: ['gas', 'hierro'], text: 'Un golpe de hierro y el gas se enciende.' },
+    bateria: { t: 'medio', mix: ['aguaL', 'niquel'], text: 'El níquel guarda corriente dentro del agua.' },
+    oxigeno: { t: 'medio', mix: ['aguaL', 'bateria'], text: 'La corriente separa el agua. Ya se puede respirar.' },
+    armado: { t: 'medio', mix: ['bloque', 'hierro'], text: 'Un bloque con varillas dentro: no se agrieta.' },
+    vidrio: { t: 'medio', mix: ['arena', 'chispa'], text: 'Con bastante calor, la arena se vuelve transparente.' },
+    blindado: { t: 'medio', mix: ['hierro', 'vidrio'], text: 'Cristal con una malla de hierro dentro.' },
+    calor: { t: 'medio', mix: ['carbon', 'chispa'], text: 'El carbón arde despacio y calienta mucho.' },
+    termo: { t: 'medio', mix: ['bloque', 'calor'], text: 'Una piedra que tarda mucho en enfriarse.' },
+    coral: { t: 'medio', mix: ['aguaL', 'sal'], text: 'En agua salada, el coral vuelve a crecer.' },
+    nacar: { t: 'medio', mix: ['coral', 'vidrio'], text: 'Brilla distinto según lo mires.' },
+    nucleo: { t: 'medio', mix: ['bateria', 'chip'], text: 'Circuitos con corriente: empiezan a pensar.' },
+    vivo: { t: 'medio', mix: ['aguaL', 'nucleo'], text: 'Un núcleo al que le han crecido raíces.' },
+
+    cohete: { t: 'robot', mix: ['acero', 'chispa'] }, baliza: { t: 'robot', mix: ['bateria', 'chispa'] },
+    casco: { t: 'robot', mix: ['acero', 'armado'] }, toldo: { t: 'robot', mix: ['agua', 'armado'] },
+    escarcha: { t: 'robot', mix: ['agua', 'oxigeno'] }, trabuco: { t: 'robot', mix: ['acero', 'arena'] },
+    mecha: { t: 'robot', mix: ['calor', 'gas'] }, prisma: { t: 'robot', mix: ['sal', 'vidrio'] },
+    aliado: { t: 'robot', mix: ['armado', 'nucleo'] },
+
+    vivienda: { t: 'ciudad', mix: ['acero', 'bloque'] }, huerto: { t: 'ciudad', mix: ['aguaL', 'bloque'] },
+    planta: { t: 'ciudad', mix: ['acero', 'gas'] }, mural: { t: 'ciudad', mix: ['bloque', 'niquel'] },
+    cupula: { t: 'ciudad', mix: ['acero', 'vidrio'] }, estufa: { t: 'ciudad', mix: ['acero', 'calor'] },
+    muelle: { t: 'ciudad', mix: ['bloque', 'coral'] }, faro: { t: 'ciudad', mix: ['acero', 'coral'] },
+    nave: { t: 'ciudad', mix: ['acero', 'nucleo'] }, monumento: { t: 'ciudad', mix: ['nacar', 'vivo'] },
+    // solo con la fábrica en la ciudad (js/region.js)
+    drones: { t: 'ciudad', map: true, mix: ['acero', 'bateria'] }, estacion: { t: 'ciudad', map: true, mix: ['armado', 'blindado'] },
+    reloj: { t: 'ciudad', map: true, mix: ['blindado', 'termo'] }, acueducto: { t: 'ciudad', map: true, mix: ['nacar', 'termo'] },
+    observatorio: { t: 'ciudad', map: true, mix: ['vidrio', 'vivo'] }, puerto: { t: 'ciudad', map: true, mix: ['armado', 'vivo'] },
+  };
+  const T = R.TREE, IDS = Object.keys(T), key = (a, b) => [a, b].sort().join('+');
+  const RECIPES = {}; for (const id of IDS) if (T[id].mix) RECIPES[key(...T[id].mix)] = id;
+  const uses = (id) => IDS.filter((r) => T[r].mix && T[r].mix.includes(id));
+
+  R.elName = (id) => (R.PIECES[id] ? R.PIECES[id].name : T[id].t === 'ciudad' ? R.BUILDINGS[id].short : R.MAT_INFO[id].short || R.MAT_INFO[id].name);
+  R.elText = (id) => T[id].text || (R.PIECES[id] || R.BUILDINGS[id] || {}).desc || '';
+  // ¿ya se ha descubierto? Lo que no está en el árbol (escuela, plaza...) no depende de la mesa
+  R.knows = (save, id) => !T[id] || T[id].t === 'base' || !!(save.mix && Array.isArray(save.mix.found) && save.mix.found.includes(id));
+  // ciudades que hay que conocer para que caiga todo lo que lleva un elemento
+  const cities = (id) => (T[id].mix ? T[id].mix.flatMap(cities) : T[id].from ? [T[id].from] : []);
+  const withParents = (ids) => { const out = new Set(), add = (id) => { if (T[id].mix && !out.has(id)) { T[id].mix.forEach(add); out.add(id); } }; ids.forEach(add); return [...out]; };
+  // todo lo que se descubre con lo de estas ciudades (para las partidas de prueba)
+  R.treeOf = (list, map) => withParents(IDS.filter((id) => T[id].mix && (map || !T[id].map) && cities(id).every((c) => list.includes(c))));
+
+  class Fusion {
+    constructor(save) {
+      this.save = save;
+      const d = (this.d = save.mix && typeof save.mix === 'object' ? save.mix : (save.mix = {}));
+      if (!d.have || typeof d.have !== 'object') d.have = {};
+      if (!Array.isArray(d.found)) { d.found = this.inherit(); d.tried = []; delete d.known; delete d.alloys; }
+      d.found = d.found.filter((id) => T[id] && T[id].mix);
+      if (!Array.isArray(d.tried)) d.tried = [];
+      if (!R.PIECES[d.on] || !(d.have[d.on] > 0)) d.on = null;
+      if (!R.MATS.includes(d.bait)) d.bait = 'hierro';
+    }
+    // partida anterior a la mesa: se da por descubierto lo que ya se ha hecho, construido o mezclado
+    inherit() {
+      const s = this.save, d = this.d, all = [{ city: s.city, story: s.story }].concat(Object.values(s.cities || {}));
+      const got = [].concat(d.known || [], d.alloys || [], IDS.filter((id) => T[id].t === 'medio' && s.stock[id] > 0));
+      for (const c of all) {
+        if (!c) continue;
+        got.push(...Object.entries((c.story && c.story.made) || {}).filter(([k, v]) => v > 0 && T[k] && T[k].mix).map(([k]) => k));
+        got.push(...((c.city && c.city.buildings) || []).map((b) => { const m = b && R.MACHINES.find((q) => q.id === b.type); return m ? m.opens : b && b.type; }));
+        if (c.city && c.city.piers && c.city.piers.length) got.push('muelle');
+      }
+      return withParents(got.filter((id) => T[id] && T[id].mix));
+    }
+
+    isFinal(id) { return T[id].t === 'robot' || T[id].t === 'ciudad'; }
+    has(id) { return T[id].t === 'base' ? this.near(id) : this.d.found.includes(id); }
+    near(id) { return cities(id).every((c) => R.cityVisited(this.save, c)); }
+    // lo que existe en esta partida: ni lo de ciudades sin visitar ni lo que aún no llevaría a nada
+    exists(id) {
+      if (this.d.found.includes(id)) return true;
+      if (!this.near(id) || (T[id].map && !this.save.map)) return false;
+      return T[id].t !== 'medio' || !!this.save.map || uses(id).some((r) => !T[r].map);
+    }
+    list(t) { return IDS.filter((id) => T[id].t === t && this.exists(id)); }
+    get goals() { return IDS.filter((id) => T[id].mix && this.exists(id)); }
+    get missing() { return this.goals.filter((id) => !this.has(id)); }
+    // descubrimientos que se pueden hacer ya con lo que se conoce; con `id`, los que lo llevan
+    open(id) { return this.missing.filter((r) => T[r].mix.every((m) => this.has(m)) && (!id || T[r].mix.includes(id))); }
+    // y de esos, los que además se pueden pagar
+    get ready() { return this.open().filter((r) => this.canPay(...T[r].mix)).length; }
+
+    // cada fusión gasta 1 de cada elemento
+    lacks(a, b) { const s = this.save.stock; return a === b ? (s[a] >= 2 ? null : a) : !(s[a] >= 1) ? a : !(s[b] >= 1) ? b : null; }
+    canPay(a, b) { return !this.lacks(a, b); }
+    result(a, b) { const id = RECIPES[key(a, b)]; return id && this.exists(id) ? id : null; }
+    tried(a, b) { return this.d.tried.includes(key(a, b)); }
+    // lo que ya se conoce se puede repetir a mano, menos lo que hacen las máquinas y los edificios
+    byHand(id) { return T[id].t === 'robot' || (T[id].t === 'medio' && !R.PRODUCTS.includes(id)); }
+    fuse(a, b) {
+      const id = this.result(a, b), fresh = !!id && !this.has(id);
+      if (!this.canPay(a, b) || (id && !fresh && !this.byHand(id)) || (!id && this.tried(a, b))) return null;
+      this.save.stock[a]--; this.save.stock[b]--;
+      if (!id) { this.d.tried.push(key(a, b)); return { ok: false }; }
+      if (fresh) this.d.found.push(id);
+      if (T[id].t === 'medio') { this.save.stock[id] = (this.save.stock[id] || 0) + 1; if (this.onMade) this.onMade(id, 1); }
+      if (T[id].t === 'robot') { this.d.have[id] = this.count(id) + 1; this.d.last = id; if (!this.d.on) this.d.on = id; }
+      return { ok: true, id, fresh };
+    }
+    make(id) { return this.has(id) && this.byHand(id) ? this.fuse(...T[id].mix) : null; }
+    // qué probar: para lo que hay en la mesa, para lo que pide la misión o lo primero que se pueda
+    hint(a, goal) {
+      const all = this.open(), path = goal && T[goal] ? withParents([goal]) : [];
+      const list = [all.filter((r) => a && T[r].mix.includes(a)), all.filter((r) => path.includes(r)), all].find((l) => l.length);
+      if (!list) return null;
+      const id = list.find((r) => this.canPay(...T[r].mix)) || list[0], [x, y] = T[id].mix;
+      return { id, a: a === y ? y : x, b: a === y ? x : y };
+    }
+
+    // ---------- piezas del robot ----------
+    get pieces() { return this.d.found.filter((id) => R.PIECES[id]); }
+    count(id) { return this.d.have[id] || 0; }
+    mount(id) { if (this.count(id) > 0) this.d.on = this.d.on === id ? null : id; }
+    // lo que lleva el robot a la lluvia; se gasta al terminarla
+    get piece() { return this.d.on ? { id: this.d.on, bait: this.d.bait } : null; }
+    spend(id) {
+      if (!id || !this.count(id)) return;
+      this.d.have[id]--;
+      if (!this.d.have[id] && this.d.on === id) this.d.on = null;
+    }
+  }
+  R.Fusion = Fusion;
+})();
