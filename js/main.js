@@ -27,6 +27,7 @@
   let workshop = new R.Workshop(save);
   let city = new R.City(save);
   let mix = new R.Mix(save);
+  let order = new R.Order(save, city, workshop);
   let story = new R.Story(save, city);
   const track = () => { workshop.onMade = (k, v) => story.add(k, v); };
   track();
@@ -105,7 +106,9 @@
     save.at = id;
     save.city = to.city || {};
     save.story = to.story || { step: 0, made: {} };
+    if (save.order) save.order.cell = null; // la casilla era de la otra ciudad
     city = new R.City(save); story = new R.Story(save, city); track();
+    order = new R.Order(save, city, workshop); choosing = false;
     justDone = []; missionKey = ''; stockKey = '';
     buildTaller(); persist(); refreshMissions();
     R.audio.play('burst');
@@ -219,7 +222,7 @@
     turn.machines = opened(R.MACHINES); turn.services = opened(Object.values(R.BUILDINGS));
     turn.mood = city.happy !== wasHappy ? (city.happy ? 'up' : 'down') : '';
     persist();
-    showCityReport(turn, res.town);
+    showCityReport(turn, res.town); reportOrder();
 
     $('res-reason').textContent = res.reason;
     const list = $('res-list');
@@ -354,9 +357,18 @@
         const el = document.createElement('button');
         el.innerHTML = `<canvas width="56" height="64"></canvas><b>${d.short}</b><span class="cost">${open ? costHtml(city.cost(type)) : `Con ${d.pop} humanos`}</span>`;
         el.title = d.desc;
-        el.disabled = !open || !city.canPay(city.cost(type));
+        const pays = city.canPay(city.cost(type)), mineNow = order.is('casa', type);
+        el.disabled = !open;
+        el.classList.toggle('lack', open && !pays);
+        if (mineNow) { el.classList.add('mine'); el.style.order = -1; }
+        if (open && !pays) el.lastChild.insertAdjacentHTML('beforeend', `<i>${mineNow ? 'Ya encargado: ver' : 'Encargar al taller'}</i>`);
         R.drawBuildingIcon(el.querySelector('canvas').getContext('2d'), type, lookNow());
-        el.addEventListener('click', act(() => city.build(type, sel.c, sel.r), 'thud'));
+        el.addEventListener('click', pays ? act(() => { const ok = city.build(type, sel.c, sel.r); if (ok && mineNow) order.clear(); return ok; }, 'thud') : () => {
+          if (!mineNow) order.set('casa', type);
+          order.d.cell = { c: sel.c, r: sel.r }; order.d.run = true; choosing = false;
+          order.work(); persist(); R.audio.play('catch'); showTaller();
+          $('taller').scrollTop = 0;
+        });
         box.firstChild.appendChild(el);
       }
     } else if (b) {
@@ -379,7 +391,8 @@
       const n = city.arrivalNeeds();
       const li = (ok, text) => `<li class="${ok ? 'yes' : 'no'}">${ok ? '✓' : '✗'} ${text}</li>`;
       const kinds = Object.entries(R.HUMANS).filter(([k]) => h[k]);
-      box.innerHTML = '<div><b>Toca una casilla</b> para construir, reparar o quitar.</div>' +
+      const got = order.d && order.d.kind === 'casa' && order.plan().ready;
+      box.innerHTML = (got ? `<div class="yes"><b class="yes">Encargo listo: ${order.name}.</b> Toca la casilla donde lo quieres.</div>` : '<div><b>Toca una casilla</b> para construir, reparar o quitar.</div>') +
         '<div class="small">Al acabar cada lluvia llegan humanos si hay:</div><ul class="check">' +
         (city.def.peace ? li(n.paz, `Más máquinas que humanos (${city.machines} y ${city.pop})`) : '') +
         li(n.casa, `Vivienda libre (${city.free} plazas)`) +
@@ -549,6 +562,7 @@
   });
   function useSave(s) {
     save = s; fixSave(); workshop = new R.Workshop(save); city = new R.City(save);
+    order = new R.Order(save, city, workshop); choosing = false;
     mix = new R.Mix(save); mixA = mixB = null; mixSay('');
     story = new R.Story(save, city); track(); justDone = []; missionKey = ''; cycleT = -1; refreshCycles();
     buildTaller(); buildRobot(); persist(); refreshStock(); refreshTest(); refreshPiece(); startDemo();
@@ -688,11 +702,91 @@
         if (workshop.enqueue(m, +a)) { R.audio.play('catch'); persist(); refreshTaller(); }
       }));
       el.querySelectorAll('.slot').forEach((sl, i) => sl.addEventListener('click', () => {
-        if (workshop.cancel(m, i)) { R.audio.play('basket'); persist(); refreshTaller(); }
+        if (workshop.cancel(m, i)) {
+          if (order.d) order.d.run = false; // si no, el encargo lo volvería a poner
+          R.audio.play('basket'); persist(); refreshTaller(); }
       }));
       box.appendChild(el);
       cards[m.id] = { el, cv: el.querySelector('canvas').getContext('2d'), slots: [...el.querySelectorAll('.slot')], btns: [...el.querySelectorAll('.mb button')] };
     }
+  }
+
+  // ---------- encargos ----------
+  // misiones que piden un edificio: es el primero que se ofrece
+  const WANTED = { casa: 'vivienda', huerto: 'huerto', planta: 'planta', mural: 'mural', cupula: 'cupula', abrigo: 'vivienda', huertos: 'huerto', estufa: 'estufa', caliente: 'vivienda', muelle: 'muelle', faro: 'faro', puerto: 'vivienda', nave: 'nave', vecinos: 'vivienda', paz: 'monumento' };
+  let choosing = false, orderKey = '';
+  const wanted = () => (story.mission && WANTED[story.mission.id]) || null;
+  const secs = (t) => (t < 55 ? `${Math.max(5, Math.ceil(t / 5) * 5)} segundos` : t < 90 ? '1 minuto' : `${Math.round(t / 60)} minutos`);
+  function orderStatus(p) {
+    if (p.ready) return 'Ya está todo.';
+    if (p.lacks) return `Falta recoger en la lluvia: ${costText(p.raw)}.`;
+    return order.d.run ? 'Fabricando.' : 'Tienes material para hacerlo.';
+  }
+  function refreshOrder() {
+    const box = $('t-order'), o = order.d, p = o && order.plan();
+    const list = !o && choosing ? order.options() : null, want = wanted();
+    const k = JSON.stringify([o, p && [p.rows, p.raw, p.jobs, p.ready], list, want, save.at, list && list.map((x) => city.canPay(order.cost(x)))]);
+    if (k !== orderKey) {
+      orderKey = k;
+      if (!o) {
+        box.innerHTML = '<h3>Encargo</h3>' + (choosing ? '<div class="build"></div><button class="ghost mini" data-o="close">Ahora no</button>'
+          : '<p class="small">Elige qué quieres construir y las máquinas harán lo que falte.</p>' +
+            `<div class="mb"><button data-o="open">Elegir encargo</button>${want && order.valid('casa', want) ? `<button class="gest" data-o="want">Para la misión: ${R.BUILDINGS[want].short.toLowerCase()}</button>` : ''}</div>`);
+        if (list) {
+          list.sort((a, b) => (b.id === want) - (a.id === want));
+          for (const x of list) {
+            const el = document.createElement('button'), d = order.def(x.kind, x.id);
+            el.dataset.o = 'pick'; el.dataset.kind = x.kind; el.dataset.id = x.id;
+            el.title = d.desc;
+            el.innerHTML = `${x.kind === 'casa' ? '<canvas width="56" height="64"></canvas>' : '<span class="bot">Robot</span>'}<b>${d.short || d.name}</b><span class="cost">${x.id === want ? '<i>Misión</i> ' : ''}${costHtml(order.cost(x))}</span>`;
+            if (x.kind === 'casa') R.drawBuildingIcon(el.querySelector('canvas').getContext('2d'), x.id, lookNow());
+            box.querySelector('.build').appendChild(el);
+          }
+        }
+      } else {
+        const going = o.run && !p.ready;
+        box.innerHTML = `<h3>Encargo: ${order.name}</h3><div class="o-body">${o.kind === 'casa' ? '<canvas width="56" height="64"></canvas>' : ''}<div class="o-rows">` +
+          p.rows.map((r) => `<div class="o-row${r.have >= r.need ? ' ok' : ''}">${R.matIcon(r.mat)}<span>${R.MAT_INFO[r.mat].short || R.MAT_INFO[r.mat].name}</span><i><u style="width:${((r.have + r.coming) / r.need) * 100}%"></u><s style="width:${(r.have / r.need) * 100}%"></s></i><b>${r.have}/${r.need}</b></div>`).join('') +
+          `</div></div><p class="o-say${p.ready ? ' yes' : ''}" role="status">${orderStatus(p)} <span></span></p><div class="mb">` +
+          (p.ready ? `<button data-o="done">${o.kind === 'casa' ? 'Construir en la ciudad' : 'Instalar en el robot'}</button>`
+            : going ? '<button class="ghost" data-o="stop">Parar</button>' : '<button data-o="run">Fabricar lo que falta</button>') +
+          (p.lacks && going ? '<button data-o="rain">Ir a la lluvia</button>' : '') +
+          '<button class="ghost" data-o="drop">Quitar encargo</button></div>';
+        if (o.kind === 'casa') R.drawBuildingIcon(box.querySelector('canvas').getContext('2d'), o.id, lookNow());
+      }
+    }
+    // el tiempo va aparte para no rehacer los botones mientras los tocas
+    if (o) {
+      const t = o.run && !p.ready && !p.lacks && p.time > 0 ? `Listo en ${secs(p.time)}, más o menos.` : '', el = box.querySelector('.o-say span');
+      if (el.textContent !== t) el.textContent = t;
+    }
+  }
+  $('t-order').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    const a = b.dataset.o, o = order.d;
+    R.audio.init();
+    if (a === 'open' || a === 'close') choosing = a === 'open';
+    else if (a === 'pick' || a === 'want') { order.set(b.dataset.kind || 'casa', b.dataset.id || wanted()); choosing = false; order.work(); R.audio.play('catch'); }
+    else if (a === 'run') { o.run = true; order.work(); R.audio.play('catch'); }
+    else if (a === 'stop') o.run = false;
+    else if (a === 'drop') order.clear();
+    else if (a === 'rain') return $('t-rain').click();
+    else if (a === 'done' && o.kind === 'robot') robotRows[o.id].btn.click();
+    else if (a === 'done') {
+      const c = o.cell; showCity();
+      if (state === 'ciudad' && c && !city.at(c.c, c.r)) { view.sel = { c: c.c, r: c.r }; refreshCity(); }
+      return;
+    }
+    persist(); refreshTaller();
+  });
+  // al acabar la lluvia, cómo va el encargo
+  function reportOrder() {
+    const el = $('res-order');
+    el.classList.toggle('hidden', !order.d);
+    if (!order.d) return;
+    order.work();
+    const p = order.plan();
+    el.innerHTML = `<b>Encargo: ${order.name}.</b> ${orderStatus(p)}`;
   }
 
   // ---------- mesa de mezclas ----------
@@ -772,6 +866,7 @@
         if (save.robot[k] || city.totalPop < u.pop || !city.canPay(u.cost)) return;
         R.audio.init();
         city.pay(u.cost); save.robot[k] = true;
+        if (order.is('robot', k)) order.clear();
         R.audio.play('end'); persist(); refreshTaller();
       });
       box.appendChild(el);
@@ -791,7 +886,7 @@
 
   let stockKey = '';
   function refreshTaller() {
-    refreshRobot(); refreshMix();
+    refreshRobot(); refreshMix(); refreshOrder();
     const key = ALL_MATS.map((m) => save.stock[m]).join(',');
     if (key !== stockKey) {
       stockKey = key;
@@ -919,7 +1014,7 @@
     updateMusic();
     if (cycleT >= 0) cycleT += dt;
     uiT += dt;
-    if (uiT > 0.25) { uiT = 0; if (state !== 'rain') refreshMissions(); const n = workshop.jobs(); $('badge').textContent = n ? n : ''; }
+    if (uiT > 0.25) { uiT = 0; if (order.work()) persist(); if (state !== 'rain') refreshMissions(); const n = workshop.jobs(); $('badge').textContent = n ? n : ''; }
     requestAnimationFrame(frame);
   }
 

@@ -96,6 +96,7 @@ js/music.js     la música: un tema por ciudad, por capas
 js/fx.js        efectos de romper y recoger (solo dibujo y sonido)
 js/rain.js      la fase de Lluvia (reglas, física, dibujo)
 js/workshop.js  el Taller: máquinas, colas y reglas de los gestos
+js/order.js     los encargos: qué falta para un edificio y qué máquinas lo hacen
 js/city.js      la Ciudad: edificios, turnos, daño y vista isométrica
 js/story.js     las misiones de cada ciudad
 js/main.js      pantallas, guardado, entrada y bucle

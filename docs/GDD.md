@@ -103,6 +103,11 @@ Si el sistema pide menos movimiento, no hay destellos, congelación ni temblor.
   llenar las colas antes de salir a la lluvia y recoger los productos al volver.
 - Al encolar se paga el material. Tocar un trabajo que aún no ha empezado lo cancela y
   devuelve el material.
+- **Encargos.** Eliges un edificio o una mejora del robot y el taller calcula lo que falta, llena las
+  colas y sigue solo, también después de cada lluvia, hasta tenerlo todo. Si falta materia prima, dice
+  cuánta hay que recoger. Hay un encargo a la vez; el de la misión sale el primero. Desde la Ciudad, un
+  edificio que no puedes pagar se encarga con un toque, y al estar listo vuelves a esa misma casilla.
+  Cancelar un trabajo a mano para el encargo. No cambia costes ni tiempos.
 - Al volver al taller, un aviso dice qué se hizo mientras no mirabas.
 
 **Máquinas [prototipo]:**
