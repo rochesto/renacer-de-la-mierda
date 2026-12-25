@@ -14,14 +14,16 @@
     trabuco: { name: 'Trabuco', desc: 'Los 5 primeros tiros de cada oleada sueltan además dos perdigones.', hud: 'TRABUCO' },
     mecha: { name: 'Mecha', desc: 'Lo primero que rompe cada tiro explota.', hud: 'MECHA' },
     prisma: { name: 'Prisma', desc: 'Tus tiros se curvan solos hacia el meteorito que tengan más a mano.', hud: 'PRISMA' },
+    broca: { name: 'Broca', desc: 'Tus tiros atraviesan lo que rompen: 2 golpes más.', hud: 'BROCA' },
     aliado: { name: 'Aliado', desc: 'En cada oleada te ayuda un centinela amigo.', hud: 'ALIADO' },
   };
 
   // t: 'base' cae en la lluvia (from: desde qué ciudad), 'medio' sigue reaccionando, 'robot' y 'ciudad' son finales.
   // text: lo que se cuenta al descubrirlo; en los finales vale la descripción de la pieza o del edificio
   R.TREE = {
-    grava: { t: 'base' }, hierro: { t: 'base' }, niquel: { t: 'base' }, agua: { t: 'base' }, gas: { t: 'base' },
-    arena: { t: 'base', from: 'desierto' }, carbon: { t: 'base', from: 'helada' }, sal: { t: 'base', from: 'costa' }, chip: { t: 'base', from: 'capital' },
+    grava: { t: 'base' }, hierro: { t: 'base' }, niquel: { t: 'base' }, agua: { t: 'base' }, gas: { t: 'base' }, cobre: { t: 'base', vein: 'rock' },
+    arena: { t: 'base', from: 'desierto' }, arcilla: { t: 'base', from: 'desierto', vein: 'sand' }, carbon: { t: 'base', from: 'helada' }, diamante: { t: 'base', from: 'helada', vein: 'coal' },
+    sal: { t: 'base', from: 'costa' }, yodo: { t: 'base', from: 'costa', vein: 'salt' }, chip: { t: 'base', from: 'capital' }, uranio: { t: 'base', from: 'capital', vein: 'sat' },
 
     bloque: { t: 'medio', mix: ['grava', 'grava'], text: 'Grava prensada. Casi todo se construye con esto.' },
     acero: { t: 'medio', mix: ['hierro', 'niquel'], text: 'Dos metales juntos aguantan más que cada uno.' },
@@ -38,18 +40,28 @@
     nacar: { t: 'medio', mix: ['coral', 'vidrio'], text: 'Brilla distinto según lo mires.' },
     nucleo: { t: 'medio', mix: ['bateria', 'chip'], text: 'Circuitos con corriente: empiezan a pensar.' },
     vivo: { t: 'medio', mix: ['aguaL', 'nucleo'], text: 'Un núcleo al que le han crecido raíces.' },
+    cable: { t: 'medio', mix: ['cobre', 'hierro'], text: 'Hilos de cobre con el alma de hierro. Lleva corriente a cualquier sitio.' },
+    ladrillo: { t: 'medio', mix: ['arcilla', 'gas'], text: 'Barro cocido a fuego de gas. Con él se construye hacia arriba.' },
+    lente: { t: 'medio', mix: ['diamante', 'vidrio'], text: 'Un cristal tallado con diamante, que junta la luz en un punto.' },
+    medicina: { t: 'medio', mix: ['aguaL', 'yodo'], text: 'Unas gotas de yodo en agua limpia curan una herida.' },
+    combustible: { t: 'medio', mix: ['acero', 'uranio'], text: 'Uranio encerrado en acero. Calienta durante años.' },
 
     cohete: { t: 'robot', mix: ['acero', 'chispa'] }, baliza: { t: 'robot', mix: ['bateria', 'chispa'] },
     casco: { t: 'robot', mix: ['acero', 'armado'] }, toldo: { t: 'robot', mix: ['agua', 'armado'] },
     escarcha: { t: 'robot', mix: ['agua', 'oxigeno'] }, trabuco: { t: 'robot', mix: ['acero', 'arena'] },
     mecha: { t: 'robot', mix: ['calor', 'gas'] }, prisma: { t: 'robot', mix: ['sal', 'vidrio'] },
-    aliado: { t: 'robot', mix: ['armado', 'nucleo'] },
+    aliado: { t: 'robot', mix: ['armado', 'nucleo'] }, broca: { t: 'robot', mix: ['acero', 'diamante'] },
 
     vivienda: { t: 'ciudad', mix: ['acero', 'bloque'] }, huerto: { t: 'ciudad', mix: ['aguaL', 'bloque'] },
     planta: { t: 'ciudad', mix: ['acero', 'gas'] }, mural: { t: 'ciudad', mix: ['bloque', 'niquel'] },
     cupula: { t: 'ciudad', mix: ['acero', 'vidrio'] }, estufa: { t: 'ciudad', mix: ['acero', 'calor'] },
     muelle: { t: 'ciudad', mix: ['bloque', 'coral'] }, faro: { t: 'ciudad', mix: ['acero', 'coral'] },
     nave: { t: 'ciudad', mix: ['acero', 'nucleo'] }, monumento: { t: 'ciudad', mix: ['nacar', 'vivo'] },
+    generador: { t: 'ciudad', mix: ['cable', 'chispa'] }, mercado: { t: 'ciudad', mix: ['bloque', 'cobre'] },
+    pisos: { t: 'ciudad', mix: ['acero', 'ladrillo'] }, molino: { t: 'ciudad', mix: ['cable', 'ladrillo'] },
+    laser: { t: 'ciudad', mix: ['cable', 'lente'] }, invernadero: { t: 'ciudad', mix: ['calor', 'vidrio'] },
+    hospital: { t: 'ciudad', mix: ['bloque', 'medicina'] }, barco: { t: 'ciudad', mix: ['cobre', 'sal'] },
+    reactor: { t: 'ciudad', mix: ['cable', 'combustible'] }, mixta: { t: 'ciudad', mix: ['cable', 'nucleo'] },
     // lo que une las ciudades (js/region.js)
     drones: { t: 'ciudad', mix: ['acero', 'bateria'] }, estacion: { t: 'ciudad', mix: ['armado', 'blindado'] },
     reloj: { t: 'ciudad', mix: ['blindado', 'termo'] }, acueducto: { t: 'ciudad', mix: ['nacar', 'termo'] },
@@ -58,7 +70,7 @@
   const T = R.TREE, IDS = Object.keys(T), key = (a, b) => [a, b].sort().join('+');
   const RECIPES = {}; for (const id of IDS) if (T[id].mix) RECIPES[key(...T[id].mix)] = id;
 
-  R.elName = (id) => (R.PIECES[id] ? R.PIECES[id].name : T[id].t === 'ciudad' ? R.BUILDINGS[id].short : R.MAT_INFO[id].short || R.MAT_INFO[id].name);
+  R.elName = (id) => (R.PIECES[id] ? R.PIECES[id].name : T[id].t === 'ciudad' ? R.BUILDINGS[id].short : R.MAT_INFO[id].el || R.MAT_INFO[id].short || R.MAT_INFO[id].name);
   R.elText = (id) => T[id].text || (R.PIECES[id] || R.BUILDINGS[id] || {}).desc || '';
   // ¿ya se ha descubierto? Lo que no está en el árbol (escuela, plaza...) no depende de la mesa
   R.knows = (save, id) => !T[id] || T[id].t === 'base' || !!(save.mix && Array.isArray(save.mix.found) && save.mix.found.includes(id));
@@ -75,7 +87,7 @@
       if (!d.have || typeof d.have !== 'object') d.have = {};
       if (!Array.isArray(d.found)) { d.found = this.inherit(); d.tried = []; delete d.known; delete d.alloys; }
       d.found = d.found.filter((id) => T[id] && T[id].mix);
-      if (!Array.isArray(d.tried)) d.tried = [];
+      d.tried = (Array.isArray(d.tried) ? d.tried : []).filter((k) => !RECIPES[k]); // lo que antes no reaccionaba puede hacerlo ahora
       if (!R.PIECES[d.on] || !(d.have[d.on] > 0)) d.on = null;
       if (!R.MATS.includes(d.bait)) d.bait = 'hierro';
     }

@@ -120,7 +120,19 @@
   R.RADIUS = [1, 3, 6, 11];
   const smooth = (t) => clamp(1.1 - 1.1 * t); // el tramado desaparece al limpiarse el mundo
 
-  function makeMeteor(type, r, seed, t, ramps = RAMPS[type]) {
+  // vetas: gemas incrustadas en el meteorito [oscuro, color, claro]
+  const ORES = { cobre: [0x8c2c0c, 0xff7a30, 0xffd0a0], arcilla: [0x5c1410, 0xd84828, 0xffa888], diamante: [0x2c6c9c, 0xa0f0ff, 0xffffff], yodo: [0x3c1480, 0x9c50f8, 0xe0c4ff], uranio: [0x2c6c10, 0x98f030, 0xf4ffc0] };
+  function gems(p, r, seed, C) {
+    const rnd = R.rng(seed * 31 + 5), n = r > 8 ? 5 : r > 4 ? 3 : 2, a0 = rnd() * 6.3, inside = (x, y) => { const i = Math.floor((x + p.ox) * K), j = Math.floor((y + p.oy) * K); return p.d[(j * p.w + i) * 4 + 3] > 0; };
+    for (let i = 0; i < n; i++) {
+      const an = a0 + (i / n) * 6.3 + rnd() * 0.5, d = r * (i ? 0.46 + rnd() * 0.16 : 0.12), x0 = Math.cos(an) * d, y0 = Math.sin(an) * d, q = Math.max(1.1, r * (0.2 + rnd() * 0.09)), sk = rnd() * 0.8 - 0.4;
+      const f = (x, y) => Math.abs(x - x0 + (y - y0) * sk) / 0.8 + Math.abs(y - y0);
+      p.draw(x0 - q * 2, y0 - q * 2, x0 + q * 2, y0 + q * 2, (x, y) => f(x, y) < q + 0.6 && inside(x, y), (x, y) => (f(x, y) >= q ? C[0] : x - x0 + (y - y0) < -q * 0.25 ? C[2] : C[1]));
+    }
+  }
+  R.meteorSprite = (b) => (b.ore ? R.oreSprites[b.ore] : R.meteorSprites[b.type])[b.size][b.spr];
+
+  function makeMeteor(type, r, seed, t, ramps = RAMPS[type], ore) {
     const rnd = R.rng(seed), p = new Px(2 * r + 4, 2 * r + 4, r + 2, r + 2);
     const C = rampAt(t, ramps), out = C[0], ramp = C.slice(1), k = 0.6 * smooth(t);
     const all = (on, light) => p.shape(-r - 1, -r - 1, r + 1, r + 1, on, (x, y, b) => step(light(x, y), ramp, k, b), out);
@@ -189,6 +201,7 @@
         return 0.5 - ((ax + bx + (ay + by) * 1.2) / (4.4 * r)) * 0.95 + wob[i];
       });
     }
+    if (ore) gems(p, r, seed, ORES[ore]);
     return p.canvas();
   }
 
@@ -535,13 +548,14 @@
     t = Math.round(clamp(t) * 50) / 50; // no se rehacen los sprites por cambios que no se ven
     if (t === current) return;
     current = R.look = t;
-    R.meteorSprites = {}; R.trailSprites = {}; R.METEOR_COLORS = {};
+    R.meteorSprites = {}; R.oreSprites = {}; R.trailSprites = {}; R.METEOR_COLORS = {};
     TYPES.forEach((type, n) => {
       const c = rampAt(t, RAMPS[type]).map(css);
       R.METEOR_COLORS[type] = { out: c[0], dark: c[1], base: c[3], light: c[4] };
       R.meteorSprites[type] = []; R.trailSprites[type] = [];
       for (let s = 1; s <= 3; s++) {
         R.meteorSprites[type][s] = [0, 1, 2].map((v) => makeMeteor(type, R.RADIUS[s], s * 97 + v * 13 + n * 7 + 1, t));
+        if (R.VEINS && R.VEINS[type]) { const o = R.VEINS[type][0]; (R.oreSprites[o] = R.oreSprites[o] || [])[s] = [0, 1, 2].map((v) => makeMeteor(type, R.RADIUS[s], s * 97 + v * 13 + n * 7 + 1, t, RAMPS[type], o)); }
         R.trailSprites[type][s] = type === 'gas' ? null : [0, 1, 2, 3].map((f) => makeTrail(type, R.RADIUS[s], f, t));
       }
     });

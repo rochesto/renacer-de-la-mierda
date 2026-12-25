@@ -25,7 +25,7 @@
     for (const m of ALL_MATS) if (typeof save.stock[m] !== 'number') save.stock[m] = 0;
     R.migrate(save); }
   // las partidas de antes se convierten: se guarda una copia de cómo estaban
-  if (save.runs && save.map !== 2) try { localStorage.setItem(SAVE_KEY + '.taller', localStorage.getItem(SAVE_KEY)); } catch (e) { /* sin almacenamiento */ }
+  if (save.runs && save.map !== 3) try { localStorage.setItem(SAVE_KEY + (save.map === 2 ? '.vetas' : '.taller'), localStorage.getItem(SAVE_KEY)); } catch (e) { /* sin almacenamiento */ }
   fixSave();
   let fusion = new R.Fusion(save); // antes que lo demás: dice qué está descubierto
   let city = new R.City(save);
@@ -266,7 +266,9 @@
     if (broken) out.push(`${broken} edificio${broken > 1 ? 's' : ''} con averías.`);
     if (t.fixed.length) out.push(`Los bomberos han reparado: ${t.fixed.map((b) => R.BUILDINGS[b.type].short.toLowerCase()).join(', ')}.`);
     if (t.atm) out.push(`Atmósfera +${t.atm}%${t.gas ? ` (−${t.gas} gas)` : ''}.`);
-    if (t.agua) out.push(`Huertos: +${t.agua} agua, +${t.oxigeno} oxígeno.`);
+    if (t.agua) out.push(`Huertos y pozos: ${sums({ aguaL: t.agua, oxigeno: t.oxigeno })}.`);
+    if (sums(t.boats)) out.push(`Barcos: ${sums(t.boats)}.`);
+    if (t.trades && t.trades.length) out.push(`Mercado: ${t.trades.map(([n, a, m, b]) => `${n} ${matLabel(a, n)} por ${m} ${matLabel(b, m)}`).join(', ')}.`);
     if (sums(t.trains)) out.push(`Llegan trenes: ${sums(t.trains)}.`);
     if (t.drones && t.drones.length) out.push(`Drones: ${t.drones.join('; ')}.`);
     if (t.robots) out.push(`Se muda${t.robots > 1 ? 'n' : ''} ${t.robots} máquina${t.robots > 1 ? 's' : ''}.`);
@@ -287,8 +289,10 @@
 
   // ---------- novedades: lo nuevo de cada ciudad, al llegar ----------
   // en Piedra no: allí lo van enseñando las misiones. A quien viene de una versión anterior se le cuenta el cambio
+  const arrived = () => city.id !== 'piedra' && !save.story.news && save.story.step === 0;
   const moved = () => !!save.note && save.note.city !== undefined;
-  const newsPending = () => moved() || (city.id !== 'piedra' && !save.story.news && save.story.step === 0);
+  const veins = () => !!save.note && !!save.note.veins;
+  const newsPending = () => moved() || veins() || arrived();
   let newsNext = null;
   function newsIcon(cv, id) {
     const c = cv.getContext('2d'), [kind, what] = id.split(':'), look = lookNow();
@@ -298,6 +302,7 @@
     const dot = (col, x, y, w, h) => { c.fillStyle = col; c.fillRect(x, y, w, h); };
     const mid = (img) => R.blit(c, img, 14 - img.width / R.PX / 2, 16 - img.height / R.PX / 2);
     if (kind === 'met') mid(R.meteorSprites[what][3][0]);
+    else if (kind === 'vein') mid(R.oreSprites[R.VEINS[what][0]][3][0]);
     else if (kind === 'sentry') mid(R.sentrySprite(false));
     else if (kind === 'wind') [[4, 8, 17], [2, 14, 23], [7, 20, 16], [3, 25, 12]].forEach(([x, y, w], i) => { dot(i % 2 ? '#d9a85c' : '#f5dc9a', x, y, w, 1.5); dot('#ffffff', x + w, y - 1, 1.5, 3.5); });
     else if (kind === 'snow') for (let i = 0; i < 22; i++) dot(i % 3 ? '#ffffff' : '#8cd8ff', (i * 7.3 + i * i) % 26, (i * 5.7) % 29, 1.5 + (i % 2), 1.5 + (i % 2));
@@ -306,10 +311,10 @@
   }
   function showNews(next) {
     state = 'novedades'; newsNext = next;
-    const note = moved() && save.note, list = !note ? R.NEWS[city.id] : [['bld:prensa', note.city ? 'Tus máquinas ya están puestas' : 'Las máquinas, en la ciudad', (note.city ? 'Las hemos colocado gratis en sitios libres. Toca una para ver qué hace, mejorarla o moverla.' : 'Se construyen como un edificio y trabajan solas con lo que recoges.') + (note.back ? ` Los brazos ya no hacen falta: te devolvemos ${note.back} bloques.` : '')]].concat(R.NEWS.piedra.slice(1));
-    if (note) delete note.city; else save.story.news = true;
+    const note = moved() && save.note, fresh = !note && veins(), list = fresh ? Object.keys(R.CITIES).filter((id) => R.cityVisited(save, id) && !(id === city.id && arrived())).flatMap((id) => R.NEWS_VEINS[id]) : !note ? R.NEWS[city.id] : [['bld:prensa', note.city ? 'Tus máquinas ya están puestas' : 'Las máquinas, en la ciudad', (note.city ? 'Las hemos colocado gratis en sitios libres. Toca una para ver qué hace, mejorarla o moverla.' : 'Se construyen como un edificio y trabajan solas con lo que recoges.') + (note.back ? ` Los brazos ya no hacen falta: te devolvemos ${note.back} bloques.` : '')]].concat(R.NEWS.piedra.slice(1).filter((x) => !R.NEWS_VEINS.piedra.includes(x)));
+    if (note) delete note.city; else if (fresh) delete save.note.veins; else save.story.news = true;
     persist();
-    $('n-title').textContent = note ? 'EL TALLER SALE A LA CALLE' : city.def.name.toUpperCase();
+    $('n-title').textContent = note ? 'EL TALLER SALE A LA CALLE' : fresh ? 'VETAS Y EDIFICIOS NUEVOS' : city.def.name.toUpperCase();
     const box = $('n-list'); box.innerHTML = '';
     for (const [icon, title, text] of list) {
       const el = document.createElement('div');
@@ -351,7 +356,7 @@
     $('c-name').textContent = (city.def.name.length > 20 ? city.def.short : city.def.name).toUpperCase();
     $('c-pop').textContent = `Humanos ${city.pop}/${city.beds}`;
     $('c-atm-bar').style.width = Math.round(totalAtm() * 100) + '%';
-    $('c-atm-text').textContent = `Atmósfera ${city.atm}%` + (extra ? ` (+${extra}% del Laboratorio)` : '') + (city.def.peace ? ` · Máquinas ${city.machines}/${city.list('nave').length * rules.HOUSE}` : '');
+    $('c-atm-text').textContent = `Atmósfera ${city.atm}%` + (extra ? ` (+${extra}% del Laboratorio)` : '') + (city.def.peace ? ` · Máquinas ${city.machines}/${city.berths}` : '');
     $('c-stock').innerHTML = CITY_MATS.map((m) =>
       `<div>${R.matIcon(m)}<span>${R.MAT_INFO[m].short || R.MAT_INFO[m].name}</span><b>${save.stock[m]}</b></div>`).join('');
 
@@ -377,7 +382,7 @@
       const grids = box.querySelectorAll('.build');
       let secret = 0, any = 0; // lo que se podría construir aquí, pero falta descubrirlo en la mesa
       for (const [type, d] of Object.entries(R.BUILDINGS)) {
-        if (!city.offers(type) || !!d.pier !== !!sea || city.full(type)) continue; // en el mar solo caben muelles
+        if (!city.offers(type) || !!(d.pier || d.boat) !== !!sea || city.full(type)) continue; // en el mar solo caben muelles y barcos
         if (!city.known(type)) { secret++; continue; }
         any++;
         const open = city.unlocked(type);
@@ -407,7 +412,7 @@
         for (const { l } of plant.helps(b)) say.push(['yes', l.text]);
         for (const { l } of plant.gives(b)) say.push(['yes', l.text]);
         if (d.machine) say.push(plant.workers(b) ? ['yes', 'los vecinos trabajan aquí: 1 extra cada 2 trabajos'] : ['', 'sin trabajadores: necesita una casa habitada al lado']);
-        if (b.type === 'vivienda') {
+        if (d.beds) {
           if (plant.complete(b)) say.push(['yes', 'hogar completo: atrae a un humano más en cada lluvia']);
           else if (plant.bad(b)) say.push(['no', 'le llega humo: viene un humano menos en cada lluvia. Pon al lado un huerto o un mural']);
           else say.push(['', `para ser un hogar completo le falta al lado ${plant.clean(b) ? 'una máquina' : plant.around(b).some((o) => R.BUILDINGS[o.type].machine) ? 'un huerto o un mural' : 'una máquina y un huerto o mural'}`]);
@@ -447,7 +452,7 @@
         li(n.casa, `Vivienda libre (${city.free} plaza${city.free === 1 ? '' : 's'})`) +
         li(n.agua, `${rules.WATER} agua por humano`) +
         li(n.aire, city.atm >= rules.BREATHABLE ? 'Aire respirable' : `1 oxígeno por humano (o ${rules.BREATHABLE}% de atmósfera)`) + '</ul>' +
-        (city.servicesNeeded ? `<div class="small"><b class="${city.happy ? 'yes' : 'no'}">Servicios ${city.services}/${city.servicesNeeded}</b>: ${city.happy ? 'la ciudad está contenta y atrae a un humano más.' : 'escuela, bomberos o plaza. Con bastantes, llega un humano más por lluvia.'}</div>` : '') +
+        (city.servicesNeeded ? `<div class="small"><b class="${city.happy ? 'yes' : 'no'}">Servicios ${city.services}/${city.servicesNeeded}</b>: ${city.happy ? 'la ciudad está contenta y atrae a un humano más.' : 'mercado, escuela, bomberos, plaza u hospital. Con bastantes, llega un humano más por lluvia.'}</div>` : '') +
         kinds.map(([k, i]) => `<div class="small"><b style="color:${i.color}">${i.name} ${h[k]}</b>: ${i.desc}.</div>`).join('');
       for (const id of Object.keys(R.CITIES).filter(canTravel)) {
         const el = document.createElement('button');
@@ -737,7 +742,7 @@
   // llega con las ciudades anteriores terminadas (sin estación ni grandes obras) y lo que suele tener un jugador a esas alturas
   function testSave(id) {
     const s = freshSave(), ids = Object.keys(R.CITIES), n = ids.indexOf(id);
-    s.map = 2; s.runs = n * 9; s.at = id; s.cities = {}; s.story = { step: 0, made: {} }; s.robot = {}; s.mix = { found: n ? R.treeOf(ids.slice(0, n)) : [] };
+    s.map = 3; s.runs = n * 9; s.at = id; s.cities = {}; s.story = { step: 0, made: {} }; s.robot = {}; s.mix = { found: n ? R.treeOf(ids.slice(0, n)) : [] };
     const own = { piedra: 'prensa', desierto: 'vidrio', helada: 'caldera', costa: 'vivero' };
     for (const p of ids.slice(0, n)) {
       const at = [['vivienda', 3, 3], ['huerto', 3, 4], [own[p], 2, 3], ['vivienda', 5, 3], ['mural', 5, 4], ['horno', 6, 3], ['fusor', 6, 4], ['vivienda', 3, 5], ['planta', 2, 5], ['vivienda', 4, 4], ['planta', 5, 2], [p === 'helada' ? 'estufa' : 'escuela', 4, 3]];
@@ -745,8 +750,9 @@
     }
     if (n) {
       Object.assign(s.stock, { grava: 60, hierro: 12, niquel: 10, bloque: 30, acero: 16, aguaL: 60, oxigeno: 35, armado: 4 });
-      if (n > 1) s.stock.vidrio = 20;
-      if (n > 2) s.stock.calor = 20;
+      s.stock.cobre = 15;
+      if (n > 1) Object.assign(s.stock, { vidrio: 20, arcilla: 8 });
+      if (n > 2) Object.assign(s.stock, { calor: 20, diamante: 6 });
       if (n > 3) s.stock.coral = 20;
       Object.keys(R.UPGRADES).slice(0, n > 1 ? 5 : 4).forEach((k) => { s.robot[k] = true; });
     }
@@ -818,7 +824,7 @@
     const t = R.TREE[id].t, acts = [];
     if (t === 'ciudad' || (maker(id) && !built(id))) acts.push(['city', id, 'Ir a la ciudad']);
     if (t === 'robot' && fusion.count(id)) acts.push(['mount', id, fusion.d.on === id ? 'Quitar' : 'Montar']);
-    if (fusion.byHand(id)) acts.push(['make', id, `Hacer ${t === 'robot' || /a$/.test(R.elName(id)) ? 'otra' : 'otro'} (${fFrom(id).toLowerCase()})`]);
+    if (fusion.byHand(id)) acts.push(['make', id, `Hacer ${t === 'robot' || /a$|^Lente/.test(R.elName(id)) ? 'otra' : 'otro'} (${fFrom(id).toLowerCase()})`]);
     return acts;
   }
   function whatFor(id) {

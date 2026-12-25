@@ -14,21 +14,21 @@ Prototipo jugable de las fases de **Lluvia**, **Taller** y **Ciudad**, sin motor
 - **Tres dificultades**: Fácil (todo lo que choca se rompe), Normal (tus tiros rompen cualquier tamaño) y Difícil (uno pequeño desvía a uno grande, no lo rompe).
 - El material roto se queda en el suelo; entre oleadas, el robot lo recoge solo.
 - Si un meteorito grande llega al suelo, aplasta el material que hay debajo.
-- Materiales: grava, hierro, níquel, hielo y gas.
+- Materiales: grava, hierro, níquel, hielo y gas. Algunos meteoritos llevan **vetas** de color que sueltan otro más: cobre, arcilla, diamantes, yodo o uranio, según la ciudad.
 - **Taller**: una mesa de fusiones en la que juntas dos elementos y sale otro, que también reacciona.
-  Se empieza con los cinco materiales de la lluvia y se descubren piezas para el robot (en dorado) y
+  Se empieza con los materiales de la lluvia y hay 56 descubrimientos: piezas para el robot (en dorado) y
   edificios (en azul).
 - **Ciudad**: cuadrícula isométrica con máquinas, planta de atmósfera, vivienda, huerto y mural.
   Las máquinas trabajan solas: pegadas a otras se ahorran material, y cerca de las casas ganan trabajadores pero echan humo.
   Avanza un turno al acabar cada lluvia: produce, sube la atmósfera y llegan humanos.
   Lo que cae al suelo durante la lluvia avería o destruye edificios, que se reparan aquí.
-- **Ciudad de piedra**: 20 misiones que enseñan el juego, con una primera lluvia guiada y un final.
-- **Ciudad del desierto**: arena, horno de vidrio, cúpulas que protegen y viento que arrastra el material.
-- **Ciudad helada**: carbón, caldera, estufas que deshielan lo que tienen alrededor y ventiscas en las que el robot patina.
-- **Ciudad de la costa**: sal, vivero de coral, muelles que ganan terreno al mar, un faro y mareas que frenan al robot pero también los golpes.
-- **Capital de las máquinas**: satélites que atraen a los demás, centinelas a los que convencer, casas para máquinas y humanos, y el monumento a la paz con el final del juego.
+- **Ciudad de piedra**: 21 misiones que enseñan el juego, con una primera lluvia guiada y un final.
+- **Ciudad del desierto**: arena, horno de vidrio, cúpulas que protegen, bloques de pisos, molinos y viento que arrastra el material.
+- **Ciudad helada**: carbón, caldera, estufas que deshielan lo que tienen alrededor, invernaderos, una torre láser que ayuda en la lluvia y ventiscas en las que el robot patina.
+- **Ciudad de la costa**: sal, vivero de coral, muelles que ganan terreno al mar, barcos de pesca, un hospital, un faro y mareas que frenan al robot pero también los golpes.
+- **Capital de las máquinas**: satélites que atraen a los demás, centinelas a los que convencer, casas para máquinas y humanos, un reactor y el monumento a la paz con el final del juego.
 - **Volver atrás**: estaciones que mandan material a las demás ciudades, grandes obras que ayudan en todas y drones.
-- **Servicios** (escuela, bomberos y plaza) y máquinas nuevas que se abren al crecer la población.
+- **Servicios** (mercado, escuela, bomberos, plaza y hospital) y máquinas nuevas que se abren al crecer la población.
 - **Regalos**: al terminar cada ciudad, los humanos pintan algo en el robot, y se queda.
 - **Mejoras del robot**: cinco, que se abren al crecer la población y se pagan en el Taller.
 - **Aspecto que cambia**: el mundo pasa de ruinas oxidadas a una ciudad limpia y verde según avanzas.

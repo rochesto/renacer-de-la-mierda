@@ -55,10 +55,15 @@
   const STEER = 6, STEER_R = 120; // Prisma: cuánto gira el tiro (rad/s) y desde dónde nota un meteorito
   const ALLY = { left: 9, gap: 1.6 }; // Aliado: cuántos rompe por oleada y cada cuánto
   // piezas con usos contados: en cada oleada, salvo el Casco, que es para toda la lluvia
+  // Broca: los tiros que no estallan, congelan ni atraen siguen adelante después de romper algo de su tamaño
+  const DRILL = 2, drills = (m) => !m.blast && !m.freeze && !m.seek && !m.pull;
   const USES = { cohete: 3, toldo: 3, trabuco: 5, casco: 3 };
   const shotAmmo = (s) => (s.rocket ? ROCKET : s.pellet ? PELLET : AMMO[s.type]);
   const BAIT = 3;            // pieza Baliza: cuántas veces más cae lo que da el material elegido
-  const BAIT_TYPE = { grava: 'rock', hierro: 'metal', niquel: 'metal', agua: 'ice', gas: 'gas', arena: 'sand', carbon: 'coal', sal: 'salt', chip: 'sat' };
+  const BAIT_TYPE = { grava: 'rock', hierro: 'metal', niquel: 'metal', agua: 'ice', gas: 'gas', arena: 'sand', carbon: 'coal', sal: 'salt', chip: 'sat', cobre: 'rock', arcilla: 'sand', diamante: 'coal', yodo: 'salt', uranio: 'sat' };
+  // VETAS: algunos meteoritos llevan gemas de otro material, que cae además del suyo. [material, cuántos la llevan]
+  R.VEINS = { rock: ['cobre', 0.2], sand: ['arcilla', 0.18], coal: ['diamante', 0.18], salt: ['yodo', 0.2], sat: ['uranio', 0.25] };
+  const veinRate = (type, bait) => { const v = R.VEINS[type]; return !v ? 0 : v[1] * (bait === v[0] ? BAIT : 1); };
   R.baitMats = (def) => R.MATS.filter((m) => def.meteors.some(([t]) => t === BAIT_TYPE[m]));
   // la primera vez que pasa algo se explica arriba y el tiempo va más despacio; cada aviso sale una sola vez
   const TIP_TIME = 3.4, TIP_SLOW = 0.3, TIP_AIM = 1.6; // TIP_AIM: cámara lenta de más con una munición nueva
@@ -78,6 +83,7 @@
     coal: ['CARBON', 'LO QUE ROMPE EXPLOTA TAMBIEN'],
     salt: ['SAL', 'SUELTA CRISTALES QUE PERSIGUEN'],
     sat: ['SATELITE', 'ATRAE LO QUE HAY CERCA: TIRA AL MEDIO'],
+    veta: ['VETA DE COLOR', 'ROMPELO: SUELTA ADEMAS SUS GEMAS'],
     small: ['ES MAS GRANDE QUE EL TUYO', 'NO SE ROMPE: CAMBIA DE RUMBO'],
     wind: ['VIENTO', 'ARRASTRA TUS MONTONES Y LO QUE CAE'],
     snow: ['VENTISCA', 'EL ROBOT PATINA: FRENA ANTES'],
@@ -86,6 +92,8 @@
   };
   const PULL_TIME = 1.4, PULL_ACC = 420; // pozo del satélite: junta lo que hay alrededor y choca entre sí
   // centinelas de la capital: radio, segundos que se quedan, cada cuánto tiran y a cuántos rompen si los convences
+  // torre láser de la ciudad: cuántos rompe por oleada, cada cuánto y desde qué altura (parte del cielo)
+  const LASER = { left: 3, gap: 2.4, from: 0.4 };
   const SENTRY_R = 9, SENTRY_TIME = 13, SENTRY_THROW = 4.5, SENTRY_HELP = 5;
   const SEEK_R = 170;        // hasta dónde buscan los cristales de sal
   const TIDE = 13, TIDE_TIME = 6, WADE = 0.55; // marea: altura del agua, segundos que dura y velocidad del robot dentro
@@ -105,7 +113,7 @@
     return c;
   }
 
-  R.MATS = ['grava', 'hierro', 'niquel', 'agua', 'gas', 'arena', 'carbon', 'sal', 'chip'];
+  R.MATS = ['grava', 'hierro', 'niquel', 'agua', 'gas', 'cobre', 'arena', 'arcilla', 'carbon', 'diamante', 'sal', 'yodo', 'chip', 'uranio'];
   R.MAT_INFO = {
     grava: { name: 'Grava', color: '#c98a4c' },
     hierro: { name: 'Hierro', color: '#b8d0ea' },
@@ -116,6 +124,12 @@
     carbon: { name: 'Carbón', color: '#5c5468' },
     sal: { name: 'Sal', color: '#ffc8bc' },
     chip: { name: 'Circuitos', color: '#3cc89c' },
+    // de las vetas
+    cobre: { name: 'Cobre', color: '#ff7a30' },
+    arcilla: { name: 'Arcilla', color: '#c84830' },
+    diamante: { name: 'Diamante', one: 'diamante', short: 'Diamantes', el: 'Diamante', color: '#ffffff' },
+    yodo: { name: 'Yodo', color: '#9c5cf0' },
+    uranio: { name: 'Uranio', color: '#a8f83c' },
   };
 
   // pop: humanos que hacen falta para que sepan construirla; cost: lo que se paga una vez
@@ -160,6 +174,10 @@
       this.piece = cfg.piece ? cfg.piece.id : null; this.bait = cfg.piece ? cfg.piece.bait : null;
       this.charge = USES[this.piece] || 0;
       this.slowMax = SLOW_MAX * (this.mode.slow || 1) * (this.piece === 'escarcha' ? 1.3 : 1) * (this.city && this.city.save && R.countAll(this.city.save, 'observatorio') ? 1.15 : 1);
+      // edificios que ayudan en la lluvia
+      this.towers = this.city && !cfg.demo ? this.city.list('laser').filter((b) => this.city.works(b)) : [];
+      this.laserLeft = this.towers.length * LASER.left; this.laserT = LASER.gap; this.beams = [];
+      this.heal = this.city && !cfg.demo && this.city.working('hospital') ? 0.5 : 1;
       this.tips = cfg.tips || null; this.tipNow = null; this.tipT = 0; // avisos ya vistos (se guardan con la partida)
       this.lesson = cfg.lesson ? { step: 0, t: 0 } : null;
       this.waves = this.lesson ? 2 : WAVES;
@@ -257,9 +275,11 @@
         // con atmósfera algunos meteoritos pequeños se queman antes de llegar
         burnY: size === 1 && Math.random() < a * 0.35 ? rand(0.3, 0.75) * this.groundY : 0,
       };
+      if (!this.lesson && Math.random() < veinRate(type, this.piece === 'baliza' && this.bait)) b.ore = R.VEINS[type][0];
       if (this.sling) b.vy *= SLING_FALL;
       if (this.demo) b.vy *= 0.8;
       if (this.sling) this.slant(b, easy);
+      if (b.ore && size > 1) this.tip('veta');
       this.stats.meteors++;
       this.stats.spawnedMass += size === 3 ? 18 : size === 2 ? 6 : 3;
       this.bodies.push(b);
@@ -334,6 +354,7 @@
         for (let i = 0; i < n; i++) {
           this.grain(this.matOf(b.type), b.x + rand(-1, 1), b.y, nx * power * 0.5 + rand(-45, 45), ny * power * 0.5 + rand(-70, -20));
         }
+        if (b.ore) for (let i = 0; i < (rich ? 2 : 1); i++) this.grain(b.ore, b.x, b.y, nx * power * 0.5 + rand(-45, 45), ny * power * 0.5 + rand(-80, -30));
       } else {
         const count = b.size === 3 ? 3 : 2 + (Math.random() < 0.5 ? 1 : 0);
         const base = Math.atan2(ny, nx);
@@ -342,7 +363,7 @@
           const sp = power * rand(0.8, 1.1);
           const ns = b.size - 1;
           this.bodies.push({
-            kind: 'chunk', type: b.type, size: ns, r: R.RADIUS[ns],
+            kind: 'chunk', type: b.type, ore: b.ore, size: ns, r: R.RADIUS[ns],
             x: b.x + Math.cos(ang) * 2, y: b.y + Math.sin(ang) * 2,
             vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, g: GRAV,
             chain, gen: g, rich, armed: this.sling ? SLING_ARMED : ARMED_TIME, spr: Math.floor(Math.random() * 3),
@@ -442,7 +463,7 @@
     get heldY() { return this.groundY - R.ROBOT_H - this.held.r - 1; }
     grab(b) {
       b.dead = true;
-      this.held = { type: b.type, size: b.size, r: b.r, spr: b.spr };
+      this.held = { type: b.type, size: b.size, r: b.r, spr: b.spr, ore: b.ore };
       this.slowT = 0; this.aimT = 0; this.stillT = 0; this.aimA = 0;
       this.anchor = this.pointerActive ? Object.assign({}, this.finger) : null;
       this.drift = Math.abs(this.fingerV) > STILL ? Math.sign(this.fingerV) : 0; // hacia dónde iba el dedo
@@ -501,10 +522,10 @@
       s.vx = Math.cos(q) * v; s.vy = Math.sin(q) * v;
     }
     launch(a) {
-      const h = this.held, m = this.ammo(h), rocket = m === ROCKET;
+      const h = this.held, m = this.ammo(h), rocket = m === ROCKET, drill = this.piece === 'broca' && drills(m);
       for (const q of this.angles(a)) this.bodies.push(Object.assign(this.shotFrom(q), {
-        kind: 'chunk', shot: true, rocket, type: h.type, size: m.fan ? 1 : h.size, spr: h.spr, chain: 0, gen: ++this.gen, armed: 0,
-        hits: m.hits(h.size), power: h.size, // los perdigones pegan como el meteorito del que salen
+        kind: 'chunk', shot: true, rocket, type: h.type, ore: h.ore, size: m.fan ? 1 : h.size, spr: h.spr, chain: 0, gen: ++this.gen, armed: 0,
+        drill, hits: m.hits(h.size) + (drill ? DRILL : 0), power: h.size, // los perdigones pegan como el meteorito del que salen
       }));
       this.particles(this.robot.x, this.heldY + h.r, 8, [R.shieldColor, '#ffffff'], 70, 0.3, 0);
       const pellets = this.piece === 'trabuco' && this.charge > 0;
@@ -605,7 +626,7 @@
           if (this.piece === 'mecha' && !s.lit && !s.seeker) { s.lit = true; this.boom(o.x, o.y, MECHA + o.size * 4, s.chain, AMMO.coal.c, s.power); }
           this.shotHits++;
           // contra uno igual (o mayor, si el modo deja romperlo) se rompen los dos; solo el metal sigue
-          if (o.size >= s.power && s.type !== 'metal') s.hits = 0;
+          if (o.size >= s.power && s.type !== 'metal' && !s.drill) s.hits = 0;
           if (--s.hits <= 0) { this.spend(s, nx, ny); break; }
         }
       }
@@ -658,7 +679,8 @@
         const n = Math.ceil(r * 1.6);
         for (let i = 0; i < n; i++) { const q = (i / n) * Math.PI * 2 + this.time * 2; ctx.fillRect(R.snap(x + Math.cos(q) * r), R.snap(y + Math.sin(q) * r), 1.5, 1.5); }
       };
-      let hits = m.hits(this.held.size);
+      const drill = !pellet && this.piece === 'broca' && drills(m);
+      let hits = m.hits(this.held.size) + (drill ? DRILL : 0);
       for (let i = 1; i < T * 120; i++) {
         s.vy += s.g * dt; s.x += s.vx * dt; s.y += s.vy * dt;
         if (this.piece === 'prisma') this.steer(s, dt, this.held.size, seen);
@@ -696,7 +718,7 @@
           }
           if (m.blast || m.freeze) ring(s.x, s.y, (m.blast || m.freeze) + this.held.size * 7);
           if (m.pull) ring(s.x, s.y, m.pull + this.held.size * 9);
-          if (o.size >= this.held.size && this.held.type !== 'metal') break;
+          if (o.size >= this.held.size && this.held.type !== 'metal' && !drill) break;
           if (--hits <= 0) break;
         }
         if (i % (m.speed ? 1 : thin ? 7 : 5)) continue; // el metal, una línea continua
@@ -736,7 +758,7 @@
       // el meteorito tira de las gomas hacia atrás
       const pull = aiming ? Math.min(7, 2 + Math.hypot(this.finger.x - this.anchor.x, this.finger.y - this.anchor.y) / 6) : 0;
       const hx = rx - Math.sin(a) * pull, hy = this.heldY + Math.cos(a) * pull * 0.7;
-      const spr = R.meteorSprites[h.type][h.size][h.spr], top = gy - R.ROBOT_H + 3;
+      const spr = R.meteorSprite(h), top = gy - R.ROBOT_H + 3;
       for (const side of [-1, 1]) {
         const x0 = rx + side * 11, y0 = top - 9, x1 = hx + side * h.r * 0.8, y1 = hy + h.r * 0.5, n = 24;
         ctx.fillStyle = '#14161f'; ctx.fillRect(x0 - 1.5, y0 - 1, 3, 13);
@@ -767,14 +789,14 @@
         this.robot.safe = SAFE_TIME;
         // lo rompe entero de un cabezazo y todo su material cae al lado
         b.dead = true; this.stats.broken++; this.fx.shatter(b, 1, 0, -1);
-        for (let i = 0; i < b.size * b.size * 2; i++) this.settle(this.matOf(b.type), b.x + rand(-14, 14));
+        for (let i = 0; i < b.size * b.size * 2; i++) { this.settle(this.matOf(b.type), b.x + rand(-14, 14)); if (b.ore && i % 2) this.settle(b.ore, b.x + rand(-14, 14)); }
         this.usePiece(this.robot.x, this.groundY - 44, 'CASCO!');
         this.shake = 2;
         return;
       }
-      this.robot.stun = 0.8;
+      this.robot.stun = 0.8 * this.heal;
       this.dropHeld();
-      if (this.sling) { this.robot.safe = 0.8 + SAFE_TIME; }
+      if (this.sling) { this.robot.safe = 0.8 * this.heal + SAFE_TIME; }
       this.breakBody(b, 0, 0, -1, 70);
       this.popup(this.robot.x, this.groundY - 44, 'GOLPE!', '#ff6b6b', 2);
       this.shake = 3;
@@ -802,7 +824,7 @@
       if (!deep) this.crush(b.x, b.size);
       if (b.size === 1 && b.gen > 0 && this.up.cesta) {
         // red de suelo: los trozos que has roto dejan material aunque no los remates
-        this.settle(this.matOf(b.type), b.x + rand(-2, 2));
+        this.settle(this.matOf(b.type), b.x + rand(-2, 2)); if (b.ore) this.settle(b.ore, b.x + rand(-2, 2));
         this.particles(b.x, this.groundY - 1, 4, [col.light, col.base], 25, 0.3);
         return;
       }
@@ -951,6 +973,7 @@
       if (this.def.sea && !this.demo) this.updateTide(dt, falling);
       if (this.def.peace && !this.demo && this.sling && !this.sentry && falling && (this.sentryT -= dt) <= 0) this.callSentry();
       if (this.piece === 'aliado' && this.allyWave !== this.wave && falling && !this.sentry) { this.allyWave = this.wave; this.callAlly(); }
+      if (this.laserLeft > 0 && !this.lesson && (this.laserT -= dt) <= 0) this.fireLaser();
       for (const q of this.wells) q.t -= dt;
       this.wells = this.wells.filter((q) => q.t > 0);
 
@@ -1030,6 +1053,18 @@
       }
       this.bodies = this.bodies.filter((b) => !b.dead && b.y < this.H + 20);
 
+    }
+
+    // torre láser: rompe sola lo más grande que esté ya bajando sobre la ciudad
+    fireLaser() {
+      const o = this.bodies.filter((b) => b.kind === 'chunk' && b.size >= 2 && b.type !== 'gas' && !b.dead && !b.shot && !(b.armed > 0) && !b.entering && b.vy > 0 && b.y > this.groundY * LASER.from && b.y < this.groundY - 45)
+        .sort((a, b) => b.size - a.size || b.y - a.y)[0];
+      if (!o) return;
+      const t = this.towers[this.laserLeft % this.towers.length], x = this.W / 2 + (t.c - t.r) * (R.TILE_W / 2), y = this.groundY - R.BUILDING_H - this.city.n + 8 + Math.ceil((t.c + t.r) / 2); // donde la dibuja drawTownLayer
+      this.laserLeft--; this.laserT = LASER.gap / this.towers.length;
+      this.beams.push({ x0: x, y0: y, x1: o.x, y1: o.y, life: 0.32 });
+      this.breakBody(o, 1, 0, -0.5, 150);
+      R.audio.play('zap');
     }
 
     // imán: el material cercano resbala poco a poco hacia el robot
@@ -1172,6 +1207,7 @@
       }
       this.phase = 'cae'; this.waveT = 0; this.spawnT = 0.5;
       if (this.piece !== 'casco') this.charge = USES[this.piece] || 0;
+      this.laserLeft = this.towers.length * LASER.left; this.laserT = LASER.gap;
       this.robot.shield = this.pointerActive && !this.sling; // si no has soltado el dedo, sigues con el escudo
       if (this.robot.shield) R.audio.play('shield');
     }
@@ -1217,6 +1253,8 @@
     updateFx(dt) {
       this.fx.update(dt, this.robot.x);
       this.updateSentry(dt);
+      for (const b of this.beams) b.life -= dt;
+      this.beams = this.beams.filter((b) => b.life > 0);
       this.tideH += ((this.tide > 0 && this.phase === 'cae' ? TIDE : 0) - this.tideH) * Math.min(1, dt * 3);
       for (const p of this.parts) { p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; }
       this.parts = this.parts.filter((p) => p.life > 0);
@@ -1290,7 +1328,7 @@
           ctx.fillStyle = R.MAT_INFO[b.mat].color; ctx.fillRect(x, y, 2, 2);
           ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.fillRect(x, y, 1, 0.5);
         } else {
-          const base = R.meteorSprites[b.type][b.size][b.spr], s = b.frozen > 0 && (b.frozen > 0.7 || Math.floor(b.frozen * 12) % 2) ? icedSprite(base) : base, tr = R.trailSprites[b.type][b.size];
+          const base = R.meteorSprite(b), s = b.frozen > 0 && (b.frozen > 0.7 || Math.floor(b.frozen * 12) % 2) ? icedSprite(base) : base, tr = R.trailSprites[b.type][b.size];
           // la estela, solo en lo que cae del cielo
           if (tr && b.gen === 0 && !(b.frozen > 0)) {
             const f = tr[Math.floor(this.time * 11 + b.spr) % R.TRAIL_FRAMES];
@@ -1310,6 +1348,14 @@
         }
       }
 
+      // rayo de la torre láser: grueso al salir y cada vez más fino
+      for (const b of this.beams) {
+        const n = Math.ceil(Math.hypot(b.x1 - b.x0, b.y1 - b.y0)), k = b.life / 0.32;
+        for (const [c, w] of [['#ff4c6c', 3], ['#ffffff', 1.5]]) {
+          const q = Math.max(0.5, R.snap(w * k)); ctx.fillStyle = c;
+          for (let i = 0; i <= n; i++) ctx.fillRect(R.snap(b.x0 + ((b.x1 - b.x0) * i) / n - q / 2), R.snap(b.y0 + ((b.y1 - b.y0) * i) / n - q / 2), q, q);
+        }
+      }
       // pozos: aros que se cierran hacia el centro
       for (const q of this.wells) for (let k = 0; k < 3; k++) {
         const rad = q.r * (((q.t * 1.4 + k / 3) % 1 + 1) % 1), n = Math.ceil(rad * 1.3);

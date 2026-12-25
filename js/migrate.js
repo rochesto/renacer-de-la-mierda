@@ -1,6 +1,6 @@
 // PARTIDAS DE VERSIONES ANTERIORES
 // Antes la ciudad tenía 6 × 6 casillas y las máquinas estaban en el taller: con colas y brazos, y luego solas.
-// save.map === 2 dice que la partida ya tiene las máquinas en la ciudad.
+// save.map dice cómo es la partida: 2, con las máquinas en la ciudad; 3, además con vetas y sus edificios.
 (function () {
   const R = (window.R = window.R || {});
 
@@ -74,9 +74,25 @@
     delete story.v;
   }
 
+  // con las vetas llegó una misión más a cada ciudad: se busca por dónde iba, o la nueva si ya la había pasado de largo
+  const VEINS = ['m-cable', 'm-pisos', 'm-laser', 'm-barco', 'm-mixta'];
+  function addMissions(save) {
+    for (const [at, story] of [[save.at, save.story]].concat(Object.entries(save.cities || {}).map(([id, o]) => [id, o && o.story]))) {
+      const now = R.MISSIONS[at] && R.MISSIONS[at].map((m) => m.id);
+      if (!now || !story || !(story.step > 0)) continue;
+      const was = now.filter((id) => !VEINS.includes(id)), i = now.indexOf(was[story.step]), k = now.findIndex((id) => VEINS.includes(id));
+      story.step = i < 0 ? now.length : k < i ? k : i;
+    }
+  }
+
   // deja la partida como las de ahora. Si ya se había jugado, save.note cuenta qué ha cambiado
   R.migrate = function (save) {
-    if (save.map === 2) return;
+    if (save.map === 3) return;
+    if (save.map === 2) addMissions(save); else toCity(save);
+    save.map = 3;
+    if (save.runs > 0) save.note = Object.assign(save.note || {}, { veins: true });
+  };
+  function toCity(save) {
     const played = save.runs > 0, mesa = !!(save.mix && save.mix.found);
     const all = [{ at: R.CITIES[save.at] ? save.at : 'piedra', o: save }].concat(Object.entries(save.cities || {}).filter(([id, o]) => R.CITIES[id] && o).map(([at, o]) => ({ at, o })));
     for (const { o } of all) {
@@ -94,7 +110,6 @@
       machines += placeMachines(save, at, o.city, pop);
       moveStory(save, at, o.city, o.story);
     }
-    save.map = 2;
     if (played) save.note = { city: machines, mesa: !mesa, back };
-  };
+  }
 })();

@@ -122,9 +122,14 @@ Escuela, bomberos y plaza no están en la mesa: los piden los humanos. Lo descub
 | Nácar (Costa) | coral + vidrio | A mano |
 | Núcleo (Capital) | batería + circuitos | Ensambladora |
 | Vivo (Capital) | agua + núcleo | A mano |
+| Cable | cobre + hierro | A mano |
+| Ladrillos (Desierto) | arcilla + gas | A mano |
+| Lentes (Helada) | diamante + vidrio | A mano |
+| Medicina (Costa) | agua + yodo | A mano |
+| Combustible (Capital) | acero + uranio | A mano |
 
 Edificios: vivienda (acero + bloques), huerto (agua + bloques), planta (acero + gas), mural (bloques + níquel), cúpula (acero +
-vidrio), estufa (acero + calor), muelle (bloques + coral), faro (acero + coral), nave (acero + núcleo) y monumento (nácar + vivo).
+vidrio), estufa (acero + calor), muelle (bloques + coral), faro (acero + coral), nave (acero + núcleo) y monumento (nácar + vivo). Los diez que se hacen con las vetas, en 3.3.
 
 Una pieza se gasta al acabar la lluvia (salir desde la pausa no la gasta) y el robot lleva una sola.
 
@@ -138,18 +143,20 @@ Una pieza se gasta al acabar la lluvia (salir desde la pausa no la gasta) y el r
 | Trabuco (Desierto) | acero + arena | Los 5 primeros tiros de cada oleada sueltan dos perdigones más, que no dejan material |
 | Mecha (Helada) | calor + gas | Lo primero que rompe cada tiro explota |
 | Prisma (Costa) | sal + vidrio | El tiro se curva hacia lo que tiene más cerca de su camino |
+| Broca (Helada) | acero + diamante | Los tiros que no estallan, congelan ni atraen no se paran con algo de su tamaño y dan 2 golpes más |
 | Aliado (Capital) | armado + núcleo | Un centinela amigo rompe hasta 9 meteoritos en cada oleada |
 
 Además, drones (acero + batería), estación, reloj, acueducto, observatorio y puerto: ver 3.3.
 
-Son 40 descubrimientos, 17 de ellos en Piedra. Con los 16 que tenía Piedra al medirlo, probando al azar hacían falta unos 74
+Son 56 descubrimientos: 20 en Piedra, 28 al llegar al desierto, 37 en la helada, 46 en la costa y todos en la capital. Con los 16 que tenía Piedra al medirlo, probando al azar hacían falta unos 74
 intentos para completarla, y unos 41 siguiendo el punto (simulado).
 
 **Partidas de versiones anteriores** (`js/migrate.js`): se da por descubierto lo que ya se había hecho, construido o mezclado; lo
 que quedaba a medias en el taller vuelve al almacén y los brazos devuelven sus bloques. La ciudad de 6 × 6 queda en el centro de
 la nueva y las máquinas que ya se tenían se colocan gratis en el mejor sitio libre, en todas las ciudades. La misión en curso
 se mantiene, salvo que falte por hacer alguna nueva anterior. La partida de antes queda guardada aparte en el dispositivo
-(`renacer.v1.taller`).
+(`renacer.v1.taller`). Las partidas que ya tenían las máquinas en la ciudad ganan las vetas sin perder nada: si la misión nueva de una ciudad
+quedaba antes de la que tenían, vuelven a ella. Su copia es `renacer.v1.vetas`.
 
 Cada pieza aparece al llegar a la ciudad de su material, y después sirve en todas.
 
@@ -211,6 +218,21 @@ un mural; 4 de agua con oxígeno guardado). Suben hasta nivel 3 (2: el doble de 
 
 Desierto, Helada, Costa y Capital añaden la suya: horno de vidrio, caldera, vivero y ensambladora.
 
+**Edificios de las vetas** (materiales en 4). Cada uno hace algo que no hacía ninguno:
+
+| Edificio | Fusión | Coste | Efecto |
+|---|---|---|---|
+| Generador | cable + chispa | 3 bloques + 2 cable + 1 acero | Las máquinas pegadas van un 50 % más rápido |
+| Mercado | bloques + cobre | 4 bloques + 6 cobre | Servicio. Tras cada lluvia cambia 10 de lo que más sobra (desde 25) por 5 de lo que menos hay |
+| Pisos (desde el Desierto) | acero + ladrillos | 3 ladrillos + 3 acero + 3 bloques | Casa para 8 humanos |
+| Molino (desde el Desierto) | cable + ladrillos | 2 ladrillos + 1 cable + 2 acero | +3 agua por lluvia; +6 en el desierto |
+| Torre láser (desde la Helada) | cable + lentes | 2 lentes + 2 cable + 3 acero | Rompe sola 3 meteoritos grandes o medianos por oleada. Máximo 2 |
+| Invernadero (desde la Helada) | calor + vidrio | 4 vidrio + 2 calor + 4 agua | Vale por dos huertos, limpia el humo y no se hiela |
+| Hospital (desde la Costa) | bloques + medicina | 3 medicina + 5 bloques + 2 acero | Vale por 2 servicios y el robot se recupera de los golpes en la mitad de tiempo |
+| Barco (solo en la Costa) | cobre + sal | 5 cobre + 3 acero + 6 sal | Va en el mar, junto a algo firme: +2 coral y +4 sal por lluvia. Máximo 3 |
+| Reactor (Capital) | cable + combustible | 3 combustible + 2 cable + 4 acero | Todas las máquinas de la ciudad, un 50 % más rápido. Máximo 1 |
+| Torre mixta (solo en la Capital) | cable + núcleo | 3 núcleos + 2 cable + 3 acero | Casa para 4 humanos y 4 máquinas a la vez |
+
 - *Vecinas* (pegadas por un lado): horno → fusor (−2 hielo), fusor → hormigonera (−1 agua), prensa →
   hormigonera (−2 grava), fusor → electrolizador (−1 agua), electrolizador → horno (−1 hierro y −1
   níquel), fusor → huerto (+1 oxígeno por lluvia), electrolizador → planta (+2% por lluvia).
@@ -223,7 +245,7 @@ Desierto, Helada, Costa y Capital añaden la suya: horno de vidrio, caldera, viv
 - *Terreno*: se empieza con 20 casillas (más en la costa) y se compran parcelas de 2 × 2 pegadas a lo tuyo:
   5 bloques la primera, y luego uno más cada vez y hormigón armado. Las esquinas piden aleaciones de
   ciudades posteriores.
-- *Aleaciones*: los elementos intermedios sin máquina (armado, batería, blindado, térmica, nácar y vivo), que se
+- *Aleaciones*: los elementos intermedios sin máquina (armado, batería, blindado, térmica, nácar, vivo y los cinco de las vetas), que se
   hacen a mano en la mesa.
 - *Volver atrás*: la estación de tren de cada ciudad pide la aleación de la siguiente y luego manda 3-12
   de su producto por lluvia mientras estás en otra. Grandes obras con efecto en todas: reloj (Piedra, +1
@@ -238,6 +260,8 @@ Desierto, Helada, Costa y Capital añaden la suya: horno de vidrio, caldera, viv
 - Se quitaron los encargos, las colas y los brazos robóticos: eran cuatro formas distintas de mandar lo mismo.
 - Medido con la mesa de fusiones y lluvia real (8 partidas completas de un bot por opción): 37 lluvias de media, a mano o con
   drones y estaciones; ninguna se atasca. Por ciudad, unas 9, 7, 7, 6 y 8.
+- Medido con las vetas y una misión más por ciudad (19 partidas completas de un bot): 39 lluvias de media, sin atascos. Por ciudad,
+  unas 10, 8, 7, 6 y 7. El tutorial guiado sigue en 8, 10 o 13 lluvias, según lo que se recoja.
 
 **Gestos opcionales** (sobre el trabajo en curso, una vez por trabajo; la máquina se
 detiene mientras lo haces):
@@ -286,9 +310,9 @@ atmósfera el daño sigue siendo alto; hay que probar con personas si molesta.
 - **Primera lluvia guiada:** dos oleadas de 25 s, sin ráfagas y con cuatro pasos que se superan haciéndolos
   (romper, amontonar, ver la recogida, proteger). Al principio solo cae roca cerca del robot. Se
   repite hasta cumplir la primera misión.
-- **20 misiones, una cada vez**, visibles en todas las pantallas: 25 grava → descubrir bloques → prensa → descubrir
+- **21 misiones, una cada vez**, visibles en todas las pantallas: 25 grava → descubrir bloques → prensa → descubrir
   acero → horno → descubrir agua → fusor pegado al horno → vivienda → descubrir oxígeno → primer humano → huerto →
-  hogar completo → planta → una pieza dorada → 3 ayudas entre vecinas → comprar terreno → 2 de armado → una máquina de
+  hogar completo → planta → una pieza dorada → 3 ayudas entre vecinas → comprar terreno → 2 de armado → generador pegado a una máquina → una máquina de
   nivel 3 → 15% de atmósfera → 12 humanos.
 - **Final:** una escena con tu ciudad y el resumen de la partida. Se puede seguir jugando.
 - Hasta terminar, cada lluvia daña **un edificio como máximo**.
@@ -329,7 +353,20 @@ lluvia, más o menos. La quinta queda para después del tutorial. El Laboratorio
 | Helado | Hielo |
 | Gas | Se condensa a la primera: 2 o 3 cápsulas según el tamaño |
 
-En el desierto cae además **arenisca**, que deja arena; en la helada, **carbón**; en la costa, **sal**.
+En el desierto cae además **arenisca**, que deja arena; en la helada, **carbón**; en la costa, **sal**; en la capital, **satélites**, que dejan circuitos.
+
+**Vetas.** Algunos meteoritos llevan gemas de color. Se manejan igual y son la misma munición, pero cada trozo pequeño suelta,
+además de lo suyo, 1 grano de otro material (2 si el tiro deja el doble). En la primera lluvia guiada no salen.
+
+| Meteorito | Veta | La llevan | Se recoge por lluvia (bot) |
+|---|---|---|---|
+| Rocoso | Cobre | 20 % | 5–6 en Piedra, 3–5 en las demás |
+| Arenisca | Arcilla | 18 % | 8 |
+| Carbón | Diamantes | 18 % | 5 |
+| Sal | Yodo | 20 % | 5 |
+| Satélite | Uranio | 25 % | 6 |
+
+La Baliza puede pedir también el material de una veta: salen el triple de meteoritos de ese tipo y el triple llevan veta.
 
 ## 5. Estilo ← *jugable en el prototipo*
 
@@ -397,7 +434,7 @@ cadena durante 0,7 s en vez de 2.
   huerto, escuela y bomberos 3, mural 2.
 - **Cúpula de cristal** (6 vidrio + 2 acero): protege de los meteoritos las 8 casillas de
   alrededor. Ella sí se puede romper. Una vez abierta, también se construye en Piedra.
-- **7 misiones:** 40 arena → 4 vidrio → cúpula → 2 viviendas protegidas → 2 huertos →
+- **9 misiones:** 40 arena → 4 vidrio → cúpula → 2 viviendas protegidas → 2 huertos → pisos → estación en Piedra →
   25% de atmósfera → 12 humanos.
 - No hay límite de tutorial: cada lluvia puede dañar hasta un tercio de los edificios.
 
@@ -412,7 +449,7 @@ reacción de 0,1 s y en la 12–13 con 0,6 s.
   funciona. Cada estufa deshiela las 8 casillas de alrededor. Si se avería, su zona se vuelve a helar.
 - **Caldera:** 4 carbón → 1 calor (9 s). Todo lo que se construye aquí pide además calor: plaza 4,
   vivienda y planta 3, lo demás 2 (la estufa y la cúpula, su precio normal).
-- **7 misiones:** 40 carbón → 4 calor → estufa → 2 viviendas calientes → 2 servicios →
+- **10 misiones:** 40 carbón → 4 calor → estufa → 2 viviendas calientes → 2 servicios → un dron → torre láser → reloj en Piedra →
   30% de atmósfera → 16 humanos.
 
 **Medición anterior, con el escudo (8 partidas de un bot que llega con 5 mejoras):** el final llega en la lluvia 8–10 con
@@ -430,7 +467,7 @@ reacción de 0,1 s y en la 9–15 con 0,6 s.
   en sitio una casilla de mar pegada a la orilla o a otro muelle. Los muelles no se rompen.
 - **Faro** (4 coral + 3 acero): vale por un servicio y, mientras funcione, la marea no frena al robot.
 - Todo lo demás pide además coral: plaza 4, vivienda y planta 3, lo demás 2.
-- **7 misiones:** 40 sal → 4 coral → 2 muelles → faro → 2 viviendas sobre muelles → 35% de atmósfera → 20 humanos.
+- **9 misiones:** 40 sal → 4 coral → 2 muelles → faro → barco → 2 viviendas sobre muelles → trenes → 35% de atmósfera → 20 humanos.
 - **Regalo:** una gorra de capitán.
 
 **Medición (partidas completas de un bot desde Piedra, 2 por fila):** el final llega en la lluvia 10–11 con reacción
@@ -464,7 +501,7 @@ las viviendas; ahora los pide todo lo que se construye en su ciudad.
 - **Nave** (3 núcleos + 3 acero): casa para 4 máquinas; se mudan hasta 3 por lluvia. Un humano solo viene si hay
   **más máquinas que humanos**.
 - **Monumento a la paz:** 5 de vidrio, calor, coral y núcleos, algo de cada ciudad.
-- **8 misiones:** 40 circuitos → 4 núcleos → nave → 3 centinelas convencidos → 2 viviendas junto a una nave →
+- **10 misiones:** 40 circuitos → 4 núcleos → nave → 3 centinelas convencidos → 2 viviendas junto a una nave → torre mixta → grandes obras →
   40% de atmósfera → 16 humanos y 16 máquinas → monumento. El regalo final es un corazón.
 - La torre del fondo vigila con un ojo rojo que cambia a verde según mejora el mundo.
 
@@ -580,4 +617,5 @@ aplasta mucho menos material (§3.1).
    Después, la costa y la capital: las cinco ciudades están hechas.
 9. ✅ Mesa de fusiones y máquinas que trabajan solas, sin encargos, colas ni brazos.
 10. ✅ Las máquinas son edificios de la ciudad: vecinas, humo, terreno, trenes, grandes obras y drones.
-11. Empaquetado con Capacitor y pruebas en dispositivos reales.
+11. ✅ Vetas: un material más por ciudad y diez edificios con efectos propios.
+12. Empaquetado con Capacitor y pruebas en dispositivos reales.

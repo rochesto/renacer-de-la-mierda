@@ -59,7 +59,7 @@
     // Una casa con una máquina (trabajo) y un huerto o mural al lado es un hogar completo y atrae gente
     smoky(b) { return this.around(b).some((o) => R.BUILDINGS[o.type].smoke); }
     clean(b) { return this.around(b).some((o) => o.type === 'huerto' || o.type === 'mural' || R.BUILDINGS[o.type].green); }
-    get homes() { return this.city.list('vivienda').filter((b) => this.ok(b)); }
+    get homes() { return this.city.houses.filter((b) => this.ok(b)); }
     bad(b) { return this.smoky(b) && !this.clean(b); }
     complete(b) { return this.clean(b) && this.around(b).some((o) => R.BUILDINGS[o.type].machine); }
     // cuántos humanos de más o de menos llegan en cada lluvia por cómo está colocada la ciudad
@@ -71,7 +71,7 @@
       for (const k in inp) if (inp[k] <= 0) delete inp[k];
       return { in: inp, out: R.machineOut(m, this.save), time: m.time };
     }
-    rate(b) { return this.city.machineSpeed * ((b.lvl || 1) >= 2 ? FAST : 1); }
+    rate(b) { return this.city.machineSpeed * ((b.lvl || 1) >= 2 ? FAST : 1) * this.helps(b).reduce((n, { l }) => n * (1 + (l.speed || 0)), 1); }
     bonus(b) { return (this.workers(b) ? WORKERS : 0) + ((b.lvl || 1) >= 3 ? BIG : 0); }
     limit(type) { return this.save.limits[type]; }
     changeLimit(type, step) { const i = R.LIMITS.indexOf(this.limit(type)) + step; if (i < 0 || i >= R.LIMITS.length) return false; this.save.limits[type] = R.LIMITS[i]; return true; }
@@ -122,7 +122,7 @@
     }
     // mover es gratis: así se puede probar
     move(b, c, r) {
-      if (this.city.at(c, r) || c < 0 || r < 0 || c >= this.city.n || r >= this.city.n || !this.owns(c, r) || this.city.sea(c, r)) return false;
+      if (this.city.at(c, r) || c < 0 || r < 0 || c >= this.city.n || r >= this.city.n || !this.owns(c, r) || !this.city.fits(b.type, c, r)) return false;
       b.c = c; b.r = r; this.city.version++;
       return true;
     }
@@ -146,7 +146,7 @@
       l.push(b); const now = this.appeal; l.pop();
       if (now > was) good.push(`Atrae: +${now - was} humano${now - was > 1 ? 's' : ''}`);
       if (now < was) bad.push(`Humo: −${was - now} humano${was - now > 1 ? 's' : ''}`);
-      if (type === 'vivienda' && n.some((o) => R.BUILDINGS[o.type].machine)) good.push('Da trabajadores');
+      if (d.beds && n.some((o) => R.BUILDINGS[o.type].machine)) good.push('Da trabajadores');
       return [[...new Set(good)], bad];
     }
   }

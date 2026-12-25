@@ -77,7 +77,7 @@
     // ---------- romper ----------
     shatter(b, chain, nx, ny) {
       const k = SHATTER[b.type];
-      const p = pieces(R.meteorSprites[b.type][b.size][b.spr]);
+      const p = pieces(R.meteorSprite(b));
       const col = R.METEOR_COLORS[b.type];
       const hot = chain >= 2;
       if (!this.calm) this.flashes.push({ img: p.white, x: b.x, y: b.y, life: 0.06 });

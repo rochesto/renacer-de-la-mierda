@@ -9,6 +9,9 @@
     caldera: { machine: true, smoke: true, needs: 'helada', name: 'Caldera', short: 'Caldera', cost: { bloque: 4, acero: 2 }, desc: 'Hace calor con carbón.' },
     vivero: { machine: true, green: true, needs: 'costa', name: 'Vivero de coral', short: 'Vivero', cost: { bloque: 4, acero: 2 }, desc: 'Hace coral con sal y agua. Limpia el humo, como un huerto.' },
     ensambla: { machine: true, needs: 'capital', name: 'Ensambladora', short: 'Ensambladora', cost: { bloque: 4, acero: 3 }, desc: 'Hace núcleos con circuitos. No echa humo.' },
+    generador: { special: true, name: 'Generador', short: 'Generador', cost: { bloque: 3, cable: 2, acero: 1 }, desc: 'Las máquinas que tenga pegadas van un 50% más rápido.' },
+    laser: { special: true, max: 2, needs: 'helada', name: 'Torre láser', short: 'Láser', cost: { lente: 2, cable: 2, acero: 3 }, desc: 'Mientras llueve en esta ciudad, rompe sola los 3 meteoritos más grandes de cada oleada. Máximo 2.' },
+    reactor: { special: true, max: 1, needs: 'capital', name: 'Reactor', short: 'Reactor', cost: { combustible: 3, cable: 2, acero: 4 }, desc: 'Todas las máquinas de la ciudad van un 50% más rápido.' },
     drones: { special: true, max: 3, roam: true, name: 'Centro de drones', short: 'Drones', cost: { acero: 2, bateria: 2 }, desc: 'Un dron hace la tarea que elijas al acabar cada lluvia, en todas las ciudades. Máximo 3.' },
     estacion: { special: true, max: 1, next: true, name: 'Estación de tren', short: 'Estación', cost: { armado: 4 }, at: { piedra: { blindado: 2 }, desierto: { termo: 2 }, helada: { nacar: 2 }, costa: { vivo: 2 } }, desc: 'Cuando estés en otra ciudad, esta te mandará su producto después de cada lluvia.' },
     reloj: { special: true, max: 1, only: 'piedra', needs: 'helada', name: 'Torre del reloj', short: 'Reloj', cost: { blindado: 4, termo: 4 }, desc: 'Gran obra. En todas las ciudades puede llegar un humano más por lluvia.' },
@@ -28,6 +31,9 @@
     { from: 'electro', to: 'ensambla', item: 'oxigeno', save: { chip: 1 }, text: 'con aire limpio, la ensambladora ahorra 1 circuito' },
   );
 
+  // el generador acelera cualquier máquina que tenga pegada
+  for (const m of R.MACHINES) R.LINKS.push({ from: 'generador', to: m.id, item: 'chispa', speed: 0.5, text: `el generador acelera ${/a$/.test(m.name.split(' ')[0]) ? 'la' : 'el'} ${m.name.toLowerCase()} un 50%` });
+
   // ---------- aleaciones: se hacen a mano en la mesa de fusiones (js/fusion.js) ----------
   R.ALLOYS = {
     armado: { name: 'Hormigón armado', short: 'Armado', color: '#c8a878' },
@@ -36,8 +42,13 @@
     termo: { name: 'Placa térmica', short: 'Térmica', color: '#ff9c50' },
     nacar: { name: 'Nácar', short: 'Nácar', color: '#ffb8d8' },
     vivo: { name: 'Circuito vivo', short: 'Vivo', color: '#7cffb0' },
+    cable: { name: 'Cable', short: 'Cable', color: '#ff9c50' },
+    ladrillo: { name: 'Ladrillos', short: 'Ladrillos', one: 'ladrillo', color: '#e06848' },
+    lente: { name: 'Lentes', short: 'Lentes', one: 'lente', color: '#b0f4ff' },
+    medicina: { name: 'Medicina', short: 'Medicina', color: '#c89cff' },
+    combustible: { name: 'Combustible', short: 'Combustible', color: '#b8f850' },
   };
-  for (const [k, a] of Object.entries(R.ALLOYS)) R.MAT_INFO[k] = { name: a.name, short: a.short, color: a.color };
+  for (const [k, a] of Object.entries(R.ALLOYS)) R.MAT_INFO[k] = Object.assign({}, a);
 
   // cuántos edificios de un tipo hay en todas las ciudades
   R.listAll = (save, type) => [save.city].concat(Object.values(save.cities || {}).map((c) => c.city)).flatMap((c) => ((c && c.buildings) || []).filter((b) => b.type === type));
@@ -58,6 +69,8 @@
     mezclar: { name: 'Mezclar', desc: 'rehace tu última pieza cuando se acaba' },
   };
   const RAW = { rock: 'grava', metal: ['hierro', 'niquel'], ice: 'agua', gas: 'gas', sand: 'arena', coal: 'carbon', salt: 'sal', sat: 'chip' };
+  // todo lo que cae en una ciudad, con lo de las vetas
+  R.rawOf = (def) => [...new Set(def.meteors.flatMap(([t]) => (RAW[t] ? [].concat(RAW[t], R.VEINS[t] ? R.VEINS[t][0] : []) : [])))];
   // producto que manda cada ciudad en tren y máquinas que lo hacen
   R.TRAINS = { piedra: ['bloque', ['prensa', 'hormigonera']], desierto: ['vidrio', ['vidrio']], helada: ['calor', ['caldera']], costa: ['coral', ['vivero']] };
 
@@ -99,8 +112,8 @@
     leave() { this.save.trains = this.save.trains || {}; const c = this.cargo; if (c) this.save.trains[this.city.id] = c; else delete this.save.trains[this.city.id]; },
     // lo que se enseña en el almacén de la ciudad: lo que cae aquí, lo básico, lo de aquí y las aleaciones
     useful() {
-      const raw = this.city.def.meteors.flatMap(([t]) => RAW[t] || []), own = { desierto: ['vidrio'], helada: ['calor'], costa: ['coral'], capital: ['vidrio', 'calor', 'coral', 'nucleo'] }[this.city.id] || [];
-      return [...new Set(raw.concat('bloque', 'acero', 'aguaL', 'oxigeno', own, Object.keys(R.ALLOYS)))];
+      const own = { desierto: ['vidrio'], helada: ['calor'], costa: ['coral'], capital: ['vidrio', 'calor', 'coral', 'nucleo'] }[this.city.id] || [];
+      return [...new Set(R.rawOf(this.city.def).concat('bloque', 'acero', 'aguaL', 'oxigeno', own, Object.keys(R.ALLOYS).filter((k) => this.save.stock[k] > 0)))];
     },
     get arriving() {
       const out = {}, k = R.countAll(this.save, 'puerto') ? 1.5 : 1;
@@ -119,7 +132,7 @@
     task(b) {
       const s = this.save.stock, kind = R.TASKS[b.task] ? b.task : 'recoger';
       if (kind === 'recoger') {
-        const raw = this.city.def.meteors.flatMap(([t]) => RAW[t] || []), k = raw.sort((a, c) => s[a] - s[c])[0];
+        const k = R.rawOf(this.city.def).sort((a, c) => s[a] - s[c])[0];
         this.add(k, 10); return `+10 ${R.MAT_INFO[k].name.toLowerCase()}`;
       }
       if (kind === 'reparar') { const n = this.city.d.buildings.filter((o) => o.state !== 'ok' && this.city.repair(o)).length; return n ? `${n} reparado${n > 1 ? 's' : ''}` : ''; }
