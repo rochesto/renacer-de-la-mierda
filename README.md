@@ -17,15 +17,17 @@ Prototipo jugable de las fases de **Lluvia**, **Taller** y **Ciudad**, sin motor
 - Materiales: grava, hierro, níquel, hielo y gas.
 - **Taller**: una mesa de fusiones en la que juntas dos elementos y sale otro, que también reacciona.
   Se empieza con los cinco materiales de la lluvia y se descubren piezas para el robot (en dorado) y
-  edificios (en azul). Cada producto descubierto abre su máquina, que trabaja sola.
-- **Ciudad**: cuadrícula isométrica con planta de atmósfera, vivienda, huerto y mural.
+  edificios (en azul).
+- **Ciudad**: cuadrícula isométrica con máquinas, planta de atmósfera, vivienda, huerto y mural.
+  Las máquinas trabajan solas: pegadas a otras se ahorran material, y cerca de las casas ganan trabajadores pero echan humo.
   Avanza un turno al acabar cada lluvia: produce, sube la atmósfera y llegan humanos.
   Lo que cae al suelo durante la lluvia avería o destruye edificios, que se reparan aquí.
-- **Ciudad de piedra**: 14 misiones que enseñan el juego, con una primera lluvia guiada y un final.
+- **Ciudad de piedra**: 20 misiones que enseñan el juego, con una primera lluvia guiada y un final.
 - **Ciudad del desierto**: arena, horno de vidrio, cúpulas que protegen y viento que arrastra el material.
 - **Ciudad helada**: carbón, caldera, estufas que deshielan lo que tienen alrededor y ventiscas en las que el robot patina.
 - **Ciudad de la costa**: sal, vivero de coral, muelles que ganan terreno al mar, un faro y mareas que frenan al robot pero también los golpes.
 - **Capital de las máquinas**: satélites que atraen a los demás, centinelas a los que convencer, casas para máquinas y humanos, y el monumento a la paz con el final del juego.
+- **Volver atrás**: estaciones que mandan material a las demás ciudades, grandes obras que ayudan en todas y drones.
 - **Servicios** (escuela, bomberos y plaza) y máquinas nuevas que se abren al crecer la población.
 - **Regalos**: al terminar cada ciudad, los humanos pintan algo en el robot, y se queda.
 - **Mejoras del robot**: cinco, que se abren al crecer la población y se pagan en el Taller.
@@ -88,16 +90,17 @@ css/style.css   estilos de menús
 js/pixel.js     azar con semilla y fuente 3x5
 js/style.js     el aspecto: fondo, meteoritos, robot e imán, del óxido al mundo limpio
 js/buildings.js dibujo de edificios, suelo de la ciudad y habitantes
-js/machines.js  dibujo del Taller, iconos de materiales, gestos y colores de los menús
+js/machines.js  dibujo de las máquinas y del Taller, iconos de materiales, gestos y colores de los menús
 js/ending.js    la escena del final de cada ciudad
 js/fusion.js    la mesa de fusiones: el árbol de elementos, qué se ha descubierto y las piezas del robot
 js/audio.js     efectos sintetizados con WebAudio
 js/music.js     la música: un tema por ciudad, por capas
 js/fx.js        efectos de romper y recoger (solo dibujo y sonido)
 js/rain.js      la fase de Lluvia (reglas, física, dibujo)
-js/workshop.js  el Taller: máquinas que trabajan solas y reglas de los gestos
-js/plant.js     en prueba: la fábrica dentro de la ciudad, con máquinas vecinas y humo
-js/region.js    en prueba: terreno, aleaciones, trenes, grandes obras y drones
+js/workshop.js  las recetas de las máquinas y las reglas de los gestos
+js/plant.js     las máquinas de la ciudad: trabajo, vecinas, humo y niveles
+js/region.js    lo que une las ciudades: terreno, aleaciones, trenes, grandes obras y drones
+js/migrate.js   convierte las partidas de versiones anteriores
 js/city.js      la Ciudad: edificios, turnos, daño y vista isométrica
 js/story.js     las misiones de cada ciudad
 js/main.js      pantallas, guardado, entrada y bucle

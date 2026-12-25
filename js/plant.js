@@ -1,10 +1,13 @@
-// FÁBRICA EN LA CIUDAD (prueba, save.map): las máquinas son edificios del mapa y trabajan solas.
+// LA FÁBRICA: las máquinas son edificios de la ciudad y trabajan solas, estés en la pantalla que estés
+// (no avanza con el juego cerrado: sin esperas de tiempo real).
 // Importa dónde van: las vecinas se ayudan, las casas ponen trabajadores y el humo molesta.
 (function () {
   const R = (window.R = window.R || {});
 
-  const LIMITS = [5, 10, 20, 40, 0]; // cuánto producto se quiere tener; 0: sin límite
-  const SPARE = 6, SPARE_WATER = 4;  // lo recogido y el agua que no se tocan
+  R.LIMITS = [0, 5, 10, 20, 40, 999]; // cuánto producto se guarda; 0: parada, 999: sin límite
+  const LIMIT = 20;
+  const SPARE = 2, SPARE_WATER = 4;  // lo que las máquinas no tocan: para la mesa y para los humanos
+  const SPARE_NICKEL = 4;            // desde la tercera lluvia, el níquel de un mural: si no, el horno se lo come todo
   const WORKERS = 1 / 2, BIG = 1 / 3; // producto extra por trabajo: con vecinos humanos y en el nivel 3
   const HOMES_MAX = 3;               // hogares completos que cuentan
   const FAST = 2;                    // velocidad desde el nivel 2
@@ -34,9 +37,10 @@
     constructor(save, city) {
       this.save = save; this.city = city;
       city.plant = this;
-      if (!save.plant || typeof save.plant !== 'object') save.plant = {};
-      for (const m of R.MACHINES) if (!LIMITS.includes(save.plant[m.id])) save.plant[m.id] = 20;
-      this.produced = {};
+      if (!save.limits || typeof save.limits !== 'object') save.limits = {};
+      for (const m of R.MACHINES) if (!R.LIMITS.includes(save.limits[m.id])) save.limits[m.id] = LIMIT;
+      this.produced = {}; // lo hecho durante la lluvia, para contarlo al acabar
+      this.pops = [];     // lo que acaba de salir, para que se vea en el mapa
     }
     get list() { return this.city.d.buildings.filter((b) => R.BUILDINGS[b.type].machine); }
     ok(b) { return b.state === 'ok'; }
@@ -69,34 +73,38 @@
     }
     rate(b) { return this.city.machineSpeed * ((b.lvl || 1) >= 2 ? FAST : 1); }
     bonus(b) { return (this.workers(b) ? WORKERS : 0) + ((b.lvl || 1) >= 3 ? BIG : 0); }
-    // por qué está parada: '', 'tope', 'avería' o el material que falta
+    limit(type) { return this.save.limits[type]; }
+    changeLimit(type, step) { const i = R.LIMITS.indexOf(this.limit(type)) + step; if (i < 0 || i >= R.LIMITS.length) return false; this.save.limits[type] = R.LIMITS[i]; return true; }
+    spare(k) { return k === 'aguaL' ? (this.save.stock.oxigeno > 0 ? SPARE_WATER : SPARE) : k === 'niquel' && this.save.runs > 2 ? SPARE_NICKEL : SPARE; }
+    // por qué no trabaja: '' si puede, 'parada', 'tope' si ya hay bastante, 'avería' o el material que falta
     block(b) {
       if (!this.ok(b)) return 'avería';
-      const r = this.recipe(b), s = this.save.stock, out = Object.keys(r.out)[0], lim = this.save.plant[b.type];
-      const coming = this.list.reduce((n, o) => n + (o.on && machine(o.type).out[out] || 0), 0);
-      if (lim && s[out] + coming >= lim) return 'tope';
-      for (const [k, v] of Object.entries(r.in)) {
-        const spare = R.MATS.includes(k) ? (this.save.runs > 2 ? SPARE : 0) : this.save.stock.oxigeno > 0 && b.type === 'electro' ? SPARE_WATER : 2;
-        if (s[k] - v < spare) return k;
-      }
-      return '';
+      const r = this.recipe(b), s = this.save.stock, lim = this.limit(b.type);
+      if (!lim) return 'parada';
+      const coming = (k) => this.list.reduce((n, o) => n + (o.on && machine(o.type).out[k] || 0), 0);
+      if (lim < 999 && Object.keys(r.out).every((k) => s[k] + coming(k) >= lim)) return 'tope';
+      return Object.keys(r.in).find((k) => s[k] - r.in[k] < this.spare(k)) || '';
     }
     update(dt) {
       let done = 0;
       for (const b of this.list) {
-        if (!this.ok(b)) continue;
+        if (!this.ok(b) || b === this.hold) continue; // hold: espera mientras haces su gesto
         if (!b.on) {
           if (this.block(b)) continue;
           for (const [k, v] of Object.entries(this.recipe(b).in)) this.save.stock[k] -= v;
-          b.on = true; b.t = 0;
+          b.on = true; b.t = 0; b.g = b.plus = 0;
         }
         const m = machine(b.type);
         b.t += dt * this.rate(b);
         if (b.t < m.time) continue;
         b.on = false; b.t = 0; done++;
         b.acc = (b.acc || 0) + this.bonus(b) + 1e-9;
-        const extra = b.acc >= 1 ? 1 : 0; b.acc -= extra;
-        Object.entries(this.recipe(b).out).forEach(([k, v], i) => this.add(k, v + (i ? 0 : extra)));
+        const more = b.acc >= 1 ? 1 : 0; b.acc -= more;
+        Object.entries(this.recipe(b).out).forEach(([k, v], i) => {
+          const n = v + (i ? 0 : more + (b.plus || 0));
+          this.add(k, n); this.pops.push({ b, k, n, t: -0.35 * i });
+        });
+        if (this.pops.length > 16) this.pops.splice(0, 4);
       }
       return done;
     }
@@ -118,7 +126,15 @@
       b.c = c; b.r = r; this.city.version++;
       return true;
     }
-    nextLimit(type) { this.save.plant[type] = LIMITS[(LIMITS.indexOf(this.save.plant[type]) + 1) % LIMITS.length]; this.city.version++; return true; }
+    // un gesto por trabajo: perfecto da uno más y lo termina, bien adelanta la mitad
+    canGesture(b) { return !!machine(b.type).gesture && this.ok(b) && !!b.on && !b.g; }
+    applyGesture(b, result) {
+      if (!b.on) return;
+      const time = machine(b.type).time;
+      b.g = 1;
+      if (result === 'perfecto') { b.plus = 1; b.t = time; }
+      else if (result === 'bien') b.t = Math.min(time, b.t + time * 0.5);
+    }
 
     // qué pasaría al construir esto aquí: [bien, mal]
     preview(type, c, r) {
@@ -136,32 +152,4 @@
   }
   R.Plant = Plant;
 
-  R.NEWS.mapa = [
-    ['bld:prensa', 'Máquinas en la ciudad', 'Descubre su producto en la mesa del taller. Se construyen como un edificio y trabajan solas con lo que recoges.'],
-    ['bld:fusor', 'Vecinas que se ayudan', 'Pega dos máquinas por un lado y una puede ahorrar material a la otra. Al tocar una casilla verás qué conviene.'],
-    ['bld:vivienda', 'Trabajadores', 'Una máquina pegada a una casa con humanos saca 1 extra cada 2 trabajos.'],
-    ['bld:horno', 'Humo', 'Prensa, horno y hormigonera echan humo: por cada casa pegada llega un humano menos en cada lluvia. Un huerto o un mural junto a la casa lo limpia.'],
-    ['bld:huerto', 'Hogar completo', 'Una casa con una máquina y un huerto o un mural al lado atrae a un humano más en cada lluvia.'],
-  ];
-  const has = (t) => (s) => s.city.list(t).length >= 1;
-  R.MISSIONS.mapa = [
-    { id: 'grava', where: 'lluvia', text: 'Recoge 25 de grava en la lluvia', max: 25, val: (s) => s.made('grava') },
-    { id: 'f-bloque', add: true, where: 'taller', el: 'bloque', text: 'En la mesa del taller, junta grava con grava', done: (s) => s.knows('bloque') },
-    { id: 'm-prensa', where: 'ciudad', text: 'Toca una casilla y construye una prensa', done: has('prensa') },
-    { id: 'f-acero', add: true, where: 'taller', el: 'acero', text: 'Junta en la mesa dos metales distintos', done: (s) => s.knows('acero') },
-    { id: 'm-horno', where: 'ciudad', text: 'Construye un horno', done: has('horno') },
-    { id: 'acero', where: 'ciudad', text: 'Espera a que el horno haga 1 acero', max: 1, val: (s) => s.made('acero') },
-    { id: 'f-agua', add: true, where: 'taller', el: 'aguaL', text: 'Derrite el hielo en la mesa: júntalo con algo que arda', done: (s) => s.knows('aguaL') },
-    { id: 'm-link', where: 'ciudad', text: 'Construye un fusor pegado al horno: el calor le ahorra hielo', done: (s) => s.city.plant.linkCount >= 1 },
-    { id: 'casa', where: 'ciudad', el: 'vivienda', text: 'Descubre la vivienda (acero y bloque) y constrúyela. Ojo con el humo', done: has('vivienda') },
-    { id: 'f-aire', add: true, where: 'taller', el: 'oxigeno', text: 'Descubre el oxígeno: junta agua y níquel, y lo que salga, otra vez con agua', done: (s) => s.knows('oxigeno') },
-    { id: 'humano', where: 'lluvia', text: 'Acaba una lluvia con casa, 2 agua y 1 oxígeno: llegará el primer humano', done: (s) => s.city.pop >= 1 },
-    { id: 'huerto', where: 'ciudad', el: 'huerto', text: 'Descubre el huerto (agua y bloque) y constrúyelo. Junto a una casa, limpia el humo', done: has('huerto') },
-    { id: 'm-home', where: 'ciudad', text: 'Haz un hogar completo: una casa con una máquina y un huerto o mural al lado', done: (s) => s.city.plant.homes.some((b) => s.city.plant.complete(b)) },
-    { id: 'planta', where: 'ciudad', el: 'planta', text: 'Descubre la planta de atmósfera (acero y gas) y constrúyela', done: has('planta') },
-    { id: 'm-links', where: 'ciudad', text: 'Consigue 3 ayudas entre vecinas', max: 3, val: (s) => s.city.plant.linkCount },
-    { id: 'm-level', where: 'ciudad', text: 'Mejora una máquina a nivel 3: será una fábrica', done: (s) => s.city.plant.list.some((b) => b.lvl >= 3) },
-    { id: 'atm', where: 'lluvia', text: 'Sube la atmósfera al 15%', max: 15, val: (s) => s.city.atm },
-    { id: 'pop', where: 'lluvia', text: 'Que vivan 12 humanos en la ciudad', max: 12, val: (s) => s.city.pop },
-  ];
 })();

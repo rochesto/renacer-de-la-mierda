@@ -1,0 +1,100 @@
+// PARTIDAS DE VERSIONES ANTERIORES
+// Antes la ciudad tenía 6 × 6 casillas y las máquinas estaban en el taller: con colas y brazos, y luego solas.
+// save.map === 2 dice que la partida ya tiene las máquinas en la ciudad.
+(function () {
+  const R = (window.R = window.R || {});
+
+  // misiones que había en Piedra y a cuál de ahora equivale cada una; en las demás ciudades los nombres no han cambiado
+  const PIEDRA = [['grava'], ['bloque', 'f-bloque'], ['acero', 'f-acero'], ['f-casa', 'casa', 1], ['casa'], ['agua', 'f-agua'], ['f-aire', 'f-aire', 1], ['humano'], ['huerto'], ['planta'], ['mural', 'f-pieza'], ['f-pieza', 'f-pieza', 1], ['atm'], ['pop']];
+  const isNew = (id) => id.startsWith('m-');
+  function oldList(at, v) {
+    if (at !== 'piedra') return R.MISSIONS[at].map((m) => m.id).filter((id) => !isNew(id));
+    return PIEDRA.filter((m) => v === 2 || !m[2]).map((m) => m[1] || m[0]); // las marcadas con 1 llegaron con la mesa
+  }
+
+  // lo que quedaba a medias en el taller vuelve al almacén, y los brazos devuelven sus bloques
+  function emptyWorkshop(save) {
+    const w = save.workshop || {}, on = w.on || {}, queues = w.queues || {};
+    for (const m of R.MACHINES) {
+      const jobs = (Array.isArray(queues[m.id]) ? queues[m.id] : [on[m.id]]).filter((j) => j && typeof j.t === 'number').length;
+      for (const [k, v] of Object.entries(m.in)) save.stock[k] += v * jobs;
+    }
+    let back = 0;
+    if (save.factory) for (let n = 1; n < Math.min(27, save.factory.total); n++) back += 3 + Math.floor(n / 2);
+    save.stock.bloque += back;
+    save.limits = Object.assign({}, w.limit);
+    delete save.workshop; delete save.factory; delete save.order;
+    return back;
+  }
+
+  // el terreno de antes queda en el centro del nuevo; en la costa, con la orilla en el mismo sitio
+  function moveCity(at, d) {
+    const dc = 2, dr = at === 'costa' ? 3 : 2;
+    const list = (l) => (Array.isArray(l) ? l : []).filter((b) => b && b.c >= 0 && b.c < 6 && b.r >= 0 && b.r < 6);
+    d.buildings = list(d.buildings); d.piers = list(d.piers);
+    for (const b of d.buildings.concat(d.piers)) { b.c += dc; b.r += dr; }
+    d.land = []; for (let a = 1; a < 4; a++) for (let b = 1; b < 4; b++) d.land.push(a + ',' + b);
+  }
+
+  // las máquinas que ya tenías se colocan gratis donde mejor caigan
+  const OWN = { desierto: 'vidrio', helada: 'caldera', costa: 'vivero', capital: 'ensambla' };
+  function placeMachines(save, at, d, pop) {
+    const s = { at, city: d, cities: {}, stock: save.stock, mix: save.mix, limits: {}, runs: save.runs };
+    const city = new R.City(s), plant = new R.Plant(s, city);
+    const want = ['horno', 'fusor', 'prensa', OWN[at], pop >= 9 && 'hormigonera', pop >= 14 && 'electro'].filter(Boolean);
+    let n = 0;
+    for (const type of want) {
+      if (!city.known(type) || city.list(type).length) continue;
+      const free = () => { const l = []; for (let c = 0; c < city.n; c++) for (let r = 0; r < city.n; r++) if (city.owns(c, r) && !city.sea(c, r) && !city.at(c, r)) l.push([c, r]); return l; };
+      // sin sitio, se regala un terreno de al lado
+      for (let a = 0; !free().length && a < 5; a++) for (let b = 0; !free().length && b < 5; b++) if (plant.canClear(a, b)) d.land.push(a + ',' + b);
+      let best = null;
+      for (const [c, r] of free()) {
+        const b = { type, c, r, state: 'ok' };
+        d.buildings.push(b);
+        const v = plant.appeal * 10 + plant.linkCount * 3 - Math.abs(c - 4.5) - Math.abs(r - 4.5);
+        d.buildings.pop();
+        if (!best || v > best.v) best = { v, b };
+      }
+      if (best) { d.buildings.push(best.b); n++; }
+    }
+    return n;
+  }
+
+  function moveStory(save, at, d, story) {
+    const s = Object.assign({}, save, { at, city: d, story, cities: {} }), city = new R.City(s);
+    new R.Plant(s, city);
+    const st = new R.Story(s, city), was = oldList(at, story.v), list = st.missions, i = list.findIndex((m) => m.id === was[story.step]);
+    if (!(story.step < was.length)) story.step = list.length; // terminada, sigue terminada
+    else if (story.step) {
+      // de lo nuevo que quedaba por el camino, lo primero que no esté hecho ya
+      const skipped = list.slice(0, i).findIndex((m) => (isNew(m.id) || m.id.startsWith('f-')) && !st.isDone(m));
+      story.step = skipped < 0 ? i : skipped;
+    }
+    delete story.v;
+  }
+
+  // deja la partida como las de ahora. Si ya se había jugado, save.note cuenta qué ha cambiado
+  R.migrate = function (save) {
+    if (save.map === 2) return;
+    const played = save.runs > 0, mesa = !!(save.mix && save.mix.found);
+    const all = [{ at: R.CITIES[save.at] ? save.at : 'piedra', o: save }].concat(Object.entries(save.cities || {}).filter(([id, o]) => R.CITIES[id] && o).map(([at, o]) => ({ at, o })));
+    for (const { o } of all) {
+      if (!o.city || typeof o.city !== 'object') o.city = {};
+      // de antes de que hubiera misiones: lo que hay en el almacén cuenta como hecho
+      if (!o.story || typeof o.story !== 'object') o.story = { step: 0, made: o === save ? Object.assign({}, save.stock) : {} };
+      if (!o.story.made || typeof o.story.made !== 'object') o.story.made = {};
+      if (typeof o.story.step !== 'number') o.story.step = 0;
+    }
+    new R.Fusion(save); // da por descubierto lo que ya se había hecho
+    const back = emptyWorkshop(save), pop = R.savePop(save);
+    let machines = 0;
+    if (played) for (const { at, o } of all) {
+      moveCity(at, o.city);
+      machines += placeMachines(save, at, o.city, pop);
+      moveStory(save, at, o.city, o.story);
+    }
+    save.map = 2;
+    if (played) save.note = { city: machines, mesa: !mesa, back };
+  };
+})();

@@ -50,14 +50,13 @@
     cupula: { t: 'ciudad', mix: ['acero', 'vidrio'] }, estufa: { t: 'ciudad', mix: ['acero', 'calor'] },
     muelle: { t: 'ciudad', mix: ['bloque', 'coral'] }, faro: { t: 'ciudad', mix: ['acero', 'coral'] },
     nave: { t: 'ciudad', mix: ['acero', 'nucleo'] }, monumento: { t: 'ciudad', mix: ['nacar', 'vivo'] },
-    // solo con la fábrica en la ciudad (js/region.js)
-    drones: { t: 'ciudad', map: true, mix: ['acero', 'bateria'] }, estacion: { t: 'ciudad', map: true, mix: ['armado', 'blindado'] },
-    reloj: { t: 'ciudad', map: true, mix: ['blindado', 'termo'] }, acueducto: { t: 'ciudad', map: true, mix: ['nacar', 'termo'] },
-    observatorio: { t: 'ciudad', map: true, mix: ['vidrio', 'vivo'] }, puerto: { t: 'ciudad', map: true, mix: ['armado', 'vivo'] },
+    // lo que une las ciudades (js/region.js)
+    drones: { t: 'ciudad', mix: ['acero', 'bateria'] }, estacion: { t: 'ciudad', mix: ['armado', 'blindado'] },
+    reloj: { t: 'ciudad', mix: ['blindado', 'termo'] }, acueducto: { t: 'ciudad', mix: ['nacar', 'termo'] },
+    observatorio: { t: 'ciudad', mix: ['vidrio', 'vivo'] }, puerto: { t: 'ciudad', mix: ['armado', 'vivo'] },
   };
   const T = R.TREE, IDS = Object.keys(T), key = (a, b) => [a, b].sort().join('+');
   const RECIPES = {}; for (const id of IDS) if (T[id].mix) RECIPES[key(...T[id].mix)] = id;
-  const uses = (id) => IDS.filter((r) => T[r].mix && T[r].mix.includes(id));
 
   R.elName = (id) => (R.PIECES[id] ? R.PIECES[id].name : T[id].t === 'ciudad' ? R.BUILDINGS[id].short : R.MAT_INFO[id].short || R.MAT_INFO[id].name);
   R.elText = (id) => T[id].text || (R.PIECES[id] || R.BUILDINGS[id] || {}).desc || '';
@@ -67,7 +66,7 @@
   const cities = (id) => (T[id].mix ? T[id].mix.flatMap(cities) : T[id].from ? [T[id].from] : []);
   const withParents = (ids) => { const out = new Set(), add = (id) => { if (T[id].mix && !out.has(id)) { T[id].mix.forEach(add); out.add(id); } }; ids.forEach(add); return [...out]; };
   // todo lo que se descubre con lo de estas ciudades (para las partidas de prueba)
-  R.treeOf = (list, map) => withParents(IDS.filter((id) => T[id].mix && (map || !T[id].map) && cities(id).every((c) => list.includes(c))));
+  R.treeOf = (list) => withParents(IDS.filter((id) => T[id].mix && cities(id).every((c) => list.includes(c))));
 
   class Fusion {
     constructor(save) {
@@ -96,12 +95,8 @@
     isFinal(id) { return T[id].t === 'robot' || T[id].t === 'ciudad'; }
     has(id) { return T[id].t === 'base' ? this.near(id) : this.d.found.includes(id); }
     near(id) { return cities(id).every((c) => R.cityVisited(this.save, c)); }
-    // lo que existe en esta partida: ni lo de ciudades sin visitar ni lo que aún no llevaría a nada
-    exists(id) {
-      if (this.d.found.includes(id)) return true;
-      if (!this.near(id) || (T[id].map && !this.save.map)) return false;
-      return T[id].t !== 'medio' || !!this.save.map || uses(id).some((r) => !T[r].map);
-    }
+    // lo que existe en esta partida: lo de ciudades sin visitar, no
+    exists(id) { return this.d.found.includes(id) || this.near(id); }
     list(t) { return IDS.filter((id) => T[id].t === t && this.exists(id)); }
     get goals() { return IDS.filter((id) => T[id].mix && this.exists(id)); }
     get missing() { return this.goals.filter((id) => !this.has(id)); }

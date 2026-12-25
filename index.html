@@ -12,7 +12,7 @@
   <link rel="icon" type="image/png" href="icons/icono-192.png">
   <link rel="apple-touch-icon" href="icons/icono-180.png">
   <title>Renacer</title>
-  <meta name="claude:search" content="Prototipo jugable de un juego en pixel art de 16 bits para móvil vertical, con un solo dedo. Un robot rompe meteoritos atrapándolos y lanzándolos con un tirachinas contra los demás; protege el material que queda en el suelo y lo recoge entre oleadas; en el taller fusiona los materiales de dos en dos para descubrir otros, piezas para el robot y edificios, y con ellos levanta una ciudad isométrica a la que vuelven los humanos. Tiene misiones que enseñan a jugar, mejoras del robot, servicios para los humanos y cinco ciudades: piedra, desierto, helada, costa y la capital de las máquinas. Mezcla de arcade y construcción de ciudades. El mundo pasa de ruinas oxidadas a una ciudad limpia y verde según se avanza.">
+  <meta name="claude:search" content="Prototipo jugable de un juego en pixel art de 16 bits para móvil vertical, con un solo dedo. Un robot rompe meteoritos atrapándolos y lanzándolos con un tirachinas contra los demás; protege el material que queda en el suelo y lo recoge entre oleadas; en el taller fusiona los materiales de dos en dos para descubrir otros, piezas para el robot y edificios, y con ellos levanta una ciudad isométrica, con máquinas que trabajan solas y se ayudan entre vecinas, a la que vuelven los humanos. Tiene misiones que enseñan a jugar, mejoras del robot, servicios para los humanos y cinco ciudades: piedra, desierto, helada, costa y la capital de las máquinas. Mezcla de arcade y construcción de ciudades. El mundo pasa de ruinas oxidadas a una ciudad limpia y verde según se avanza.">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -79,9 +79,7 @@
       <details id="lab">
         <summary>Laboratorio (pruebas de diseño)</summary>
         <p><b>Partidas de prueba</b></p>
-        <p class="small">NUEVO: la fábrica en la ciudad. Empieza en:</p>
-        <div id="map-cities" class="cities"></div>
-        <p class="small">El juego como está ahora. Empieza en:</p>
+        <p class="small">Empieza en:</p>
         <div id="test-cities" class="cities"></div>
         <button id="test-resume" class="mini hidden"></button>
         <button id="lab-fill" class="mini hidden">Llenar el almacén (solo en la de prueba)</button>
@@ -117,7 +115,6 @@
       <p id="t-news" class="news hidden"></p>
       <div id="t-tabs" role="tablist">
         <button role="tab" id="tab-mesa" data-tab="mesa" aria-controls="p-mesa">Mesa</button>
-        <button role="tab" id="tab-maquinas" data-tab="maquinas" aria-controls="p-maquinas">Máquinas</button>
         <button role="tab" id="tab-robot" data-tab="robot" aria-controls="p-robot">Robot</button>
       </div>
       <div id="p-mesa" role="tabpanel" aria-labelledby="tab-mesa">
@@ -131,12 +128,6 @@
         </div>
         <div id="f-shelves"></div>
         <p class="small f-key"><u></u>Aún reacciona con algo que ya conoces. Cada fusión gasta 1 de cada elemento.</p>
-      </div>
-      <div id="p-maquinas" role="tabpanel" aria-labelledby="tab-maquinas">
-        <div id="t-stock" class="stock"></div>
-        <p class="small">Trabajan solas con lo que recoges, también durante la lluvia, hasta tener la cantidad que elijas.</p>
-        <div id="t-machines"></div>
-        <div id="t-locked" class="small"></div>
       </div>
       <div id="p-robot" role="tabpanel" aria-labelledby="tab-robot">
         <h3>Pieza para la próxima lluvia</h3>
@@ -192,7 +183,7 @@
       <p id="g-help" class="small"></p>
       <canvas id="g-canvas" width="240" height="288"></canvas>
       <p id="g-result"></p>
-      <button id="g-close" class="ghost">Volver al taller</button>
+      <button id="g-close" class="ghost">Volver a la ciudad</button>
     </section>
   </div>
 
@@ -211,6 +202,7 @@
   <script src="js/story.js"></script>
   <script src="js/plant.js"></script>
   <script src="js/region.js"></script>
+  <script src="js/migrate.js"></script>
   <script src="js/main.js"></script>
   <script src="js/app.js"></script>
 </body>

@@ -1,4 +1,4 @@
-// LA REGIÓN (prueba, save.map): lo que une las cinco ciudades de la fábrica.
+// LA REGIÓN: lo que une las cinco ciudades.
 // Terreno que se compra, aleaciones, trenes entre ciudades, grandes obras y drones.
 (function () {
   const R = (window.R = window.R || {});
@@ -9,14 +9,13 @@
     caldera: { machine: true, smoke: true, needs: 'helada', name: 'Caldera', short: 'Caldera', cost: { bloque: 4, acero: 2 }, desc: 'Hace calor con carbón.' },
     vivero: { machine: true, green: true, needs: 'costa', name: 'Vivero de coral', short: 'Vivero', cost: { bloque: 4, acero: 2 }, desc: 'Hace coral con sal y agua. Limpia el humo, como un huerto.' },
     ensambla: { machine: true, needs: 'capital', name: 'Ensambladora', short: 'Ensambladora', cost: { bloque: 4, acero: 3 }, desc: 'Hace núcleos con circuitos. No echa humo.' },
-    drones: { special: true, max: 3, roam: true, name: 'Centro de drones', short: 'Drones', cost: { acero: 2, bateria: 2 }, desc: 'Un dron hace por ti la tarea que elijas al acabar cada lluvia. Te sigue a todas las ciudades. Máximo 3.' },
+    drones: { special: true, max: 3, roam: true, name: 'Centro de drones', short: 'Drones', cost: { acero: 2, bateria: 2 }, desc: 'Un dron hace la tarea que elijas al acabar cada lluvia, en todas las ciudades. Máximo 3.' },
     estacion: { special: true, max: 1, next: true, name: 'Estación de tren', short: 'Estación', cost: { armado: 4 }, at: { piedra: { blindado: 2 }, desierto: { termo: 2 }, helada: { nacar: 2 }, costa: { vivo: 2 } }, desc: 'Cuando estés en otra ciudad, esta te mandará su producto después de cada lluvia.' },
     reloj: { special: true, max: 1, only: 'piedra', needs: 'helada', name: 'Torre del reloj', short: 'Reloj', cost: { blindado: 4, termo: 4 }, desc: 'Gran obra. En todas las ciudades puede llegar un humano más por lluvia.' },
     acueducto: { special: true, max: 1, only: 'desierto', needs: 'costa', name: 'Acueducto', short: 'Acueducto', cost: { termo: 4, nacar: 4 }, desc: 'Gran obra. +3 agua y +2 oxígeno por lluvia en todas las ciudades.' },
     observatorio: { special: true, max: 1, only: 'helada', needs: 'capital', name: 'Observatorio', short: 'Observatorio', cost: { nacar: 4, vivo: 4 }, desc: 'Gran obra. La cámara lenta dura un 15% más en todas las lluvias.' },
     puerto: { special: true, max: 1, only: 'costa', needs: 'capital', name: 'Gran puerto', short: 'Puerto', cost: { armado: 6, vivo: 4 }, desc: 'Gran obra. Los trenes traen la mitad más.' },
   });
-  for (const k in R.BUILDINGS) if (R.BUILDINGS[k].special) R.BUILDINGS[k].map = true;
   R.WORKS = ['reloj', 'acueducto', 'observatorio', 'puerto'];
   R.LINKS.push(
     { from: 'horno', to: 'vidrio', item: 'calor', save: { arena: 1 }, text: 'el calor del horno ahorra 1 arena al horno de vidrio' },
@@ -142,32 +141,4 @@
     count(k, v) { if (this.onMade) this.onMade(k, v); },
   }));
 
-  // ---------- misiones y novedades de cada ciudad con la fábrica dentro ----------
-  const has = (t) => (s) => s.city.list(t).length >= 1;
-  const M = R.MISSIONS, over = (list, map) => list.map((m) => Object.assign({}, m, map[m.id] ? { text: map[m.id] } : {}, m.where === 'taller' ? { where: 'ciudad' } : {}));
-  const all = (t) => (s) => R.countAll(s.save, t) >= 1;
-  const land = { id: 'm-land', where: 'ciudad', text: 'Amplía la ciudad: toca el terreno de fuera y cómpralo', done: (s) => s.city.d.land.length > R.landStart(s.city.id).length };
-  const put = (list, at, ...m) => { list.splice(list.findIndex((q) => q.id === at), 0, ...m); return list; };
-  put(M.mapa, 'm-level', land, { id: 'm-alloy', where: 'taller', el: 'armado', text: 'En la mesa del taller, junta un bloque y hierro: sacarás hormigón armado', max: 2, val: (s) => s.made('armado') });
-  R.MISSIONS_MAP = {
-    piedra: M.mapa,
-    desierto: put(over(M.desierto, { vidrio: 'Descubre el vidrio (arena y una chispa), construye su horno y haz 4' }), 'atm',
-      { id: 'm-back', where: 'ciudad', el: 'estacion', text: 'Descubre la estación, vuelve a Piedra y constrúyela allí: te mandará bloques', done: (s) => !!(s.save.trains || {}).piedra || all('estacion')(s) }),
-    helada: put(over(M.helada, { calor: 'Descubre el calor (carbón y una chispa), construye una caldera y haz 4' }), 'atm',
-      { id: 'm-drone', where: 'ciudad', el: 'drones', text: 'Descubre los drones (acero y batería), construye su centro y dale una tarea', done: all('drones') },
-      { id: 'm-work1', where: 'ciudad', el: 'reloj', text: 'Descubre la torre del reloj, vuelve a Piedra y levántala allí', done: all('reloj') }),
-    costa: put(over(M.costa, { coral: 'Descubre el coral (sal y agua), construye un vivero y haz 4' }), 'atm',
-      { id: 'm-trains', where: 'ciudad', text: 'Ten 2 estaciones de tren en otras ciudades', max: 2, val: (s) => R.countAll(s.save, 'estacion') }),
-    capital: put(over(M.capital, { nucleo: 'Descubre el núcleo (circuitos con corriente), construye una ensambladora y haz 4' }), 'atm',
-      { id: 'm-works', where: 'ciudad', text: 'Levanta 2 grandes obras en las ciudades anteriores', max: 2, val: (s) => R.WORKS.reduce((n, w) => n + R.countAll(s.save, w), 0) }),
-  };
-  R.NEWS.mapa.push(['bld:planta', 'Terreno', 'La ciudad crece: toca el terreno de fuera para comprarlo. Acerca y aleja con dos dedos o con los botones, y arrastra para moverte.']);
-  R.NEWS_MAP = {
-    desierto: [['bld:vidrio', 'Horno de vidrio', 'Aquí también se construye en el mapa. El calor de un horno al lado le ahorra arena.'],
-      ['bld:estacion', 'Vuelve a Piedra', 'Con lo que descubras aquí se abren cosas en la anterior: la estación te mandará bloques en cada lluvia.']],
-    helada: [['bld:caldera', 'Caldera', 'Hace calor con carbón y echa humo. Las máquinas, los drones y las estaciones no se hielan.'], ['bld:reloj', 'Grandes obras', 'En las ciudades anteriores puedes levantar una obra que ayuda en todas.']],
-    costa: [['bld:vivero', 'Vivero', 'Hace coral y además limpia el humo de las casas de al lado.']],
-    capital: [['bld:ensambla', 'Ensambladora', 'Hace núcleos. Con un horno y un electrolizador al lado gasta la mitad.'],
-      ['bld:estacion', 'Algo de cada ciudad', 'El monumento pide vidrio, calor y coral. Si te faltan, pon estaciones en esas ciudades o vuelve y juega allí una lluvia.']],
-  };
 })();

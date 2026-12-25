@@ -22,16 +22,16 @@
   const ALL_MATS = R.MATS.concat(R.PRODUCTS, 'chispa', Object.keys(R.ALLOYS));
   function fixSave() {
     if (!save.robot || typeof save.robot !== 'object') save.robot = {};
-    for (const m of ALL_MATS) if (typeof save.stock[m] !== 'number') save.stock[m] = 0; }
+    for (const m of ALL_MATS) if (typeof save.stock[m] !== 'number') save.stock[m] = 0;
+    R.migrate(save); }
+  // las partidas de antes se convierten: se guarda una copia de cómo estaban
+  if (save.runs && save.map !== 2) try { localStorage.setItem(SAVE_KEY + '.taller', localStorage.getItem(SAVE_KEY)); } catch (e) { /* sin almacenamiento */ }
   fixSave();
-  // la mesa de fusiones convierte las partidas de antes: se guarda una copia de cómo estaban
-  if (save.runs && !(save.mix && save.mix.found)) try { localStorage.setItem(SAVE_KEY + '.antes', localStorage.getItem(SAVE_KEY)); } catch (e) { /* sin almacenamiento */ }
   let fusion = new R.Fusion(save); // antes que lo demás: dice qué está descubierto
-  let workshop = new R.Workshop(save);
   let city = new R.City(save);
   let plant = new R.Plant(save, city);
   let story = new R.Story(save, city);
-  const track = () => { workshop.onMade = (k, v) => story.add(k, v); fusion.onMade = workshop.onMade; if (plant) plant.onMade = workshop.onMade; };
+  const track = () => { fusion.onMade = plant.onMade = (k, v) => story.add(k, v); };
   track();
   // la atmósfera sale de la ciudad; el Laboratorio puede sumar un extra para probar
   const totalAtm = () => Math.min(100, city.atm + save.settings.atm) / 100;
@@ -101,7 +101,7 @@
   const canTravel = (id) => id !== save.at && (R.cityVisited(save, id) || (R.CITIES[id].after === save.at && story.finished));
   function travel(id) {
     if (!canTravel(id)) return;
-    if (save.map) plant.leave(); // el tren de esta ciudad sale al irte
+    plant.leave(); // el tren de esta ciudad sale al irte
     save.cities[save.at] = { city: save.city, story: save.story };
     const to = save.cities[id] || {};
     delete save.cities[id];
@@ -109,8 +109,8 @@
     save.city = to.city || {};
     save.story = to.story || { step: 0, made: {} };
     city = new R.City(save); plant = new R.Plant(save, city); story = new R.Story(save, city); track();
-    justDone = []; missionKey = ''; stockKey = ''; clearTable();
-    buildTaller(); persist(); refreshMissions();
+    justDone = []; missionKey = ''; clearTable();
+    persist(); refreshMissions();
     R.audio.play('burst');
     showCity();
   }
@@ -125,12 +125,13 @@
       if (story.finished) save.story.runs = save.runs;
     }
     const m = story.mission;
-    const key = [story.d.step, justDone.map((g) => g.id), m && m.val ? m.val(story) : ''].join('|');
+    const where = m && WHERE[m.el && !fusion.has(m.el) ? 'taller' : m.where]; // lo primero es descubrirlo en la mesa
+    const key = [story.d.step, justDone.map((g) => g.id), m && m.val ? m.val(story) : '', where].join('|');
     if (key === missionKey) return;
     missionKey = key;
     const html = !m ? '' :
       justDone.map((g) => `<div class="ok">✓ ${g.text}</div>`).join('') +
-      `<div class="k"><span>MISIÓN ${story.d.step + 1}/${story.missions.length} · ${WHERE[m.where]}</span>` +
+      `<div class="k"><span>MISIÓN ${story.d.step + 1}/${story.missions.length} · ${where}</span>` +
       (m.val ? `<span>${Math.min(m.max, m.val(story))}/${m.max}</span>` : '') + `</div>${m.text}`;
     for (const el of document.querySelectorAll('.mission')) el.innerHTML = html;
   }
@@ -175,7 +176,7 @@
     R.audio.init();
     if (finalPending()) return showFinal();
     if (newsPending()) return showNews(startRain);
-    markCycle(); justDone = [];
+    markCycle(); justDone = []; plant.takeProduced();
     const z = rainZoom();
     H = computeH(); sizeCanvas(z);
     state = 'rain'; countT = 0;
@@ -216,10 +217,11 @@
     save.history.unshift({ ctl: control() === 'tiro' ? R.MODES[mode()].name.toLowerCase() : 'escudo', atm: Math.round(res.atm * 100), ups: ups.join(','), load: res.load, perMin, chain: res.bestChain });
     save.history = save.history.slice(0, 8);
     const popBefore = city.totalPop, wasHappy = city.happy;
-    const turn = city.turn();
+    const made = plant.takeProduced(), turn = city.turn();
     turn.unlocked = Object.values(R.UPGRADES).filter((u) => u.pop > popBefore && u.pop <= city.totalPop);
     const opened = (list) => list.filter((u) => u.pop > popBefore && u.pop <= city.totalPop);
-    turn.machines = save.map ? [] : opened(R.MACHINES.filter((m) => m.pop)); turn.services = opened(Object.entries(R.BUILDINGS).filter(([id]) => city.offers(id)).map(([, b]) => b));
+    turn.services = opened(Object.entries(R.BUILDINGS).filter(([id]) => city.offers(id) && city.known(id)).map(([, b]) => b));
+    turn.made = made;
     turn.mood = city.happy !== wasHappy ? (city.happy ? 'up' : 'down') : '';
     persist();
     showCityReport(turn, res.town);
@@ -257,36 +259,36 @@
   const costText = (cost) => Object.entries(cost).filter(([, v]) => v > 0).map(([k, v]) => `${v}\u00a0${matLabel(k, v)}`).join(' · ');
 
   function showCityReport(t, town) {
-    const out = [];
+    const out = [], sums = (o) => Object.entries(o || {}).filter(([, v]) => v > 0).map(([k, v]) => `+${v} ${matLabel(k, v)}`).join(', ');
+    if (sums(t.made)) out.push(`Mientras llovía, las máquinas han hecho: ${sums(t.made)}.`);
     const broken = [...town.hit].filter((b) => b !== town.ruined).length;
     if (town.ruined) out.push(`Destruido: ${R.BUILDINGS[town.ruined.type].short.toLowerCase()}.`);
     if (broken) out.push(`${broken} edificio${broken > 1 ? 's' : ''} con averías.`);
     if (t.fixed.length) out.push(`Los bomberos han reparado: ${t.fixed.map((b) => R.BUILDINGS[b.type].short.toLowerCase()).join(', ')}.`);
     if (t.atm) out.push(`Atmósfera +${t.atm}%${t.gas ? ` (−${t.gas} gas)` : ''}.`);
     if (t.agua) out.push(`Huertos: +${t.agua} agua, +${t.oxigeno} oxígeno.`);
-    const got = Object.entries(t.trains || {}).map(([k, v]) => `+${v} ${matLabel(k, v)}`);
-    if (got.length) out.push(`Llegan trenes: ${got.join(', ')}.`);
+    if (sums(t.trains)) out.push(`Llegan trenes: ${sums(t.trains)}.`);
     if (t.drones && t.drones.length) out.push(`Drones: ${t.drones.join('; ')}.`);
     if (t.robots) out.push(`Se muda${t.robots > 1 ? 'n' : ''} ${t.robots} máquina${t.robots > 1 ? 's' : ''}.`);
     if (t.arrivals.length) out.push(`¡Llegan humanos! ${t.arrivals.map((k) => '+1 ' + R.HUMANS[k].one).join(', ')}.`);
     for (const u of t.unlocked) out.push(`Ya saben construir una mejora del robot: ${u.name} (en el Taller).`);
-    for (const m of t.machines) out.push(`Han inventado una máquina: ${m.name} (en el Taller).`);
     for (const b of t.services) out.push(`Ya puedes construir: ${b.name}.`);
     if (t.mood) out.push(t.mood === 'up' ? 'La ciudad está contenta: vendrá un humano más.' : 'Los humanos piden otro servicio.');
     $('res-city').textContent = 'Ciudad: ' + out.join(' ');
     $('res-city').classList.toggle('hidden', !out.length);
   }
 
-  const cityZoom = () => (save.map ? 1.32 : 1); // con la fábrica dentro, el mapa es mayor y se ve de más lejos
-  const newsList = () => (!save.map ? R.NEWS[city.id] : city.id === 'piedra' ? R.NEWS.mapa : R.NEWS_MAP[city.id].concat(R.NEWS[city.id]));
+  const CITY_ZOOM = 1.32; // el mapa es grande: se ve de más lejos que la lluvia
   function openView(sel) {
     view = new R.CityView(city, Math.round(W * Z), Math.round(H * Z), totalAtm(), lookNow());
-    view.sel = sel || null;
+    view.sel = sel || null; plant.pops = [];
     cityKey = '';
   }
 
   // ---------- novedades: lo nuevo de cada ciudad, al llegar ----------
-  const newsPending = () => !!newsList() && !save.story.news && save.story.step === 0;
+  // en Piedra no: allí lo van enseñando las misiones. A quien viene de una versión anterior se le cuenta el cambio
+  const moved = () => !!save.note && save.note.city !== undefined;
+  const newsPending = () => moved() || (city.id !== 'piedra' && !save.story.news && save.story.step === 0);
   let newsNext = null;
   function newsIcon(cv, id) {
     const c = cv.getContext('2d'), [kind, what] = id.split(':'), look = lookNow();
@@ -304,10 +306,12 @@
   }
   function showNews(next) {
     state = 'novedades'; newsNext = next;
-    save.story.news = true; persist();
-    $('n-title').textContent = city.def.name.toUpperCase();
+    const note = moved() && save.note, list = !note ? R.NEWS[city.id] : [['bld:prensa', note.city ? 'Tus máquinas ya están puestas' : 'Las máquinas, en la ciudad', (note.city ? 'Las hemos colocado gratis en sitios libres. Toca una para ver qué hace, mejorarla o moverla.' : 'Se construyen como un edificio y trabajan solas con lo que recoges.') + (note.back ? ` Los brazos ya no hacen falta: te devolvemos ${note.back} bloques.` : '')]].concat(R.NEWS.piedra.slice(1));
+    if (note) delete note.city; else save.story.news = true;
+    persist();
+    $('n-title').textContent = note ? 'EL TALLER SALE A LA CALLE' : city.def.name.toUpperCase();
     const box = $('n-list'); box.innerHTML = '';
-    for (const [icon, title, text] of newsList()) {
+    for (const [icon, title, text] of list) {
       const el = document.createElement('div');
       el.className = 'new';
       el.innerHTML = `<canvas width="56" height="64"></canvas><div><b>${title}</b><span>${text}</span></div>`;
@@ -324,7 +328,7 @@
     if (finalPending()) return showFinal();
     if (newsPending()) return showNews(showCity);
     state = 'ciudad';
-    H = computeH(); sizeCanvas(cityZoom());
+    H = computeH(); sizeCanvas(CITY_ZOOM);
     openView(); fingers.clear();
     showOnly('ciudad');
     document.querySelector('.c-panel').scrollTop = 0;
@@ -332,16 +336,18 @@
   }
 
   function refreshCity() {
-    // en el desierto el vidrio ocupa el sitio del gas, que solo usan las plantas
-    const CITY_MATS = save.map ? plant.useful().filter(shown) : ['bloque', 'acero', 'aguaL', 'oxigeno', city.def.peace ? 'nucleo' : city.def.sea ? 'coral' : city.def.cold ? 'calor' : shown('vidrio') ? 'vidrio' : 'gas', 'niquel'].concat(city.def.peace ? ['vidrio', 'calor', 'coral'] : []); // el monumento pide algo de cada ciudad
-    const sel = view.sel;
+    const sel = view.sel, b = sel && city.at(sel.c, sel.r);
+    let CITY_MATS = plant.useful().filter(shown);
+    if (b) { // de un edificio elegido, solo los materiales que gasta, hace o necesita
+      const m = machineOf(b), of = Object.assign({}, m && m.in, m && m.out, m && plant.levelCost(b), city.repairCost(b));
+      CITY_MATS = ALL_MATS.filter((k) => of[k] !== undefined && shown(k));
+    }
     const key = [save.at, story.finished, city.version, sel ? sel.c + ':' + sel.r : '-', view.moving ? 1 : 0, CITY_MATS.map((m) => save.stock[m])].join('|');
     if (key === cityKey) return;
     cityKey = key;
-    $('ciudad').classList.toggle('sel', !!sel); $('ciudad').classList.toggle('map', !!save.map);
+    $('ciudad').classList.toggle('sel', !!sel);
     const h = city.d.humans, rules = R.CITY_RULES;
     const extra = Math.round(totalAtm() * 100) - city.atm;
-    $('c-news').classList.toggle('hidden', !newsList());
     $('c-name').textContent = (city.def.name.length > 20 ? city.def.short : city.def.name).toUpperCase();
     $('c-pop').textContent = `Humanos ${city.pop}/${city.beds}`;
     $('c-atm-bar').style.width = Math.round(totalAtm() * 100) + '%';
@@ -350,7 +356,6 @@
       `<div>${R.matIcon(m)}<span>${R.MAT_INFO[m].short || R.MAT_INFO[m].name}</span><b>${save.stock[m]}</b></div>`).join('');
 
     const box = $('c-info');
-    const b = sel && city.at(sel.c, sel.r);
     const act = (fn, snd) => () => { if (fn()) { R.audio.play(snd); persist(); refreshCity(); } };
     const sea = sel && city.sea(sel.c, sel.r);
     const wild = sel && !city.owns(sel.c, sel.r);
@@ -368,7 +373,7 @@
     } else if (sea && !city.canPier(sel.c, sel.r)) {
       box.innerHTML = '<div><b>Mar</b></div><div class="small">Está lejos de la orilla. Construye antes un muelle al lado.</div>';
     } else if (sel && !b) {
-      box.innerHTML = save.map ? '<b>Máquinas</b><div class="build"></div><b>Edificios</b><div class="build"></div><b class="b-sp">Automatizar y grandes obras</b><div class="build"></div>' : '<div class="build"></div>';
+      box.innerHTML = '<b>Máquinas</b><div class="build"></div><b>Edificios</b><div class="build"></div><b class="b-sp">Automatizar y grandes obras</b><div class="build"></div>';
       const grids = box.querySelectorAll('.build');
       let secret = 0, any = 0; // lo que se podría construir aquí, pero falta descubrirlo en la mesa
       for (const [type, d] of Object.entries(R.BUILDINGS)) {
@@ -380,15 +385,15 @@
         el.innerHTML = `<canvas width="56" height="64"></canvas><b>${d.short}</b><span class="cost">${open ? costHtml(city.cost(type)) : `Con ${d.pop} humanos`}</span>`;
         el.title = d.desc;
         el.disabled = !open || !city.canPay(city.cost(type));
-        if (save.map && open) {
+        if (open) {
           const [good, bad] = plant.preview(type, sel.c, sel.r);
           el.lastChild.insertAdjacentHTML('beforeend', good.map((g) => `<i class="good">${g}</i>`).join('') + bad.map((g) => `<i class="bad">${g}</i>`).join(''));
         }
         R.drawBuildingIcon(el.querySelector('canvas').getContext('2d'), type, lookNow());
         el.addEventListener('click', act(() => city.build(type, sel.c, sel.r), 'thud'));
-        (d.machine ? grids[0] : save.map && !d.special ? grids[1] : grids[grids.length - 1]).appendChild(el);
+        grids[d.machine ? 0 : d.special ? 2 : 1].appendChild(el);
       }
-      for (const g of grids) if (!g.children.length) { if (save.map) g.previousSibling.remove(); g.remove(); }
+      for (const g of grids) if (!g.children.length) { g.previousSibling.remove(); g.remove(); }
       if (secret) {
         box.insertAdjacentHTML('beforeend', `<div class="small">${any ? '' : `<b>Aún no sabes construir nada${sea ? ' sobre el mar' : ' aquí'}.</b> `}${secret > 1 ? `Quedan ${secret} por descubrir` : 'Queda 1 por descubrir'} en la mesa de fusiones.</div><div class="actions"><button class="mini">Ir a la mesa</button></div>`);
         box.lastChild.firstChild.addEventListener('click', () => showTaller('mesa'));
@@ -397,7 +402,7 @@
       const d = R.BUILDINGS[b.type];
       box.innerHTML = `<div><b>${d.name}</b>${b.state === rules.OK ? '' : ` <span class="no">${b.state === rules.RUIN ? 'en ruinas' : 'con averías'}: no funciona</span>`}${city.frozen(b) ? ' <span class="ice">Helado: necesita una estufa al lado</span>' : ''}</div><div class="small">${d.desc}${city.covered(b) ? " <span class=\"yes\">Protegido por una cúpula.</span>" : ""}</div><div class="actions"></div>`;
       const row = box.lastChild;
-      if (save.map) {
+      {
         const say = [];
         for (const { l } of plant.helps(b)) say.push(['yes', l.text]);
         for (const { l } of plant.gives(b)) say.push(['yes', l.text]);
@@ -410,12 +415,8 @@
         if (b.type === 'estacion') { const c = plant.cargo; say.push(['yes', c ? `cuando estés en otra ciudad mandará ${c[1]} ${matLabel(...c)} por lluvia. Sube con el nivel de sus máquinas y con hogares completos` : 'no funciona hasta que la repares']); }
         if (b.type === 'drones') say.push(['', 'elige su tarea: ' + R.TASKS[b.task || 'recoger'].desc]);
         const cap = (t) => t[0].toUpperCase() + t.slice(1);
-        let html = '';
-        if (d.machine) {
-          const rec = plant.recipe(b), n = b.lvl || 1;
-          html = `<div class="m-lvl"><b>Nivel ${n}${n === 3 ? ' · FÁBRICA' : ''}</b> ${R.recipeText(rec)} · ${Math.round(rec.time / plant.rate(b))} s</div><div class="m-bar"><s></s></div><div class="small m-why"></div>`;
-        }
-        row.insertAdjacentHTML('beforebegin', html + say.map(([c, t]) => `<div class="small"><span class="${c}">${cap(t)}.</span></div>`).join(''));
+        if (d.machine) machineCard(box, b, act);
+        row.insertAdjacentHTML(d.machine ? 'afterend' : 'beforebegin', say.map(([c, t]) => `<div class="small"><span class="${c}">${cap(t)}.</span></div>`).join(''));
       }
       const add = (cls, text, on, fn, snd) => {
         const el = document.createElement('button');
@@ -427,13 +428,12 @@
         const cost = city.repairCost(b);
         add('mini', `Reparar: ${costText(cost)}`, city.canPay(cost), () => city.repair(b), 'catch');
       }
-      if (save.map && d.machine && b.state === rules.OK) {
-        const cost = plant.levelCost(b), lim = save.plant[b.type];
+      if (d.machine && b.state === rules.OK) {
+        const cost = plant.levelCost(b);
         if (cost) add('mini', `Nivel ${(b.lvl || 1) + 1} (${b.lvl === 2 ? '1 extra cada 3' : 'doble de rápida'}): ${costText(cost)}`, city.canPay(cost), () => plant.level(b), 'end');
-        add('ghost mini', lim ? `Parar al tener ${lim}` : 'Sin límite', true, () => plant.nextLimit(b.type), 'catch');
       }
       if (b.type === 'drones') for (const [k, t] of Object.entries(R.TASKS)) add((b.task || 'recoger') === k ? 'mini on' : 'ghost mini', t.name, true, () => { b.task = k; city.version++; return true; }, 'catch');
-      if (save.map) add('mini', 'Mover (gratis)', true, () => { view.moving = b; return true; }, 'catch');
+      add('mini', 'Mover (gratis)', true, () => { view.moving = b; return true; }, 'catch');
       const back = costText(city.refund(b));
       if (city.canRemove(b)) add('ghost mini', 'Quitar' + (back ? `: +${back}` : ''), true, () => city.remove(b), 'break');
     } else {
@@ -441,10 +441,10 @@
       const li = (ok, text) => `<li class="${ok ? 'yes' : 'no'}">${ok ? '✓' : '✗'} ${text}</li>`;
       const kinds = Object.entries(R.HUMANS).filter(([k]) => h[k]);
       box.innerHTML = '<div><b>Toca una casilla</b> para construir, reparar o quitar.</div>' +
-        (save.map ? `<div class="small">Humanos por lluvia: hasta <b>${city.coming}</b>${plant.appeal ? ` (${plant.appeal > 0 ? '+' : '−'}${Math.abs(plant.appeal)} por cómo está colocada)` : ''}. Ayudas entre vecinas: <b>${plant.linkCount}</b>.${Object.keys(plant.arriving).length ? ` Trenes por lluvia: <b>${costText(plant.arriving)}</b>.` : ''}</div>` : '') +
+        `<div class="small">Humanos por lluvia: hasta <b>${city.coming}</b>${plant.appeal ? ` (${plant.appeal > 0 ? '+' : '−'}${Math.abs(plant.appeal)} por cómo está colocada)` : ''}. Ayudas entre vecinas: <b>${plant.linkCount}</b>.${Object.keys(plant.arriving).length ? ` Trenes por lluvia: <b>${costText(plant.arriving)}</b>.` : ''}</div>` +
         '<div class="small">Al acabar cada lluvia llegan humanos si hay:</div><ul class="check">' +
         (city.def.peace ? li(n.paz, `Más máquinas que humanos (${city.machines} y ${city.pop})`) : '') +
-        li(n.casa, `Vivienda libre (${city.free} plazas)`) +
+        li(n.casa, `Vivienda libre (${city.free} plaza${city.free === 1 ? '' : 's'})`) +
         li(n.agua, `${rules.WATER} agua por humano`) +
         li(n.aire, city.atm >= rules.BREATHABLE ? 'Aire respirable' : `1 oxígeno por humano (o ${rules.BREATHABLE}% de atmósfera)`) + '</ul>' +
         (city.servicesNeeded ? `<div class="small"><b class="${city.happy ? 'yes' : 'no'}">Servicios ${city.services}/${city.servicesNeeded}</b>: ${city.happy ? 'la ciudad está contenta y atrae a un humano más.' : 'escuela, bomberos o plaza. Con bastantes, llega un humano más por lluvia.'}</div>` : '') +
@@ -461,13 +461,32 @@
   }
 
   // lo que cambia a cada momento en la máquina elegida, sin rehacer los botones
-  function refreshMachine() {
-    const b = save.map && view.sel && city.at(view.sel.c, view.sel.r), bar = b && document.querySelector('.m-bar s');
-    if (!bar) return;
-    const m = R.MACHINES.find((q) => q.id === b.type), w = b.on ? '' : plant.block(b);
-    bar.style.width = b.on ? Math.min(100, (b.t / m.time) * 100) + '%' : '0';
-    const t = b.on ? 'Trabajando.' : w === 'tope' ? `En pausa: ya tienes ${save.plant[b.type]}.` : w === 'avería' ? '' : w ? `En pausa: falta ${matLabel(w, 2)}.` : '';
-    const el = document.querySelector('.m-why'); if (el.textContent !== t) el.textContent = t;
+  const machineOf = (b) => R.MACHINES.find((m) => m.id === b.type);
+  function machineCard(box, b, act) {
+    const m = machineOf(b), rec = plant.recipe(b), n = b.lvl || 1, el = document.createElement('div');
+    el.className = 'mach';
+    el.innerHTML = `<div class="mc"><canvas width="80" height="80"></canvas></div><div class="mi"><div class="mh"><b>Nivel ${n}${n === 3 ? ' · FÁBRICA' : ''}</b><span>${R.recipeText(rec)} · ${Math.round(rec.time / plant.rate(b))}\u00a0s</span></div><div class="m-bar"><s></s></div><div class="small m-why"></div>` +
+      '<div class="m-row">Hasta <button aria-label="Guardar menos">−</button><b></b><button aria-label="Guardar más">+</button></div></div>';
+    const [less, more] = el.querySelectorAll('button'), lim = plant.limit(b.type);
+    el.querySelector('.m-row b').textContent = !lim ? 'parada' : lim === 999 ? 'sin límite' : lim;
+    less.disabled = !lim; more.disabled = lim === 999;
+    [less, more].forEach((q, i) => q.addEventListener('click', act(() => { city.version++; return plant.changeLimit(b.type, i ? 1 : -1); }, 'catch')));
+    if (m.gesture) {
+      const g = document.createElement('button');
+      g.className = 'gest'; g.textContent = m.gestureName + ' ★'; g.addEventListener('click', () => openGesture(b));
+      el.firstChild.appendChild(g);
+    }
+    box.querySelector('.actions').before(el);
+  }
+  // cada cuadro, sin rehacer los botones: el dibujo en marcha, cuánto lleva y por qué está parada
+  function refreshMachine(t) {
+    const b = view.sel && city.at(view.sel.c, view.sel.r), card = b && document.querySelector('#c-info .mach');
+    if (!card) return;
+    const m = machineOf(b), w = b.on ? '' : plant.block(b), k = b.on ? Math.min(1, b.t / m.time) : 0, pop = plant.pops.find((o) => o.b === b && o.t >= 0);
+    R.drawMachine(card.querySelector('canvas').getContext('2d'), b.type, t, !!b.on, pop ? Math.max(0, 0.6 - pop.t) : 0, false, lookNow(), k);
+    card.querySelector('.m-bar s').style.width = k * 100 + '%';
+    put(card.querySelector('.m-why'), b.on ? 'Trabajando.' : w === 'parada' ? 'Parada.' : w === 'avería' ? 'Averiada.' : w === 'tope' ? `En pausa: ya tienes ${plant.limit(b.type)}.` : w ? `Espera más ${matLabel(w, 2)}${save.stock[w] ? `: guarda ${plant.spare(w)} para otras cosas` : ''}.` : '');
+    const g = card.querySelector('.gest'); if (g) g.disabled = !plant.canGesture(b);
   }
 
   // ---------- entrada ----------
@@ -480,7 +499,6 @@
     if (state === 'ciudad') {
       const p = toLogical(e);
       e.preventDefault();
-      if (!save.map) { view.tap(p.x, p.y); R.audio.play('shield'); refreshCity(); return; }
       // en el mapa: un dedo arrastra, dos acercan, y un toque corto elige casilla
       if (!fingers.size) dragged = false;
       fingers.set(e.pointerId, { x: p.x, y: p.y, sx: p.x, sy: p.y });
@@ -539,7 +557,7 @@
   };
   canvas.addEventListener('pointerup', release);
   canvas.addEventListener('pointercancel', release);
-  canvas.addEventListener('wheel', (e) => { if (state !== 'ciudad' || !save.map) return; const p = toLogical(e); view.zoom(e.deltaY < 0 ? 1.15 : 1 / 1.15, p.x, p.y); e.preventDefault(); }, { passive: false });
+  canvas.addEventListener('wheel', (e) => { if (state !== 'ciudad') return; const p = toLogical(e); view.zoom(e.deltaY < 0 ? 1.15 : 1 / 1.15, p.x, p.y); e.preventDefault(); }, { passive: false });
   $('z-in').addEventListener('click', () => view.zoom(1.4));
   $('z-out').addEventListener('click', () => view.zoom(1 / 1.4));
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -656,10 +674,10 @@
     useSave(s);
   });
   function useSave(s) {
-    save = s; fixSave(); fusion = new R.Fusion(save); workshop = new R.Workshop(save); city = new R.City(save); plant = new R.Plant(save, city);
+    save = s; fixSave(); fusion = new R.Fusion(save); city = new R.City(save); plant = new R.Plant(save, city);
     clearTable(); tab = 'mesa';
     story = new R.Story(save, city); track(); justDone = []; missionKey = ''; cycleT = -1; refreshCycles();
-    buildTaller(); buildRobot(); persist(); refreshStock(); refreshTest(); refreshPiece(); startDemo();
+    buildRobot(); persist(); refreshStock(); refreshTest(); refreshPiece(); startDemo();
   }
 
   // ---------- pasar la partida: un código de texto que se copia y se pega ----------
@@ -716,16 +734,17 @@
   $('pass-undo').addEventListener('click', () => { if (before) putSave(before); before = null; passSay('Vuelves a tener la de antes.'); });
 
   // ---------- partida de prueba: saltar a cualquier ciudad sin tocar la tuya ----------
-  // llega con las ciudades anteriores terminadas y lo que suele tener un jugador a esas alturas
+  // llega con las ciudades anteriores terminadas (sin estación ni grandes obras) y lo que suele tener un jugador a esas alturas
   function testSave(id) {
     const s = freshSave(), ids = Object.keys(R.CITIES), n = ids.indexOf(id);
-    s.at = id; s.cities = {}; s.story = { step: 0, made: {} }; s.robot = {}; s.mix = { found: n ? R.treeOf(ids.slice(0, n)) : [] };
+    s.map = 2; s.runs = n * 9; s.at = id; s.cities = {}; s.story = { step: 0, made: {} }; s.robot = {}; s.mix = { found: n ? R.treeOf(ids.slice(0, n)) : [] };
+    const own = { piedra: 'prensa', desierto: 'vidrio', helada: 'caldera', costa: 'vivero' };
     for (const p of ids.slice(0, n)) {
-      const at = [['vivienda', 0, 0], ['vivienda', 1, 0], ['vivienda', 0, 1], ['vivienda', 1, 2], ['huerto', 2, 0], ['planta', 0, 2], ['planta', 3, 0], ['mural', 2, 1], [p === 'helada' ? 'estufa' : 'escuela', 1, 1]];
-      s.cities[p] = { story: { step: R.MISSIONS[p].length, made: {}, seen: true }, city: { atm: 25, humans: { ingeniero: 5, agricultor: 5, artista: 4 }, buildings: at.map(([type, c, r]) => ({ type, c, r, state: 'ok' })) } };
+      const at = [['vivienda', 3, 3], ['huerto', 3, 4], [own[p], 2, 3], ['vivienda', 5, 3], ['mural', 5, 4], ['horno', 6, 3], ['fusor', 6, 4], ['vivienda', 3, 5], ['planta', 2, 5], ['vivienda', 4, 4], ['planta', 5, 2], [p === 'helada' ? 'estufa' : 'escuela', 4, 3]];
+      s.cities[p] = { story: { step: R.MISSIONS[p].length, made: {}, seen: true }, city: { atm: 25, humans: { ingeniero: 5, agricultor: 5, artista: 4 }, buildings: at.map(([type, c, r]) => Object.assign({ type, c, r, state: 'ok' }, R.BUILDINGS[type].machine ? { lvl: 2 } : {})) } };
     }
     if (n) {
-      Object.assign(s.stock, { grava: 40, hierro: 12, niquel: 10, bloque: 30, acero: 16, aguaL: 60, oxigeno: 35 });
+      Object.assign(s.stock, { grava: 60, hierro: 12, niquel: 10, bloque: 30, acero: 16, aguaL: 60, oxigeno: 35, armado: 4 });
       if (n > 1) s.stock.vidrio = 20;
       if (n > 2) s.stock.calor = 20;
       if (n > 3) s.stock.coral = 20;
@@ -747,10 +766,10 @@
   function storedTest() { try { return JSON.parse(localStorage.getItem(TEST_KEY)); } catch (e) { return null; } }
   function refreshTest() {
     $('test-on').classList.toggle('hidden', !mine); $('lab-fill').classList.toggle('hidden', !mine);
-    $('test-name').textContent = city.def.name + (save.map ? ', con la fábrica dentro' : '');
+    $('test-name').textContent = city.def.name;
     const old = mine ? null : storedTest();
     $('test-resume').classList.toggle('hidden', !old);
-    if (old) $('test-resume').textContent = 'Seguir la prueba: ' + (old.map ? 'fábrica en la ciudad' : (R.CITIES[old.at] || R.CITIES.piedra).short);
+    if (old) $('test-resume').textContent = 'Seguir la prueba: ' + (R.CITIES[old.at] || R.CITIES.piedra).short;
   }
   for (const [id, c] of Object.entries(R.CITIES)) {
     const el = document.createElement('button');
@@ -758,84 +777,20 @@
     el.addEventListener('click', () => { startTest(testSave(id)); $('title').scrollTop = 0; });
     $('test-cities').appendChild(el);
   }
-  // lo mismo con la fábrica en el mapa: las ciudades de antes llegan terminadas, pero sin estación ni grandes obras
-  function mapSave(id) {
-    const s = testSave(id), n = Object.keys(R.CITIES).indexOf(id), own = { piedra: 'prensa', desierto: 'vidrio', helada: 'caldera', costa: 'vivero' };
-    s.map = 2; s.runs = 2 + n * 9;
-    for (const p in s.cities) {
-      const at = [['vivienda', 3, 3], ['huerto', 3, 4], [own[p], 2, 3], ['vivienda', 5, 3], ['mural', 5, 4], ['horno', 6, 3], ['fusor', 6, 4], ['vivienda', 3, 5], ['planta', 2, 5], ['vivienda', 4, 4], ['planta', 5, 2], [p === 'helada' ? 'estufa' : 'escuela', 4, 3]];
-      s.cities[p].city.buildings = at.map(([type, c, r]) => Object.assign({ type, c, r, state: 'ok' }, R.BUILDINGS[type].machine ? { lvl: 2 } : {}));
-      s.cities[p].story.step = R.MISSIONS_MAP[p].length;
-    }
-    if (n) { Object.assign(s.stock, { armado: 4, grava: 60 }); s.mix = { found: R.treeOf(Object.keys(s.cities), true) }; }
-    else { Object.assign(s.stock, { grava: 60, hierro: 24, niquel: 12, agua: 18, gas: 6 }); s.story.made = { grava: 60 }; }
-    return s;
-  }
-  for (const [id, c] of Object.entries(R.CITIES)) {
-    const el = document.createElement('button');
-    el.className = 'mini'; el.textContent = c.short; el.dataset.map = id;
-    el.addEventListener('click', () => { startTest(mapSave(id)); showCity(); });
-    $('map-cities').appendChild(el);
-  }
   $('test-resume').addEventListener('click', () => { const s = storedTest(); if (s) startTest(Object.assign(freshSave(), s)); $('title').scrollTop = 0; });
   $('test-back').addEventListener('click', endTest);
-  $('lab-fill').addEventListener('click', () => { if (!mine) return; for (const m of ALL_MATS) save.stock[m] = Math.max(60, save.stock[m]); persist(); refreshStock(); if (save.map) return showCity(); showTaller(); $('taller').scrollTop = 0; });
+  $('lab-fill').addEventListener('click', () => { if (!mine) return; for (const m of ALL_MATS) save.stock[m] = Math.max(60, save.stock[m]); persist(); refreshStock(); showCity(); });
 
 
-  // ---------- taller: tres pestañas (con la fábrica en la ciudad, las máquinas no están aquí) ----------
-  const TABS = ['mesa', 'maquinas', 'robot'];
+  // ---------- taller: la mesa y el robot (las máquinas están en la ciudad) ----------
+  const TABS = ['mesa', 'robot'];
   let tab = 'mesa';
   function openTab(id) {
-    tab = save.map && id === 'maquinas' ? 'mesa' : id;
+    tab = id;
     for (const t of TABS) { $('p-' + t).classList.toggle('hidden', t !== tab); $('tab-' + t).setAttribute('aria-selected', t === tab); }
   }
   $('t-tabs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { openTab(b.dataset.tab); R.audio.init(); R.audio.play('catch'); refreshTaller(); } });
   const put = (el, text) => { if (el.textContent !== text) el.textContent = text; };
-
-  // ---------- máquinas ----------
-  const cards = {};
-  let lockKey = '';
-  const lockState = () => R.MACHINES.map((m) => +R.machineLocked(m, save)).join('');
-  function buildTaller() {
-    lockKey = lockState();
-    const box = $('t-machines');
-    box.innerHTML = '';
-    for (const k in cards) delete cards[k];
-    for (const m of R.MACHINES) {
-      if (R.machineLocked(m, save)) continue;
-      const el = document.createElement('div');
-      el.className = 'mach';
-      el.innerHTML = '<canvas width="80" height="80"></canvas><div class="mi"><div class="mh"><b></b><span></span></div><div class="m-bar"><s></s></div><div class="small m-why"></div>' +
-        `<div class="m-row">Hasta <button data-a="-1" aria-label="Guardar menos">−</button><b></b><button data-a="1" aria-label="Guardar más">+</button>${m.gesture ? '<button data-a="g" class="gest"></button>' : ''}</div></div>`;
-      el.querySelector('.mh b').textContent = m.name;
-      if (m.gesture) el.querySelector('.gest').textContent = m.gestureName + ' ★';
-      el.querySelector('.m-row').addEventListener('click', (e) => {
-        const b = e.target.closest('button'); if (!b) return;
-        R.audio.init();
-        if (b.dataset.a === 'g') return openGesture(m);
-        if (!workshop.changeLimit(m.id, +b.dataset.a)) return;
-        workshop.work(); R.audio.play('catch'); persist(); refreshTaller();
-      });
-      box.appendChild(el);
-      const [less, more, gest] = el.querySelectorAll('.m-row button');
-      cards[m.id] = { el, cv: el.querySelector('canvas').getContext('2d'), recipe: el.querySelector('.mh span'), bar: el.querySelector('.m-bar s'), why: el.querySelector('.m-why'), limit: el.querySelector('.m-row b'), less, more, gest };
-    }
-    const wait = R.MACHINES.filter((m) => m.pop && R.savePop(save) < m.pop);
-    $('t-locked').innerHTML = (Object.keys(cards).length ? '' : '<p>Aún no hay máquinas. Descubre algo en la mesa y se pondrá en marcha la que lo fabrica.</p>') +
-      wait.map((m) => `<p><b>${m.name}.</b> ${m.locked} Con ${m.pop} humanos.</p>`).join('');
-  }
-  function refreshMachines() {
-    for (const m of R.MACHINES) {
-      const c = cards[m.id]; if (!c) continue;
-      const j = workshop.job(m.id), lim = workshop.limit(m.id), w = j ? '' : workshop.block(m);
-      put(c.recipe, `${R.recipeText({ in: m.in, out: R.machineOut(m, save) })} · ${Math.round(m.time / (workshop.speed || 1))}\u00a0s`);
-      c.bar.style.width = j ? Math.min(100, (j.t / m.time) * 100) + '%' : '0';
-      put(c.why, j ? 'Trabajando.' : w === 'parada' ? 'Parada.' : w === 'tope' ? `En pausa: ya tienes ${lim}.` : w ? `Espera más ${matLabel(w, 2)}${save.stock[w] ? `: guarda ${workshop.spare(w)} para otras cosas` : ''}.` : '');
-      put(c.limit, !lim ? 'parada' : lim === 999 ? 'sin límite' : `${lim}`);
-      c.less.disabled = !lim; c.more.disabled = lim === 999;
-      if (c.gest) c.gest.disabled = !workshop.canGesture(m);
-    }
-  }
 
   // ---------- mesa de fusiones ----------
   const SHELVES = [['base', 'Cae en la lluvia'], ['medio', 'Siguen reaccionando'], ['robot', 'Finales para el robot'], ['ciudad', 'Finales para la ciudad']];
@@ -857,20 +812,20 @@
     const m = story && story.mission;
     tableSay('Toca dos elementos', '', [m && m.el && !fusion.has(m.el) ? m.text + '.' : 'Si reaccionan, sale uno nuevo, que también reacciona. Puedes tocar dos veces el mismo.']);
   }
-  const maker = (id) => R.MACHINES.find((m) => m.opens === id && !m.pop);
+  const maker = (id) => R.MACHINES.find((m) => m.out[id]); // la primera: hormigonera y electrolizador llegan después
+  const built = (id) => { const m = maker(id); return !!m && city.list(m.id).length > 0; };
   function actsOf(id) {
     const t = R.TREE[id].t, acts = [];
-    if (t === 'ciudad') acts.push(['city', id, 'Ir a la ciudad']);
+    if (t === 'ciudad' || (maker(id) && !built(id))) acts.push(['city', id, 'Ir a la ciudad']);
     if (t === 'robot' && fusion.count(id)) acts.push(['mount', id, fusion.d.on === id ? 'Quitar' : 'Montar']);
     if (fusion.byHand(id)) acts.push(['make', id, `Hacer ${t === 'robot' || /a$/.test(R.elName(id)) ? 'otra' : 'otro'} (${fFrom(id).toLowerCase()})`]);
     return acts;
   }
   function whatFor(id) {
-    const t = R.TREE[id].t, m = maker(id);
+    const t = R.TREE[id].t, m = maker(id), name = m && m.name.toLowerCase();
     if (t === 'robot') return fusion.d.on === id ? 'El robot la lleva puesta.' : 'Pieza para el robot: dura una lluvia.';
     if (t === 'ciudad') return 'Ya se puede construir.';
-    if (m) return save.map ? `Lo hace la máquina «${m.name}», que se construye en la ciudad.` : `La máquina «${m.name}» lo hace sola.`;
-    return id === 'oxigeno' ? 'Ahora el fusor de hielo también lo guarda.' : '';
+    return !m ? '' : built(id) ? `Ya lo hace tu ${name}.` : `Para más, construye un${/a$/.test(name) ? 'a' : ''} ${name}.`;
   }
   function leftText(id) {
     const n = fusion.open(id).length;
@@ -886,12 +841,12 @@
   // cuando algo sale: qué es, y qué se puede hacer ahora con ello
   function tell(res) {
     const id = res.id, t = R.TREE[id].t, n = fusion.open(id).length;
-    tableSay((res.fresh ? '¡Nuevo! ' : '+1 ') + R.elName(id), t, [tale(id), res.fresh && !fusion.missing.length ? 'Y con esto lo has descubierto todo, por ahora.' : whatFor(id), fusion.isFinal(id) ? '' : res.fresh && n ? `Y también reacciona: ${n > 1 ? `${n} fusiones nuevas` : '1 fusión nueva'}.` : leftText(id)], actsOf(id));
+    tableSay((res.fresh ? '¡Nuevo! ' : '+1 ') + R.elName(id), t, [tale(id), res.fresh && !fusion.missing.length ? '¡Lo has descubierto todo, por ahora!' : whatFor(id), fusion.isFinal(id) ? '' : res.fresh && n ? `Y también reacciona: ${n > 1 ? `${n} fusiones nuevas` : '1 fusión nueva'}.` : leftText(id)], actsOf(id));
   }
   function missing(id) {
     const m = maker(id);
     R.audio.play('thud');
-    tableSay(`Te falta ${fLow(id)}`, 'bad', [R.TREE[id].t === 'base' ? 'Cae en la lluvia.' : m ? `Lo hace la máquina «${m.name}».` : `Se hace aquí: ${fFrom(id).toLowerCase()}.`], m || R.TREE[id].t === 'base' ? [] : actsOf(id));
+    tableSay(`Te falta ${fLow(id)}`, 'bad', [R.TREE[id].t === 'base' ? 'Cae en la lluvia.' : m ? whatFor(id) : `Se hace aquí: ${fFrom(id).toLowerCase()}.`], R.TREE[id].t === 'base' ? [] : actsOf(id));
   }
   async function pick(id) {
     if (fBusy) return;
@@ -940,7 +895,7 @@
   }
   function refreshTable() {
     if (fBusy) return;
-    const k = JSON.stringify([fA, fB, fOut, fusion.d.found.length, fusion.d.tried.length, save.at, !!save.map, Object.keys(save.cities).length, Math.round(lookNow() * 10)]);
+    const k = JSON.stringify([fA, fB, fOut, fusion.d.found.length, fusion.d.tried.length, save.at, Object.keys(save.cities).length, Math.round(lookNow() * 10)]);
     if (k !== fKey) {
       fKey = k;
       for (const [slot, id] of [['f-a', fA], ['f-b', fB]]) { $(slot).innerHTML = id ? R.matIcon(id) : ''; $(slot).classList.toggle('full', !!id); $(slot).style.visibility = fOut ? 'hidden' : ''; }
@@ -1038,29 +993,15 @@
     }
   }
 
-  let stockKey = '';
   function refreshTaller() {
     if (tab === 'mesa') return refreshTable();
-    if (tab === 'robot') { refreshRobot(); return refreshPieces(); }
-    if (lockKey !== lockState()) buildTaller();
-    const list = ALL_MATS.filter((m) => shown(m) && (R.MATS.includes(m) || R.PRODUCTS.includes(m))), key = list.map((m) => m + save.stock[m]).join(',');
-    if (key !== stockKey) {
-      stockKey = key;
-      $('t-stock').innerHTML = list.map((m) => `<div class="${R.PRODUCTS.includes(m) ? 'prod' : ''}">${R.matIcon(m)}<span>${R.MAT_INFO[m].short || R.MAT_INFO[m].name}</span><b>${save.stock[m]}</b></div>`).join('');
-    }
-    refreshMachines();
+    refreshRobot(); refreshPieces();
   }
 
   const sceneCtx = $('t-scene').getContext('2d');
   function updateTaller(t) {
-    const look = lookNow(), busy = save.map ? plant.list.some((b) => b.on) : workshop.jobs() > 0;
-    if (tab === 'maquinas') for (const m of R.MACHINES) {
-      const c = cards[m.id]; if (!c) continue;
-      const j = workshop.job(m.id);
-      R.drawMachine(c.cv, m.id, t, !!j, workshop.flash[m.id] || 0, false, look, j ? j.t / m.time : 0);
-    }
-    R.drawRoom(sceneCtx, t, look, save.at, busy || fBusy);
-    workshop.takeProduced(); // lo que se hace a la vista no sale en el aviso
+    const look = lookNow();
+    R.drawRoom(sceneCtx, t, look, save.at, fBusy);
     refreshTaller();
   }
 
@@ -1069,15 +1010,11 @@
     if (finalPending()) return showFinal();
     state = 'taller';
     R.setPaint(gifts()); R.setLook(lookNow()); // el robot de la sala
-    buildTaller();
-    $('taller').classList.toggle('map', !!save.map);
-    const p = (save.map ? plant : workshop).takeProduced(), note = save.workshop.note;
-    const items = Object.entries(p).filter(([, v]) => v > 0).map(([k, v]) => `+${v} ${matLabel(k, v)}`);
-    const news = $('t-news');
-    news.classList.toggle('hidden', !items.length && !note);
-    news.textContent = note ? 'El taller ha cambiado. En la mesa juntas dos elementos y descubres otros, piezas para el robot y edificios. Lo que ya sabías hacer sigue descubierto. Las máquinas ahora trabajan solas.' + (note.back ? ` Los brazos ya no hacen falta: te devolvemos ${note.back} bloques.` : '')
-      : items.length ? 'Mientras no mirabas, las máquinas hicieron: ' + items.join(', ') + '.' : '';
-    if (note) { delete save.workshop.note; persist(); }
+    // a quien viene de antes de la mesa se le cuenta una vez
+    const note = save.note && save.note.mesa, news = $('t-news');
+    news.classList.toggle('hidden', !note);
+    news.textContent = note ? 'El taller ha cambiado. En la mesa juntas dos elementos y descubres otros, piezas para el robot y edificios. Lo que ya sabías hacer sigue descubierto, y las máquinas están ahora en la ciudad.' : '';
+    if (note) { delete save.note.mesa; persist(); }
     if (!fBusy) clearTable();
     openTab(where || tab);
     showOnly('taller');
@@ -1088,10 +1025,11 @@
   // gestos opcionales
   let gesture = null, gestureM = null, gestureShown = false;
   const gcv = $('g-canvas'), gctx = gcv.getContext('2d');
-  function openGesture(m) {
-    if (!workshop.canGesture(m)) return;
-    gesture = R.makeGesture(m.gesture); gestureM = m; gestureShown = false;
-    workshop.hold = m.id; // la máquina espera mientras haces el gesto
+  function openGesture(b) {
+    if (!plant.canGesture(b)) return;
+    R.audio.init();
+    gesture = R.makeGesture(machineOf(b).gesture); gestureM = b; gestureShown = false;
+    plant.hold = b; // la máquina espera mientras haces el gesto
     $('g-title').textContent = gesture.title;
     $('g-help').textContent = gesture.help;
     $('g-result').textContent = '';
@@ -1099,9 +1037,9 @@
     showOnly('gesture');
   }
   function closeGesture() {
-    if (gesture && !gestureShown) workshop.applyGesture(gestureM, 'fallo');
-    gesture = null; workshop.hold = null; persist();
-    showTaller();
+    if (gesture && !gestureShown) plant.applyGesture(gestureM, 'fallo');
+    gesture = null; plant.hold = null; persist();
+    showCity(); view.sel = { c: gestureM.c, r: gestureM.r }; refreshCity();
   }
   function updateGesture(dt) {
     if (!gesture) return;
@@ -1111,8 +1049,8 @@
     gesture.draw(gctx, lookNow());
     if (gesture.done && !gestureShown) {
       gestureShown = true;
-      workshop.hold = null;
-      workshop.applyGesture(gestureM, gesture.done);
+      plant.hold = null;
+      plant.applyGesture(gestureM, gesture.done);
       $('g-result').textContent = R.GESTURE_TEXT[gesture.done];
       R.audio.play(gesture.done === 'perfecto' ? 'end' : gesture.done === 'bien' ? 'catch' : 'stun');
       persist();
@@ -1131,7 +1069,6 @@
   gcv.addEventListener('pointercancel', gup);
   gcv.addEventListener('contextmenu', (e) => e.preventDefault());
   $('g-close').addEventListener('click', closeGesture);
-  buildTaller();
   buildRobot();
 
   // ---------- bucle ----------
@@ -1139,11 +1076,10 @@
   function frame(now) {
     const dt = Math.min(0.05, (now - lastT) / 1000);
     lastT = now;
-    // el taller trabaja en todas las pantallas
-    workshop.speed = city.machineSpeed;
-    if (save.map) { if (plant.update(dt)) persist(); } else if (workshop.update(dt)) { R.audio.play('chain', 2); persist(); }
+    // las máquinas trabajan en todas las pantallas
+    if (plant.update(dt)) persist();
     saveT += dt;
-    if (saveT > 2) { saveT = 0; if (workshop.jobs()) persist(); }
+    if (saveT > 2) { saveT = 0; if (plant.list.some((b) => b.on)) persist(); }
     if (game && state !== 'taller' && state !== 'gesture' && state !== 'ciudad' && state !== 'final') {
       if (countT > 0) countT -= dt;
       else if (state !== 'results' && state !== 'pausa') game.update(dt);
@@ -1154,14 +1090,14 @@
       R.outlineText = false;
     }
     $('btn-pause').classList.toggle('hidden', state !== 'rain' || !game || game.ended || countT > 0);
-    if (state === 'ciudad') { view.update(dt); ctx.setTransform(R.PX, 0, 0, R.PX, 0, 0); ctx.imageSmoothingEnabled = false; view.draw(ctx); refreshCity(); refreshMachine(); }
+    if (state === 'ciudad') { view.update(dt); ctx.setTransform(R.PX, 0, 0, R.PX, 0, 0); ctx.imageSmoothingEnabled = false; view.draw(ctx); refreshCity(); refreshMachine(now / 1000); }
     if (state === 'final' && ending) ending(dt);
     if (state === 'taller') updateTaller(now / 1000);
     if (state === 'gesture') updateGesture(dt);
     updateMusic();
     if (cycleT >= 0) cycleT += dt;
     uiT += dt;
-    if (uiT > 0.25) { uiT = 0; if (!save.map && workshop.work()) persist(); if (state !== 'rain') refreshMissions(); const n = state === 'rain' ? 0 : fusion.ready; $('badge').textContent = n ? n : ''; }
+    if (uiT > 0.25) { uiT = 0; if (state !== 'rain') refreshMissions(); const n = state === 'rain' ? 0 : fusion.ready; $('badge').textContent = n ? n : ''; }
     requestAnimationFrame(frame);
   }
 
@@ -1190,5 +1126,5 @@
   };
 
   // acceso para pruebas automáticas
-  R._debug = { get game() { return game; }, get state() { return state; }, get workshop() { return workshop; }, get save() { return save; }, get city() { return city; }, get plant() { return plant; }, get fusion() { return fusion; }, get view() { return view; }, get story() { return story; }, travel, startRain, showTaller, showCity, useSave };
+  R._debug = { get game() { return game; }, get state() { return state; }, get save() { return save; }, get city() { return city; }, get plant() { return plant; }, get fusion() { return fusion; }, get view() { return view; }, get story() { return story; }, travel, startRain, showTaller, showCity, useSave };
 })();
