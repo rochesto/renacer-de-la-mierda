@@ -258,7 +258,13 @@
     const raw = { hierro: ['metal', 118], niquel: ['metal', 131, GOLD], agua: ['ice', 125], gas: ['gas', 97], sal: ['salt', 121] }[m];
     if (raw) return (icons[m] = makeMeteor(raw[0], 3.6, raw[1], 0.8, raw[2]));
     const p = new Px(11, 11, 5.5, 5.5), out = 0x141020, f = (s) => pal(s).map(hex);
-    if (m === 'grava') {
+    if (R.ALLOYS && R.ALLOYS[m]) {
+      // lingote facetado con el color de la aleación y su marca
+      const c = parseInt(R.ALLOYS[m].color.slice(1), 16);
+      p.draw(-5, -5, 5, 5, (x, y) => Math.abs(x) + Math.abs(y) * 0.8 < 4.6 && Math.abs(y) < 4, (x, y) => R.art.mix(c, x + y < -1.5 ? 0xffffff : x + y > 2 ? 0x201830 : c, x + y < -1.5 ? 0.6 : x + y > 2 ? 0.45 : 0));
+      const mark = { armado: [[-1.5, -2, 0.5, 4], [1, -2, 0.5, 4], [-2, 0, 4, 0.5]], bateria: [[0, -2, 1, 2], [-1, 0, 2, 0.5], [-1, 0, 1, 2]], blindado: [[-2, -2, 4, 0.5], [-2, 1.5, 4, 0.5], [-2, -2, 0.5, 4], [1.5, -2, 0.5, 4]], termo: [[-1.5, -1.5, 0.5, 3], [0, -1.5, 0.5, 3], [1.5, -1.5, 0.5, 3]], nacar: [[-1, -1, 2, 2]], vivo: [[-0.5, -2, 1, 4], [-2, -0.5, 4, 1]] }[m];
+      for (const q of mark) p.rect(...q, m === 'nacar' ? 0xffffff : 0x2a2038);
+    } else if (m === 'grava') {
       const C = f('94582c c88a48 eeb86c ffecb4');
       for (const [x, y, a, b] of [[0.6, -1.8, 2.6, 2.1], [-2.3, 1.7, 2.4, 2.2], [2.4, 2.1, 2.3, 1.9]]) p.ball(x, y, a, b, C, 0, 0x58301c);
     } else if (m === 'carbon') {

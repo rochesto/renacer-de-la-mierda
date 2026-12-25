@@ -115,8 +115,8 @@ Si el sistema pide menos movimiento, no hay destellos, congelación ni temblor.
   encargo va antes. El primer brazo es gratis; los demás cuestan bloques: 3 más la mitad de los que tengas.
   Medido (16 partidas por caso, un bot que compra 15 brazos): 46 y 50 lluvias, frente a 45 y 49 sin brazos.
   Cobrarlos en acero y níquel alargaba el juego un 40%.
-- **En prueba: la fábrica dentro de la ciudad** (`js/plant.js`, Laboratorio, solo Piedra). Sustituye a la
-  lista de máquinas, los brazos y los encargos. El mapa es de 8 × 8 y las máquinas son edificios que
+- **En prueba: la fábrica dentro de la ciudad** (`js/plant.js` y `js/region.js`, Laboratorio, las cinco ciudades). Sustituye a la
+  lista de máquinas, los brazos y los encargos. El mapa es de 10 × 10 y las máquinas son edificios que
   trabajan solos y suben hasta nivel 3 (2: el doble de rápida; 3: además 1 extra cada 3 trabajos).
   - *Vecinas* (pegadas por un lado): horno → fusor (−2 hielo), fusor → hormigonera (−1 agua), prensa →
     hormigonera (−2 grava), fusor → electrolizador (−1 agua), electrolizador → horno (−1 hierro y −1
@@ -126,6 +126,20 @@ Si el sistema pide menos movimiento, no hay destellos, congelación ni temblor.
     la casa lo limpia. Siempre llega al menos uno.
   - *Hogar completo* (casa con una máquina y un huerto o mural al lado): +1 humano por lluvia, hasta 3.
   - Mover es gratis.
+  - *Cámara*: dos dedos o los botones + y − acercan y alejan; arrastrar mueve. Un toque corto elige.
+  - *Terreno*: se empieza con 20 casillas (más en la costa) y se compran parcelas de 2 × 2 pegadas a lo tuyo:
+    5 bloques la primera, y luego uno más cada vez y hormigón armado. Las esquinas piden aleaciones de
+    ciudades posteriores.
+  - *Aleaciones* (mesa del taller, por descubrir, 4 + 4 → 2): armado (acero + bloque), baterías (agua +
+    níquel), blindado (acero + vidrio), térmica (bloque + calor), nácar (coral + vidrio), vivo (agua + núcleo).
+  - *Volver atrás*: la estación de tren de cada ciudad pide la aleación de la siguiente y luego manda 3-12
+    de su producto por lluvia mientras estás en otra. Grandes obras con efecto en todas: reloj (Piedra, +1
+    humano), acueducto (Desierto, +3 agua y +2 oxígeno), observatorio (Helada, +15% de cámara lenta) y
+    puerto (Costa, trenes +50%). Hay misiones que lo piden en cada ciudad.
+  - *Drones*: hasta 3, te siguen a todas las ciudades. Tareas: recoger 10 de lo que falte, reparar,
+    fusionar (3 + 3 en vez de 4 + 4) o rehacer la última pieza.
+  - Medido (8 partidas completas por opción): 39 lluvias a mano y 40 con drones y estaciones. Automatizar
+    ahorra acciones, no lluvias. Antes salía a 48, porque los drones no te seguían.
   - Medido (64 partidas, hasta 12 humanos y 15% de atmósfera): 7,7 lluvias colocando bien y 9,0 al azar.
     Con solo ahorro de material, el sitio no cambiaba nada: el ritmo lo marcan los humanos que llegan.
 - Al volver al taller, un aviso dice qué se hizo mientras no mirabas.

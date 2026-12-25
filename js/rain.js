@@ -159,7 +159,7 @@
       // pieza de la mesa de mezclas: charge es lo que le queda (las de oleada se recargan en cada una)
       this.piece = cfg.piece ? cfg.piece.id : null; this.bait = cfg.piece ? cfg.piece.bait : null;
       this.charge = USES[this.piece] || 0;
-      this.slowMax = SLOW_MAX * (this.mode.slow || 1) * (this.piece === 'escarcha' ? 1.3 : 1);
+      this.slowMax = SLOW_MAX * (this.mode.slow || 1) * (this.piece === 'escarcha' ? 1.3 : 1) * (this.city && this.city.save && R.countAll(this.city.save, 'observatorio') ? 1.15 : 1);
       this.tips = cfg.tips || null; this.tipNow = null; this.tipT = 0; // avisos ya vistos (se guardan con la partida)
       this.lesson = cfg.lesson ? { step: 0, t: 0 } : null;
       this.waves = this.lesson ? 2 : WAVES;

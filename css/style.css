@@ -251,7 +251,7 @@ h3 { margin: 0; font-size: 17px; color: #ffd24d; }
 .ice { color: #8fdcff; }
 #test-on { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; max-width: 320px; box-sizing: border-box; padding: 6px 10px; background: rgba(20,22,31,0.85); border: 2px dashed #ffd24d; font-size: 13px; text-align: left; }
 #test-on.hidden { display: none; }
-#test-cities { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.cities { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
 #test-resume { margin-bottom: 8px; }
 #novedades { background: rgba(5,6,12,0.94); }
 #n-title { text-align: center; }
@@ -274,3 +274,14 @@ h3 { margin: 0; font-size: 17px; color: #ffd24d; }
 #install .small { text-align: center; }
 #pass-code { display: block; width: 100%; margin: 6px 0; padding: 6px; font: 16px ui-monospace, Menlo, Consolas, monospace; background: #0a0d16; color: #e8ecf5; border: 2px solid var(--edge); resize: none; -webkit-user-select: text; user-select: text; }
 #pass .small { margin: 6px 0; }
+
+/* mapa grande: acercar, alejar y almacén apretado */
+.c-zoom { display: none; }
+#ciudad.map .c-zoom { display: flex; flex-direction: column; gap: 6px; position: absolute; right: 8px; bottom: calc(44% + 10px); pointer-events: auto; }
+.c-zoom button { width: 40px; height: 40px; padding: 0; font-size: 22px; background: rgba(10,10,24,0.75); color: #fff; border: 2px solid var(--edge); box-shadow: none; }
+#ciudad.map #c-stock { grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); }
+#ciudad.map #c-stock span:not(.ic) { display: none; }
+#ciudad.map #c-stock div { justify-content: space-between; }
+.mini.on { background: #ffd24d; color: #1a1220; box-shadow: 0 4px 0 #9c7a2a; }
+.piece.alloy { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; align-items: center; }
+.piece.alloy .mb { grid-column: 1 / 3; }

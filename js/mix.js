@@ -35,37 +35,53 @@
   const RECIPES = {};
   for (const [id, p] of Object.entries(R.PIECES)) RECIPES[key(...p.mix)] = id;
 
+  // con la fábrica en la ciudad, un producto y otra cosa dan una aleación (js/region.js)
+  const alloyOf = (a, b) => Object.keys(R.ALLOYS).find((k) => key(...R.ALLOYS[k].mix) === key(a, b));
+  const isRaw = (a, b) => R.MATS.includes(a) && R.MATS.includes(b);
+
   class Mix {
     constructor(save) {
       this.save = save;
       const d = (this.d = save.mix && typeof save.mix === 'object' ? save.mix : (save.mix = {}));
       if (!d.have || typeof d.have !== 'object') d.have = {};
-      for (const k of ['known', 'tried']) d[k] = Array.isArray(d[k]) ? d[k] : [];
+      for (const k of ['known', 'tried', 'alloys']) d[k] = Array.isArray(d[k]) ? d[k] : [];
       d.known = d.known.filter((id) => R.PIECES[id]);
+      d.alloys = d.alloys.filter((id) => R.ALLOYS[id]);
       if (!R.PIECES[d.on] || !(d.have[d.on] > 0)) d.on = null;
       if (!R.MATS.includes(d.bait)) d.bait = 'hierro';
     }
     // piezas que se pueden hacer con lo que cae en las ciudades visitadas
     get open() { return Object.keys(R.PIECES).filter((id) => !R.PIECES[id].from || R.cityVisited(this.save, R.PIECES[id].from)); }
+    get openAlloys() { return this.save.map ? Object.keys(R.ALLOYS).filter((id) => !R.ALLOYS[id].from || R.cityVisited(this.save, R.ALLOYS[id].from)) : []; }
     get left() { return this.open.filter((id) => !this.d.known.includes(id)).length; }
+    get leftAlloys() { return this.openAlloys.filter((id) => !this.d.alloys.includes(id)).length; }
+    cost(a, b) { return isRaw(a, b) ? R.MIX_COST : R.FUSE_COST; }
     count(id) { return this.d.have[id] || 0; }
-    canMix(a, b) { return !!a && !!b && a !== b && this.save.stock[a] >= R.MIX_COST && this.save.stock[b] >= R.MIX_COST; }
+    canMix(a, b) { return !!a && !!b && a !== b && this.save.stock[a] >= this.cost(a, b) && this.save.stock[b] >= this.cost(a, b); }
     tried(a, b) { return this.d.tried.includes(key(a, b)); }
     // qué falta para acertar con alguno de los dos; cada vez una pista distinta si hay varias
     hint(a, b) {
       const out = [];
-      for (const id of this.open) if (!this.d.known.includes(id)) for (const m of [a, b]) if (R.PIECES[id].hint[m]) out.push(R.PIECES[id].hint[m]);
+      if (!isRaw(a, b)) for (const id of this.openAlloys) if (!this.d.alloys.includes(id)) for (const m of [a, b]) if (R.ALLOYS[id].hint[m]) out.push(R.ALLOYS[id].hint[m]);
+      if (isRaw(a, b)) for (const id of this.open) if (!this.d.known.includes(id)) for (const m of [a, b]) if (R.PIECES[id].hint[m]) out.push(R.PIECES[id].hint[m]);
       return out.length ? out[this.d.tried.length % out.length] : 'Con esto no sale nada útil.';
     }
     mix(a, b) {
       if (!this.canMix(a, b)) return null;
-      const id = RECIPES[key(a, b)], st = this.save.stock, d = this.d, n = id ? R.MIX_COST : R.MIX_LOSS;
+      const alloy = this.save.map ? alloyOf(a, b) : null, id = alloy || RECIPES[key(a, b)], st = this.save.stock, d = this.d, n = id ? this.cost(a, b) : R.MIX_LOSS;
       st[a] -= n; st[b] -= n;
       if (!id) {
         const text = this.hint(a, b);
         if (!this.tried(a, b)) d.tried.push(key(a, b));
         return { ok: false, text };
       }
+      if (alloy) {
+        const first = !d.alloys.includes(id);
+        if (first) d.alloys.push(id);
+        st[id] = (st[id] || 0) + R.FUSE_GIVES;
+        return { ok: true, alloy: true, id, fresh: first };
+      }
+      d.last = id;
       const fresh = !d.known.includes(id);
       if (fresh) d.known.push(id);
       d.have[id] = this.count(id) + 1;

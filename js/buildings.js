@@ -357,6 +357,98 @@
     p.rect(CX - 2.5, ly - 5.5, 5, 5, LIT[1]); p.rect(CX - 1, ly - 4.5, 2, 3, 0xffffff); for (const x of [-2.5, 2]) p.rect(CX + x, ly - 5.5, 0.5, 5, C[0]);
     for (let i = 0; i < 3; i += 0.5) p.rect(CX - 3.5 + i, ly - 6 - i, 7 - i * 2, 0.5, Q[i < 1 ? 1 : 2]);
   };
+  // ---------- máquinas de otras ciudades y edificios de la región ----------
+  const G4 = [0x2c8c9c, 0x5cd4dc, 0xb0f8f4, 0xffffff];
+  Object.assign(DRAW, {
+    vidrio(p, t, lv) {
+      const n = lv || 1, by = BY - 1.5, M = STEEL(t), Y = ramp(t, '7c5430 a87c44 d0a864 ecd098', 'a87840 d0a058 f0c880 ffe8b8', 'c8842c f0b048 ffd478 fff0c0');
+      slab(p, t, 12.5);
+      const hole = (u, v) => { const q = Math.hypot((u - 5.5) / 3, (v - 4) / 2.6); return q > 1.2 ? -1 : q > 1 ? M[1] : v > 4.5 ? 0xffa040 : 0xfff0a0; };
+      prism(p, CX, by, 11, 11, 7 + n, over((u, v, b) => step(0.65, Y, 0.4, b), hole), (u, v, b) => step(0.3, Y, 0.4, b), Y[3]);
+      const y = by - 13 - n;
+      p.ball(CX, y - 2, 4.5 + n * 0.6, 4 + n * 0.5, G4, 0.4, G4[0]); p.rect(CX - 2, y - 4, 1.5, 1.5, 0xffffff);
+      for (let i = 0; i < n; i++) prism(p, CX - 6 + i * 6, by - 1 + (i === 1 ? 1.5 : 0), 2, 0.8, 4, G4[2], G4[1], G4[3]);
+      if (n > 2) tube(p, CX + 7, by - 14, 1.6, 8, M, 0.4, () => 1, 0x1c1418);
+    },
+    caldera(p, t, lv) {
+      const n = lv || 1, by = BY - 1.5, M = STEEL(t), Q = ramp(t, '3c1c18 6c3024 98482c bc6c40', '541c24 943038 cc4c44 f07c64', '7c1c30 c43040 f45850 ff9880');
+      slab(p, t, 12.5); prism(p, CX, by, 11, 11, 2.5, M[2], M[1], M[3]);
+      tube(p, CX, by - 7, 6.5, 9 + n, Q, 0.5, (v) => 1 - 0.1 * v, M[2]);
+      p.draw(CX - 5, by - 15, CX + 5, by - 4, (x, y) => Math.hypot(x - CX, y - by + 8.5) < 3.2, (x, y) => (Math.hypot(x - CX, y - by + 8.5) > 2.5 ? M[0] : y > by - 8 ? 0xfff0a0 : 0xff8c30));
+      for (let i = 0; i < n; i++) { const x = CX + [-4, 4, 0][i], y = by - 15 - n + (i === 2 ? 1 : 0); tube(p, x, y, 1.6, 6, M, 0.4, () => 1, 0x1c1418); }
+      for (const [x, y] of [[-8, -4], [-6.5, -3], [-8, -5.5]]) p.ball(CX + x, by + y, 1.4, 1.2, 0x2a2638, 0);
+    },
+    vivero(p, t, lv) {
+      const n = lv || 1, by = BY - 1.5, M = STEEL(t), A = [0x14648c, 0x2c9cc0, 0x64d0e0];
+      slab(p, t, 12.5);
+      const h = 7 + n * 1.5, glass = (d) => (u, v, b) => (v > h - 0.8 || u < 0.5 || u > 10.5 ? M[3] : step(0.3 + v * 0.05 + d, A, 0.5, b));
+      prism(p, CX, by, 11, 11, h, glass(0.2), glass(0), (a, b, d) => (a < 0.8 || b < 0.8 || a > 10.2 || b > 10.2 ? M[4] : step(0.6 + (noise(a, b, 2, 8) - 0.5) * 0.5, A, 0.6, d)));
+      for (const [x, y, k] of [[-7, -1, 1], [-3, 0, 1.4], [3, 0, 1.2], [7, -2, 1]].slice(0, n + 1)) for (const [a, b, c, d] of [[-0.5, -5, 1, 5], [-2, -3.5, 1, 2], [-2, -2, 2, 1], [1, -4.5, 1, 2.5], [0, -2.5, 2, 1]]) p.rect(CX + x + a * k, by + y - Math.abs(x) / 2 + b * k - 0.5, c * k, d * k, 0xff6a70);
+      if (n > 1) for (const [x, y] of [[-4, 0], [3, -2], [0, 2]]) { p.ball(CX + x, by - h - 5.5 + y, 1.8, 1.4, [0xc83c54, 0xff6a70, 0xffc8bc], 0.4); }
+    },
+    ensambla(p, t, lv) {
+      const n = lv || 1, by = BY - 1.5, M = STEEL(t);
+      slab(p, t, 12.5);
+      prism(p, CX, by, 11, 11, 5, (u, v) => (v > 1.5 && v < 3.5 ? (u % 2.5 < 1.2 ? 0x5cf0c8 : 0x14302c) : M[2]), (u, v) => (v > 1.5 && v < 3.5 ? (u % 2.5 < 1.2 ? 0x2c9c84 : 0x14302c) : M[1]), M[3]);
+      p.ball(CX, by - 11, 3 + n * 0.5, 3 + n * 0.5, [0x14504c, 0x2c9c84, 0x5cf0c8, 0xd0fff0], 0.4);
+      for (const [x, d] of [[-8, 1], [8, -1], [0, 0]].slice(0, Math.min(3, n + 1))) {
+        const y0 = by - 10 - (d ? 0 : 6);
+        for (let i = 0; i <= 14; i++) p.rect(R.snap(CX + x + (d * i) / 4), R.snap(y0 - 5 * Math.sin((i / 14) * 2.2) - (d ? 2 : 0)), 1.5, 1.5, i > 11 ? 0xffffff : 0xffc83c);
+        p.rect(CX + x - 1, y0 - 1, 2.5, 2, M[1]);
+      }
+    },
+    drones(p, t) {
+      const by = BY - 1.5, M = STEEL(t);
+      slab(p, t, 12.5);
+      prism(p, CX, by, 11, 11, 6, (u, v) => (u > 2.5 && u < 8.5 && v < 4.5 ? (v % 1.5 < 0.5 ? M[0] : M[1]) : M[3]), M[1], (a, b) => { const q = Math.hypot(a - 5.5, b - 5.5); return q < 4 && q > 3 ? 0xffd24d : (Math.abs(a - 5.5) < 0.5 && q < 2) || (Math.abs(b - 5.5) < 0.5 && q < 2) ? 0xffd24d : 0x3c4c5c; });
+      const y = by - 17;
+      p.ball(CX, y, 3, 2, [0x8090a0, 0xdce8f4, 0xffffff], 0); p.rect(CX - 1, y - 0.5, 2, 1, 0x5ff4ff);
+      for (const x of [-5.5, 5.5]) { p.rect(CX + Math.min(0, x), y - 1.5, 5.5, 0.5, M[1]); p.rect(CX + x - 2.5, y - 2.5, 5, 0.5, 0xffffff); }
+    },
+    estacion(p, t) {
+      const by = BY - 1.5, Q = ramp(t, '4c2420 7c3828 a8543c c87c5c', '6c2c2c a44440 d86c58 f8a088', '8c2c3c d04850 ff7c70 ffb8a0'), M = STEEL(t);
+      slab(p, t, 12.5);
+      prism(p, CX + 2, by - 5.5, 10, 5, 9, (u, v) => { const c = windowAt(u % 3.3, v, 0.8, 2, 1.8, 3.5, 0xffe8c0, LIT); return c >= 0 ? c : Q[2]; }, Q[1], Q[3]);
+      prism(p, CX + 2, by - 14.5, 3, 3, 5, Q[3], Q[1], 0x4c5c78); p.ball(CX + 0.5, by - 18, 1.4, 1.4, 0xffffff, 0);
+      // vía y tren
+      for (let i = 0; i < 11; i++) p.rect(CX - 11 + i * 1.8, by - 5.5 + i * 0.9, 1, 1, 0x3c2820);
+      prism(p, CX - 1, by - 1.5, 7, 3, 4, (u, v) => (v > 1.8 && v < 3.2 && u % 2.2 > 0.8 ? 0x8cecff : 0x3c78d8), 0x2850a0, 0x7cb0ff);
+    },
+    reloj(p, t) {
+      const by = BY - 1.5, C = concrete(t), Q = ramp(t, '3c2420 5c3428 844830', '1c4468 2c6c94 4ca0c0', '1c4c9c 2c78d8 5cb0ff');
+      slab(p, t, 12.5); prism(p, CX, by, 10, 10, 3, C[3], C[1], C[2]);
+      const face = (u, v) => { const q = Math.hypot(u - 3, v - 10.5); return q < 2.4 ? ((Math.abs(u - 3) < 0.4 && v > 10.5) || (Math.abs(v - 10.5) < 0.4 && u > 3) ? 0x201820 : 0xfffce8) : q < 3 ? 0xffc83c : -1; };
+      const win = (u, v) => windowAt(u, v, 2, 3, 2, 3.5, C[0], LIT);
+      prism(p, CX, by - 5, 6, 6, 14, over((u, v) => (v % 5 < 0.5 ? C[1] : C[3]), face, win), over((u, v) => (v % 5 < 0.5 ? C[0] : C[1]), face, win), C[2]);
+      for (let i = 0; i < 7; i += 0.5) p.rect(CX - 6.5 + i, by - 20 - i, 13 - 2 * i, 0.5, Q[i % 2 < 1 ? 1 : 2]);
+      p.rect(CX - 0.5, by - 28, 1, 2, 0xffc83c);
+    },
+    acueducto(p, t) {
+      const by = BY - 1.5, C = ramp(t, '5c4430 8c6c4c b89468 dcc090', '8c6c48 b89464 dcbc88 f8e4b8', 'a87c4c d8ac70 f8d49c fff4d0');
+      slab(p, t, 12.5);
+      const arch = (dark) => (u, v) => { const a = u % 6.5 - 3.25; return v < 8 && Math.abs(a) < 2 && (v < 6 || Math.hypot(a, v - 6) < 2) ? -1 : v % 2 < 0.5 ? C[0] : dark ? C[1] : C[2 + ((u * 0.7 | 0) % 2)]; };
+      prism(p, CX + 6, by - 3, 18, 3, 12, arch(false), arch(true), (a, b) => (b > 0.8 && b < 2.4 ? 0x4cc8f8 : C[3]));
+      for (let i = 0; i < 12; i++) p.rect(CX + 5.5 + (i % 2) * 0.5, by - 13 + i * 0.85, 2, 1, i % 3 ? 0x5cd0ff : 0xe0fcff);
+      p.ball(CX + 7, by - 3.5, 3, 1.5, 0x4cc8f8, 0);
+    },
+    observatorio(p, t) {
+      const by = BY - 1.5, C = concrete(t), M = STEEL(t);
+      slab(p, t, 12.5);
+      tube(p, CX, by - 7, 7.5, 9, C, 0.5, () => 1, C[2]);
+      p.draw(CX - 9, by - 26, CX + 9, by - 14, (x, y) => Math.hypot(x - CX, (y - by + 15) * 1.05) < 8 && y < by - 14, (x, y, b) => step(0.75 - (x - CX) * 0.06, M, 0.5, b));
+      p.draw(CX - 2, by - 25, CX + 5, by - 15, (x, y) => Math.abs((x - CX - 1.5) - (by - 15 - y) * 0.1) < 1.6 && y > by - 22.5, 0x14182c);
+      for (let i = 0; i < 9; i += 0.5) p.rect(CX + 1 + i * 0.7, by - 19 - i, 2.5, 2.5, i > 7 ? 0x8cf0ff : 0xffc83c);
+      for (const x of [-5, -1, 3]) p.rect(CX + x, by - 10, 1.5, 2.5, LIT[1]);
+    },
+    puerto(p, t) {
+      const by = BY - 1.5, M = STEEL(t);
+      slab(p, t, 12.5); prism(p, CX, by, 11, 11, 2, 0xa06c40, 0x70482a, 0xc08c58);
+      [[-5, -3, 0xe84c50], [-5, -7, 0x3c8ce8], [1, -5, 0xffc03c], [4, -8, 0x3cc878]].forEach(([x, y, c]) => prism(p, CX + x, by + y, 4, 2.5, 3.5, c, mix(c, 0x140c1c, 0.35), mix(c, 0xffffff, 0.3)));
+      p.rect(CX + 5, by - 26, 1.5, 16, 0xf0a020); p.rect(CX - 9, by - 26, 19, 1.5, 0xf0a020); p.rect(CX + 5, by - 28.5, 1.5, 3, 0xffd060);
+      for (let i = 0; i < 9; i++) { p.rect(CX - 8 + i * 1.5, by - 26 - i / 4, 1, 0.5, 0xffd060); }
+      p.rect(CX - 6, by - 24.5, 0.5, 6, M[1]); prism(p, CX - 5, by - 15, 3, 2, 3, 0xe84c50, 0x9c2c34, 0xff9088);
+    },
+  });
   const W0 = (t) => key(t, '#8c603a', '#c08c58', '#f0b464');
 
   // lo que queda de un edificio destruido
@@ -451,6 +543,11 @@
         if (foam) return 0xf0fffc;
         if (Math.sin(y * 2.2 + noise(x, y, 7, 45) * 9) > 0.965) return A[3];
         return step(0.4 + ((ci + ri) % 2) * 0.06 + (3 - (c + r) * 0.35) * 0.05 + (noise(x, y * 2, 5, 46) - 0.5) * 0.5, A.slice(0, 3), 0.5, b);
+      }
+      if (kind === 'monte') { // sin limpiar: tierra, cascotes y el borde de cada parcela
+        if ((c % 2 < 0.05 || r % 2 < 0.05) && (Math.floor((c + r) * 6) % 2)) return T[2];
+        const q = noise(c * 14, r * 14, 2.6, 61);
+        return q > 0.74 ? T[1] : q > 0.7 ? 0x1c1418 : step(0.25 + (noise(c * 14, r * 14, 6, 62) - 0.5) * 0.7, D, 0.6, b);
       }
       if (kind === 'muelle') {
         if (edge < 0.05) return P[0];

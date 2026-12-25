@@ -79,8 +79,10 @@
       <details id="lab">
         <summary>Laboratorio (pruebas de diseño)</summary>
         <p><b>Partidas de prueba</b></p>
-        <button id="test-map" class="mini">NUEVO: la fábrica en la ciudad</button>
-        <div id="test-cities"></div>
+        <p class="small">NUEVO: la fábrica en la ciudad. Empieza en:</p>
+        <div id="map-cities" class="cities"></div>
+        <p class="small">El juego como está ahora. Empieza en:</p>
+        <div id="test-cities" class="cities"></div>
         <button id="test-resume" class="mini hidden"></button>
         <button id="lab-fill" class="mini hidden">Llenar el almacén (solo en la de prueba)</button>
         <p class="small">Empieza una partida de prueba con las ciudades anteriores terminadas. La tuya se queda guardada y vuelves cuando quieras.</p>
@@ -119,7 +121,7 @@
       <div id="t-stock" class="stock"></div>
       <div id="t-mix" class="hidden">
         <h3>Mesa de mezclas</h3>
-        <p class="small">Junta 6 de dos materiales. Si sale una pieza, el robot la gasta en una lluvia.</p>
+        <p id="x-intro" class="small">Junta 6 de dos materiales. Si sale una pieza, el robot la gasta en una lluvia.</p>
         <div id="x-mats"></div>
         <button id="x-go"></button>
         <p id="x-msg" role="status"></p>
@@ -148,6 +150,7 @@
         <div class="c-atm"><span id="c-atm-bar"></span></div>
         <span id="c-atm-text" class="small"></span>
       </header>
+      <div class="c-zoom"><button id="z-in" aria-label="Acercar">+</button><button id="z-out" aria-label="Alejar">−</button></div>
       <div class="c-panel">
         <div class="mission"></div>
         <div id="c-stock" class="stock"></div>
@@ -202,6 +205,7 @@
   <script src="js/city.js"></script>
   <script src="js/story.js"></script>
   <script src="js/plant.js"></script>
+  <script src="js/region.js"></script>
   <script src="js/main.js"></script>
   <script src="js/app.js"></script>
 </body>

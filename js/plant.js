@@ -8,7 +8,7 @@
   const WORKERS = 1 / 2, BIG = 1 / 3; // producto extra por trabajo: con vecinos humanos y en el nivel 3
   const HOMES_MAX = 3;               // hogares completos que cuentan
   const FAST = 2;                    // velocidad desde el nivel 2
-  R.PLANT_LEVELS = [null, null, { bloque: 6 }, { bloque: 10, acero: 2 }];
+  R.PLANT_LEVELS = [null, null, { bloque: 6 }, { bloque: 8, armado: 2 }];
 
   Object.assign(R.BUILDINGS, {
     prensa: { machine: true, smoke: true, name: 'Prensa', short: 'Prensa', cost: { grava: 10 }, desc: 'Hace bloques de piedra.' },
@@ -54,7 +54,7 @@
     // humo: molesta a las casas pegadas, salvo que tengan un huerto o un mural al lado.
     // Una casa con una máquina (trabajo) y un huerto o mural al lado es un hogar completo y atrae gente
     smoky(b) { return this.around(b).some((o) => R.BUILDINGS[o.type].smoke); }
-    clean(b) { return this.around(b).some((o) => o.type === 'huerto' || o.type === 'mural'); }
+    clean(b) { return this.around(b).some((o) => o.type === 'huerto' || o.type === 'mural' || R.BUILDINGS[o.type].green); }
     get homes() { return this.city.list('vivienda').filter((b) => this.ok(b)); }
     bad(b) { return this.smoky(b) && !this.clean(b); }
     complete(b) { return this.clean(b) && this.around(b).some((o) => R.BUILDINGS[o.type].machine); }
@@ -114,7 +114,7 @@
     }
     // mover es gratis: así se puede probar
     move(b, c, r) {
-      if (this.city.at(c, r) || c < 0 || r < 0 || c >= this.city.n || r >= this.city.n) return false;
+      if (this.city.at(c, r) || c < 0 || r < 0 || c >= this.city.n || r >= this.city.n || !this.owns(c, r) || this.city.sea(c, r)) return false;
       b.c = c; b.r = r; this.city.version++;
       return true;
     }
