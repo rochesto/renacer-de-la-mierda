@@ -19,12 +19,12 @@ Prototipo jugable de las fases de **Lluvia**, **Taller** y **Ciudad**, sin motor
   Se empieza con los materiales de la lluvia y hay 56 descubrimientos: piezas para el robot (en dorado) y
   edificios (en azul).
 - **Ciudad**: cuadrícula isométrica con máquinas, planta de atmósfera, vivienda, huerto y mural.
-  Las máquinas trabajan solas: pegadas a otras se ahorran material, y cerca de las casas ganan trabajadores pero echan humo.
+  Va por manzanas: lo que comparte manzana trabaja junto. Los cuatro colores (casas, trabajo, vida y barrio) atraen gente; cuatro iguales hacen un distrito.
   Avanza un turno al acabar cada lluvia: produce, sube la atmósfera y llegan humanos.
   Lo que cae al suelo durante la lluvia avería o destruye edificios, que se reparan aquí.
 - **Ciudad de piedra**: 21 misiones que enseñan el juego, con una primera lluvia guiada y un final.
 - **Ciudad del desierto**: arena, horno de vidrio, cúpulas que protegen, bloques de pisos, molinos y viento que arrastra el material.
-- **Ciudad helada**: carbón, caldera, estufas que deshielan lo que tienen alrededor, invernaderos, una torre láser que ayuda en la lluvia y ventiscas en las que el robot patina.
+- **Ciudad helada**: carbón, caldera, estufas que deshielan su manzana, invernaderos, una torre láser que ayuda en la lluvia y ventiscas en las que el robot patina.
 - **Ciudad de la costa**: sal, vivero de coral, muelles que ganan terreno al mar, barcos de pesca, un hospital, un faro y mareas que frenan al robot pero también los golpes.
 - **Capital de las máquinas**: satélites que atraen a los demás, centinelas a los que convencer, casas para máquinas y humanos, un reactor y el monumento a la paz con el final del juego.
 - **Volver atrás**: estaciones que mandan material a las demás ciudades, grandes obras que ayudan en todas y drones.
@@ -98,7 +98,8 @@ js/music.js     la música: un tema por ciudad, por capas
 js/fx.js        efectos de romper y recoger (solo dibujo y sonido)
 js/rain.js      la fase de Lluvia (reglas, física, dibujo)
 js/workshop.js  las recetas de las máquinas y las reglas de los gestos
-js/plant.js     las máquinas de la ciudad: trabajo, vecinas, humo y niveles
+js/plant.js     las máquinas de la ciudad: trabajo, niveles y mover edificios
+js/blocks.js    las manzanas: colores, distritos, humo, manos y consejos
 js/region.js    lo que une las ciudades: terreno, aleaciones, trenes, grandes obras y drones
 js/migrate.js   convierte las partidas de versiones anteriores
 js/city.js      la Ciudad: edificios, turnos, daño y vista isométrica

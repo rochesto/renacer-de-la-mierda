@@ -25,7 +25,7 @@
     for (const m of ALL_MATS) if (typeof save.stock[m] !== 'number') save.stock[m] = 0;
     R.migrate(save); }
   // las partidas de antes se convierten: se guarda una copia de cómo estaban
-  if (save.runs && save.map !== 3) try { localStorage.setItem(SAVE_KEY + (save.map === 2 ? '.vetas' : '.taller'), localStorage.getItem(SAVE_KEY)); } catch (e) { /* sin almacenamiento */ }
+  if (save.runs && save.map !== 4) try { localStorage.setItem(SAVE_KEY + (save.map === 3 ? '.manzanas' : save.map === 2 ? '.vetas' : '.taller'), localStorage.getItem(SAVE_KEY)); } catch (e) { /* sin almacenamiento */ }
   fixSave();
   let fusion = new R.Fusion(save); // antes que lo demás: dice qué está descubierto
   let city = new R.City(save);
@@ -292,7 +292,8 @@
   const arrived = () => city.id !== 'piedra' && !save.story.news && save.story.step === 0;
   const moved = () => !!save.note && save.note.city !== undefined;
   const veins = () => !!save.note && !!save.note.veins;
-  const newsPending = () => moved() || veins() || arrived();
+  const blocks = () => !!save.note && !!save.note.blocks; // de cuando no había manzanas
+  const newsPending = () => moved() || veins() || blocks() || arrived();
   let newsNext = null;
   function newsIcon(cv, id) {
     const c = cv.getContext('2d'), [kind, what] = id.split(':'), look = lookNow();
@@ -307,14 +308,19 @@
     else if (kind === 'wind') [[4, 8, 17], [2, 14, 23], [7, 20, 16], [3, 25, 12]].forEach(([x, y, w], i) => { dot(i % 2 ? '#d9a85c' : '#f5dc9a', x, y, w, 1.5); dot('#ffffff', x + w, y - 1, 1.5, 3.5); });
     else if (kind === 'snow') for (let i = 0; i < 22; i++) dot(i % 3 ? '#ffffff' : '#8cd8ff', (i * 7.3 + i * i) % 26, (i * 5.7) % 29, 1.5 + (i % 2), 1.5 + (i % 2));
     else if (kind === 'tide') for (let x = 0; x < 28; x += 0.5) { const y = 13 + Math.sin(x * 0.7) * 2; dot('#1c6c94', x, y, 0.5, 19); dot('#38a4bc', x, y, 0.5, 7); dot('#f0fff4', x, y, 0.5, 1.5); }
+    else if (kind === 'manz') what.split(',').forEach((k, i) => { // una manzana con sus colores
+      const x0 = 14 + [0, -6.5, 6.5, 0][i], y0 = 12.5 + [-3.25, 0, 0, 3.25][i], col = R.KINDS[k].color;
+      for (let x = -6; x < 6; x += 0.5) { const e = (6 - Math.abs(x + 0.25)) / 2; dot('rgba(0,0,0,0.45)', x0 + x, y0 + e, 0.5, 5); dot(col, x0 + x, y0 - e, 0.5, 2 * e); dot(col, x0 + x, y0 + e, 0.5, 3); dot(x < 0 ? 'rgba(0,0,0,0.18)' : 'rgba(0,0,0,0.36)', x0 + x, y0 + e, 0.5, 3); }
+    });
     else if (kind === 'mat') { c.canvas.style.display = 'none'; c.canvas.insertAdjacentHTML('afterend', `<span class="n-mat">${R.matIcon(what)}</span>`); }
   }
   function showNews(next) {
     state = 'novedades'; newsNext = next;
-    const note = moved() && save.note, fresh = !note && veins(), list = fresh ? Object.keys(R.CITIES).filter((id) => R.cityVisited(save, id) && !(id === city.id && arrived())).flatMap((id) => R.NEWS_VEINS[id]) : !note ? R.NEWS[city.id] : [['bld:prensa', note.city ? 'Tus máquinas ya están puestas' : 'Las máquinas, en la ciudad', (note.city ? 'Las hemos colocado gratis en sitios libres. Toca una para ver qué hace, mejorarla o moverla.' : 'Se construyen como un edificio y trabajan solas con lo que recoges.') + (note.back ? ` Los brazos ya no hacen falta: te devolvemos ${note.back} bloques.` : '')]].concat(R.NEWS.piedra.slice(1).filter((x) => !R.NEWS_VEINS.piedra.includes(x)));
-    if (note) delete note.city; else if (fresh) delete save.note.veins; else save.story.news = true;
+    const note = moved() && save.note, fresh = !note && veins(), tidy = !note && !fresh && blocks() && save.note.blocks, list = tidy ? BLOCK_NEWS(tidy) : fresh ? Object.keys(R.CITIES).filter((id) => R.cityVisited(save, id) && !(id === city.id && arrived())).flatMap((id) => R.NEWS_VEINS[id]) : !note ? R.NEWS[city.id] : [['bld:prensa', note.city ? 'Tus máquinas ya están puestas' : 'Las máquinas, en la ciudad', (note.city ? 'Las hemos colocado gratis en sitios libres. Toca una para ver qué hace, mejorarla o moverla.' : 'Se construyen como un edificio y trabajan solas con lo que recoges.') + (note.back ? ` Los brazos ya no hacen falta: te devolvemos ${note.back} bloques.` : '')]].concat(R.NEWS.piedra.slice(5).filter((x) => !R.NEWS_VEINS.piedra.includes(x)));
+    if (note) delete note.city; else if (fresh) delete save.note.veins; else if (tidy) delete save.note.blocks; else save.story.news = true;
     persist();
-    $('n-title').textContent = note ? 'EL TALLER SALE A LA CALLE' : fresh ? 'VETAS Y EDIFICIOS NUEVOS' : city.def.name.toUpperCase();
+    $('n-title').textContent = note ? 'EL TALLER SALE A LA CALLE' : fresh ? 'VETAS Y EDIFICIOS NUEVOS' : tidy ? 'LA CIUDAD, POR MANZANAS' : city.def.name.toUpperCase();
+    $('n-tidy').classList.toggle('hidden', !tidy); $('n-ok').textContent = tidy ? 'La ordeno yo' : 'Entendido';
     const box = $('n-list'); box.innerHTML = '';
     for (const [icon, title, text] of list) {
       const el = document.createElement('div');
@@ -326,6 +332,10 @@
     showOnly('novedades');
     $('novedades').scrollTop = 0;
   }
+  $('n-tidy').addEventListener('click', () => { R.tidySave(save); city.version++; persist(); R.audio.play('end'); $('n-ok').click(); });
+  const BLOCK_NEWS = ({ stoves, ice }) => R.NEWS.piedra.slice(1, 5).concat([['bld:prensa', 'Las mejoras se notan', 'Los niveles, los ingenieros, la escuela, el generador y el reactor ya no dan prisa a las máquinas: dan más producto.']],
+    ice ? [['bld:estufa', 'La ciudad helada', `Ahora cada estufa deshiela su manzana. La hemos recolocado${stoves ? ` y te regalamos ${stoves} estufa${stoves > 1 ? 's' : ''}` : ''} para que no se te hiele nada.`]] : [],
+    [['bld:mural', 'Tu ciudad', 'Conservas todos tus edificios, pero se colocaron con las reglas de antes. ¿Los ordeno yo o prefieres moverlos tú? Mover es gratis.']]);
   $('n-ok').addEventListener('click', () => { const f = newsNext || showCity; newsNext = null; f(); });
 
   function showCity() {
@@ -347,10 +357,11 @@
       const m = machineOf(b), of = Object.assign({}, m && m.in, m && m.out, m && plant.levelCost(b), city.repairCost(b));
       CITY_MATS = ALL_MATS.filter((k) => of[k] !== undefined && shown(k));
     }
-    const key = [save.at, story.finished, city.version, sel ? sel.c + ':' + sel.r : '-', view.moving ? 1 : 0, CITY_MATS.map((m) => save.stock[m])].join('|');
+    const key = [save.at, story.finished, city.version, sel ? sel.c + ':' + sel.r : view.tip || '-', view.moving ? 1 : 0, sel ? '' : running(), CITY_MATS.map((m) => save.stock[m])].join('|');
     if (key === cityKey) return;
+    if (cityKey.split('|')[3] !== key.split('|')[3]) document.querySelector('.c-panel').scrollTop = 0; // otra casilla: se lee desde arriba
     cityKey = key;
-    $('ciudad').classList.toggle('sel', !!sel);
+    $('ciudad').classList.toggle('sel', !!sel); $('ciudad').classList.toggle('one', !!b); // con un edificio elegido, lo suyo va arriba
     const h = city.d.humans, rules = R.CITY_RULES;
     const extra = Math.round(totalAtm() * 100) - city.atm;
     $('c-name').textContent = (city.def.name.length > 20 ? city.def.short : city.def.name).toUpperCase();
@@ -361,11 +372,19 @@
       `<div>${R.matIcon(m)}<span>${R.MAT_INFO[m].short || R.MAT_INFO[m].name}</span><b>${save.stock[m]}</b></div>`).join('');
 
     const box = $('c-info');
-    const act = (fn, snd) => () => { if (fn()) { R.audio.play(snd); persist(); refreshCity(); } };
+    // si con esto se completa una manzana, se celebra
+    const good = () => plant.quarters.filter((q) => q.full || q.same).map((q) => q.a + ',' + q.b);
+    const act = (fn, snd) => () => {
+      const was = good();
+      if (!fn()) return;
+      const fresh = good().find((k) => !was.includes(k));
+      if (fresh) view.cheer(...fresh.split(',').map(Number));
+      R.audio.play(fresh ? 'end' : snd); persist(); refreshCity();
+    };
     const sea = sel && city.sea(sel.c, sel.r);
     const wild = sel && !city.owns(sel.c, sel.r);
     if (view.moving) {
-      box.innerHTML = `<div><b>Mover: ${R.BUILDINGS[view.moving.type].name}.</b> Toca una casilla vacía. Si tocas otra cosa, se queda donde está.</div>`;
+      box.innerHTML = `<div><b>Mover: ${R.BUILDINGS[view.moving.type].name}.</b> Toca otra casilla. Si hay un edificio, se cambian el sitio.</div>`;
     } else if (wild) {
       const [pa, pb] = plant.parcel(sel.c, sel.r), can = plant.canClear(pa, pb), cost = plant.landCost(pa, pb), far = plant.landLater(pa, pb);
       box.innerHTML = `<div><b>Terreno sin limpiar</b></div><div class="small">${can ? 'Son 4 casillas más para construir.' + (far ? ` Este rincón pide ${R.MAT_INFO[far].name.toLowerCase()}: se descubre en una ciudad más avanzada.` : '') : 'Está lejos: compra antes un terreno de al lado.'}</div>` + (can ? '<div class="actions"></div>' : '');
@@ -378,8 +397,9 @@
     } else if (sea && !city.canPier(sel.c, sel.r)) {
       box.innerHTML = '<div><b>Mar</b></div><div class="small">Está lejos de la orilla. Construye antes un muelle al lado.</div>';
     } else if (sel && !b) {
-      box.innerHTML = '<b>Máquinas</b><div class="build"></div><b>Edificios</b><div class="build"></div><b class="b-sp">Automatizar y grandes obras</b><div class="build"></div>';
-      const grids = box.querySelectorAll('.build');
+      // primero, los colores que le faltan a esta manzana
+      const q = plant.quarter(...plant.parcel(sel.c, sel.r)), kinds = Object.keys(R.KINDS), order = sea ? [] : [...q.lack, ...q.kinds];
+      box.innerHTML = (sea ? '' : blockHtml(q)) + (sea ? kinds : order).map((k) => `<div class="b-h" style="--k:${R.KINDS[k].color}"><b>${R.KINDS[k].name}</b><span>${R.KINDS[k].does}</span></div><div class="build" data-k="${k}"></div>`).join('') + '<div class="build" data-k="suelo"></div>';
       let secret = 0, any = 0; // lo que se podría construir aquí, pero falta descubrirlo en la mesa
       for (const [type, d] of Object.entries(R.BUILDINGS)) {
         if (!city.offers(type) || !!(d.pier || d.boat) !== !!sea || city.full(type)) continue; // en el mar solo caben muelles y barcos
@@ -387,7 +407,8 @@
         any++;
         const open = city.unlocked(type);
         const el = document.createElement('button');
-        el.innerHTML = `<canvas width="56" height="64"></canvas><b>${d.short}</b><span class="cost">${open ? costHtml(city.cost(type)) : `Con ${d.pop} humanos`}</span>`;
+        if (d.kind) el.style.borderLeftColor = R.KINDS[d.kind].color;
+        el.innerHTML = `<canvas width="56" height="64"></canvas><b>${d.short}</b><div class="b-t"><span class="gist">${gist(type)}</span><span class="cost">${open ? costHtml(city.cost(type)) : `Con ${d.pop} humanos`}</span></div>`;
         el.title = d.desc;
         el.disabled = !open || !city.canPay(city.cost(type));
         if (open) {
@@ -396,28 +417,22 @@
         }
         R.drawBuildingIcon(el.querySelector('canvas').getContext('2d'), type, lookNow());
         el.addEventListener('click', act(() => city.build(type, sel.c, sel.r), 'thud'));
-        grids[d.machine ? 0 : d.special ? 2 : 1].appendChild(el);
+        box.querySelector(`.build[data-k="${d.kind || 'suelo'}"]`).appendChild(el);
       }
-      for (const g of grids) if (!g.children.length) { g.previousSibling.remove(); g.remove(); }
+      for (const g of box.querySelectorAll('.build')) if (!g.children.length) { if (g.previousSibling && g.previousSibling.className === 'b-h') g.previousSibling.remove(); g.remove(); }
       if (secret) {
         box.insertAdjacentHTML('beforeend', `<div class="small">${any ? '' : `<b>Aún no sabes construir nada${sea ? ' sobre el mar' : ' aquí'}.</b> `}${secret > 1 ? `Quedan ${secret} por descubrir` : 'Queda 1 por descubrir'} en la mesa de fusiones.</div><div class="actions"><button class="mini">Ir a la mesa</button></div>`);
         box.lastChild.firstChild.addEventListener('click', () => showTaller('mesa'));
       }
     } else if (b) {
       const d = R.BUILDINGS[b.type];
-      box.innerHTML = `<div><b>${d.name}</b>${b.state === rules.OK ? '' : ` <span class="no">${b.state === rules.RUIN ? 'en ruinas' : 'con averías'}: no funciona</span>`}${city.frozen(b) ? ' <span class="ice">Helado: necesita una estufa al lado</span>' : ''}</div><div class="small">${d.desc}${city.covered(b) ? " <span class=\"yes\">Protegido por una cúpula.</span>" : ""}</div><div class="actions"></div>`;
+      box.innerHTML = `<div class="b-name"><b>${d.name}</b><em style="--k:${R.KINDS[d.kind].color}">${R.KINDS[d.kind].name}</em></div>` +
+        (b.state === rules.OK ? '' : `<div class="no">${b.state === rules.RUIN ? 'En ruinas' : 'Con averías'}: no funciona ni cuenta en su manzana.</div>`) + (city.frozen(b) ? '<div class="ice">Helado: no funciona. Necesita una estufa en su manzana.</div>' : '') +
+        `<div class="small">${d.desc}${city.covered(b) ? ' <span class="yes">Protegido por una cúpula.</span>' : ''}</div>${blockHtml(plant.quarterOf(b))}<div class="actions"></div>`;
       const row = box.lastChild;
       {
         const say = [];
-        for (const { l } of plant.helps(b)) say.push(['yes', l.text]);
-        for (const { l } of plant.gives(b)) say.push(['yes', l.text]);
-        if (d.machine) say.push(plant.workers(b) ? ['yes', 'los vecinos trabajan aquí: 1 extra cada 2 trabajos'] : ['', 'sin trabajadores: necesita una casa habitada al lado']);
-        if (d.beds) {
-          if (plant.complete(b)) say.push(['yes', 'hogar completo: atrae a un humano más en cada lluvia']);
-          else if (plant.bad(b)) say.push(['no', 'le llega humo: viene un humano menos en cada lluvia. Pon al lado un huerto o un mural']);
-          else say.push(['', `para ser un hogar completo le falta al lado ${plant.clean(b) ? 'una máquina' : plant.around(b).some((o) => R.BUILDINGS[o.type].machine) ? 'un huerto o un mural' : 'una máquina y un huerto o mural'}`]);
-        }
-        if (b.type === 'estacion') { const c = plant.cargo; say.push(['yes', c ? `cuando estés en otra ciudad mandará ${c[1]} ${matLabel(...c)} por lluvia. Sube con el nivel de sus máquinas y con hogares completos` : 'no funciona hasta que la repares']); }
+        if (b.type === 'estacion') { const c = plant.cargo; say.push(['yes', c ? `cuando estés en otra ciudad mandará ${c[1]} ${matLabel(...c)} por lluvia. Sube con el nivel de sus máquinas y con manzanas completas` : 'no funciona hasta que la repares']); }
         if (b.type === 'drones') say.push(['', 'elige su tarea: ' + R.TASKS[b.task || 'recoger'].desc]);
         const cap = (t) => t[0].toUpperCase() + t.slice(1);
         if (d.machine) machineCard(box, b, act);
@@ -435,25 +450,23 @@
       }
       if (d.machine && b.state === rules.OK) {
         const cost = plant.levelCost(b);
-        if (cost) add('mini', `Nivel ${(b.lvl || 1) + 1} (${b.lvl === 2 ? '1 extra cada 3' : 'doble de rápida'}): ${costText(cost)}`, city.canPay(cost), () => plant.level(b), 'end');
+        if (cost) add('mini', `Nivel ${(b.lvl || 1) + 1} (${b.lvl === 2 ? '+67' : '+33'}%): ${costText(cost)}`, city.canPay(cost), () => plant.level(b), 'end');
       }
       if (b.type === 'drones') for (const [k, t] of Object.entries(R.TASKS)) add((b.task || 'recoger') === k ? 'mini on' : 'ghost mini', t.name, true, () => { b.task = k; city.version++; return true; }, 'catch');
       add('mini', 'Mover (gratis)', true, () => { view.moving = b; return true; }, 'catch');
       const back = costText(city.refund(b));
       if (city.canRemove(b)) add('ghost mini', 'Quitar' + (back ? `: +${back}` : ''), true, () => city.remove(b), 'break');
     } else {
-      const n = city.arrivalNeeds();
-      const li = (ok, text) => `<li class="${ok ? 'yes' : 'no'}">${ok ? '✓' : '✗'} ${text}</li>`;
-      const kinds = Object.entries(R.HUMANS).filter(([k]) => h[k]);
-      box.innerHTML = '<div><b>Toca una casilla</b> para construir, reparar o quitar.</div>' +
-        `<div class="small">Humanos por lluvia: hasta <b>${city.coming}</b>${plant.appeal ? ` (${plant.appeal > 0 ? '+' : '−'}${Math.abs(plant.appeal)} por cómo está colocada)` : ''}. Ayudas entre vecinas: <b>${plant.linkCount}</b>.${Object.keys(plant.arriving).length ? ` Trenes por lluvia: <b>${costText(plant.arriving)}</b>.` : ''}</div>` +
-        '<div class="small">Al acabar cada lluvia llegan humanos si hay:</div><ul class="check">' +
-        (city.def.peace ? li(n.paz, `Más máquinas que humanos (${city.machines} y ${city.pop})`) : '') +
-        li(n.casa, `Vivienda libre (${city.free} plaza${city.free === 1 ? '' : 's'})`) +
-        li(n.agua, `${rules.WATER} agua por humano`) +
-        li(n.aire, city.atm >= rules.BREATHABLE ? 'Aire respirable' : `1 oxígeno por humano (o ${rules.BREATHABLE}% de atmósfera)`) + '</ul>' +
-        (city.servicesNeeded ? `<div class="small"><b class="${city.happy ? 'yes' : 'no'}">Servicios ${city.services}/${city.servicesNeeded}</b>: ${city.happy ? 'la ciudad está contenta y atrae a un humano más.' : 'mercado, escuela, bomberos, plaza u hospital. Con bastantes, llega un humano más por lluvia.'}</div>` : '') +
-        kinds.map(([k, i]) => `<div class="small"><b style="color:${i.color}">${i.name} ${h[k]}</b>: ${i.desc}.</div>`).join('');
+      box.innerHTML = forecastHtml();
+      box.querySelectorAll('.fc-r button').forEach((el) => el.addEventListener('click', () => { view.tip = view.tip === el.dataset.k ? '' : el.dataset.k; R.audio.play('shield'); refreshCity(); }));
+      const tip = plant.advice();
+      if (tip) {
+        const el = document.createElement('button');
+        el.className = 'tip'; el.style.setProperty('--k', tip.kind ? R.KINDS[tip.kind].color : '#ff8a8a');
+        el.innerHTML = `<b>Consejo</b><span>${tip.text}. <u>Ver</u></span>`;
+        el.addEventListener('click', () => { view.sel = { c: tip.c, r: tip.r }; view.show(tip.c, tip.r); R.audio.play('shield'); refreshCity(); });
+        box.appendChild(el);
+      }
       for (const id of Object.keys(R.CITIES).filter(canTravel)) {
         const el = document.createElement('button');
         el.className = 'mini travel';
@@ -465,12 +478,56 @@
     }
   }
 
+  // ---------- lo que explica cada color ----------
+  const little = (k) => R.matIcon(k).replace('class="ic"', 'class="ic s"');
+  const folk = {}, one = (kind) => folk[kind] || (folk[kind] = `<i class="ic p" style="background-image:url(${R.personSprite(kind, 0).toDataURL()})"></i>`);
+  // en una línea, qué gasta y qué da un edificio
+  function gist(type) {
+    const m = R.MACHINES.find((o) => o.id === type), side = (o) => Object.entries(o).map(([k, v]) => `<span class="nb">${v}${little(k)}</span>`).join('');
+    return m ? `${side(m.in)}<span class="nb">→</span>${side(R.machineOut(m, save))}` : R.BUILDINGS[type].gist.replace(/(\S*)\{(\w+)\}/g, (_, n, k) => `<span class="nb">${n}${k === 'h' ? one('agricultor') : k === 'm' ? one('maquina') : little(k)}</span>`);
+  }
+  const listed = (l) => l.length > 1 ? l.slice(0, -1).join(', ') + ' y ' + l[l.length - 1] : l[0] || '';
+  // una manzana: qué colores tiene, qué consigue y qué le falta
+  function blockHtml(q) {
+    const K = R.KINDS, say = [], machines = q.on.some((o) => R.BUILDINGS[o.type].machine), homes = q.on.some((o) => R.BUILDINGS[o.type].kind === 'casa'), first = q.kinds[0];
+    if (q.full) say.push(['yes', 'Los 4 colores juntos: viene un humano más en cada lluvia.']);
+    if (q.same) say.push(['yes', `${R.DISTRICTS[q.same].name}: ${R.DISTRICTS[q.same].text}.`]);
+    if (q.smoke) say.push(['no', 'El humo del trabajo molesta en las casas: viene un humano menos. Pon algo de vida.']);
+    if (machines && q.hands) say.push(['yes', 'Los de casa echan una mano: las máquinas dan un 50% más.']);
+    else if (machines && homes) say.push(['', 'Cuando viva alguien en la casa, las máquinas darán un 50% más.']);
+    if (!q.full && !q.same) {
+      const four = q.list.length > 1 && q.kinds.length === 1 && q.on.length === q.list.length;
+      if (q.list.length === 4) say.push(['', `Está llena. Para los 4 colores le falta ${listed(q.lack.map((k) => K[k].lack))}: cambia algo de sitio.`]);
+      else if (!q.list.length) say.push(['', 'Vacía. Junta los 4 colores para atraer a un humano más, o pon 4 iguales para hacer un distrito.']);
+      else say.push(['', `Para los 4 colores le falta ${listed(q.lack.map((k) => K[k].lack))}.${four ? ` O 4 iguales: ${R.DISTRICTS[first].name.toLowerCase()} (${R.DISTRICTS[first].text}).` : ''}`]);
+    }
+    return `<div class="blk"><div class="blk-c">${Object.keys(K).map((k) => `<span class="${q.kinds.includes(k) ? 'on' : ''}" style="--k:${K[k].color}">${K[k].name}</span>`).join('')}</div>${say.map(([c, s]) => `<div class="small ${c}">${s}</div>`).join('')}</div>`;
+  }
+  const running = () => { const l = plant.list.filter((o) => plant.ok(o)); return l.filter((o) => o.on).length + '/' + l.length; };
+  // la próxima lluvia: tres cuentas, una por color, y llegan tantos como la más baja
+  function forecastHtml() {
+    const f = city.forecast(), K = R.KINDS, h = city.d.humans, peace = city.def.peace, tip = view.tip, s = (n) => (n === 1 ? '' : 's');
+    const chip = (k, n, text) => `<button data-k="${k}" class="${k === f.low ? 'low' : ''}" aria-pressed="${tip === k}" style="--k:${K[k].color}"><b>${n}</b><span>${text}</span></button>`;
+    const murals = city.working('mural'), qs = plant.appeal, plus = (n, t) => (n ? `, ${n > 0 ? '+' : '−'}${Math.abs(n)} ${t}` : '');
+    const kinds = Object.entries(R.HUMANS).filter(([k]) => h[k]).map(([k, i]) => `<b style="color:${i.color}">${i.name} ${h[k]}</b>: ${i.desc}.`);
+    const lack = plant.list.map((o) => plant.ok(o) && !o.on && plant.block(o)).filter((k) => R.MAT_INFO[k]), trains = costText(plant.arriving);
+    const text = {
+      casa: `<b>Dónde duermen.</b> Hay ${city.free} plaza${s(city.free)} libre${s(city.free)} de ${city.beds}.${peace ? ` Aquí solo vienen si hay más máquinas que humanos: ahora, ${city.machines} y ${city.pop}.` : ''} ${kinds.join(' ')}`,
+      vida: `<b>Qué beben y respiran.</b> Hay agua para ${f.agua}${f.aire < 99 ? ` y aire para ${f.aire}` : ' y el aire ya se respira'}, con lo que dará la ciudad en la próxima lluvia. Cada humano gasta ${R.CITY_RULES.WATER} de agua${city.atm < R.CITY_RULES.BREATHABLE ? ` y 1 de oxígeno (con ${R.CITY_RULES.BREATHABLE}% de atmósfera ya no hará falta)` : ''}.`,
+      barrio: `<b>Por qué vienen.</b> Uno siempre${plus(murals, murals > 1 ? 'por los murales' : 'por el mural')}${plus(qs, 'por las manzanas')}${plus(city.happy ? 1 : 0, 'por los servicios')}${plus(R.countAll(save, 'reloj') ? 1 : 0, 'por el reloj')}.${city.servicesNeeded ? ` Servicios: <span class="${city.happy ? 'yes' : 'no'}">${city.services} de ${city.servicesNeeded}</span>${city.happy ? '' : ' que piden'}.` : ' A partir de 6 humanos pedirán servicios.'}`,
+      trabajo: `<b>Con qué se construye.</b> ${plant.list.length ? `${running().replace('/', ' de ')} máquinas en marcha.${lack.length ? ` A las demás les falta ${listed([...new Set(lack)].map((k) => R.MAT_INFO[k].name.toLowerCase()))}.` : ''}` : 'Aún no hay máquinas.'}${trains ? ` Trenes por lluvia: ${trains}.` : ''}`,
+    };
+    const now = { casa: peace && f.bots < f.free ? 'Faltan máquinas: construye una nave.' : 'Falta sitio: construye casas.', vida: f.agua <= f.aire ? 'Falta agua.' : 'Falta oxígeno.', barrio: 'Para que quieran venir más: completa manzanas o pon algo morado.' }[f.low];
+    return `<div class="fc"><div class="fc-h"><span>Próxima lluvia</span><b>${f.n ? `+${f.n} humano${s(f.n)}` : 'no viene nadie'}</b></div><div class="fc-r">${chip('casa', f.casa, 'sitio')}${chip('vida', f.vida, 'agua y aire')}${chip('barrio', f.barrio, 'atractivo')}${chip('trabajo', running(), 'trabajando')}</div>` +
+      `<div class="small">${tip ? text[tip] : `Vienen tantos como el más bajo de los tres. ${now}`}</div></div>`;
+  }
+
   // lo que cambia a cada momento en la máquina elegida, sin rehacer los botones
   const machineOf = (b) => R.MACHINES.find((m) => m.id === b.type);
   function machineCard(box, b, act) {
-    const m = machineOf(b), rec = plant.recipe(b), n = b.lvl || 1, el = document.createElement('div');
+    const m = machineOf(b), rec = plant.recipe(b), n = b.lvl || 1, plus = plant.bonus(b), el = document.createElement('div');
     el.className = 'mach';
-    el.innerHTML = `<div class="mc"><canvas width="80" height="80"></canvas></div><div class="mi"><div class="mh"><b>Nivel ${n}${n === 3 ? ' · FÁBRICA' : ''}</b><span>${R.recipeText(rec)} · ${Math.round(rec.time / plant.rate(b))}\u00a0s</span></div><div class="m-bar"><s></s></div><div class="small m-why"></div>` +
+    el.innerHTML = `<div class="mc"><canvas width="80" height="80"></canvas></div><div class="mi"><div class="mh"><b>Nivel ${n}${n === 3 ? ' · FÁBRICA' : ''}</b><span class="gist">${gist(b.type)} · ${rec.time}\u00a0s</span></div><div class="m-x">${plus ? `<b>+${Math.round(plus * 100)}% de producto</b>` : 'Sin producto de más'}${plant.extras(b).map(([t, v, k]) => `<span style="--k:${k ? R.KINDS[k].color : '#8fa0c8'}">${t} +${Math.round(v * 100)}</span>`).join('')}</div><div class="m-bar"><s></s></div><div class="small m-why"></div>` +
       '<div class="m-row">Hasta <button aria-label="Guardar menos">−</button><b></b><button aria-label="Guardar más">+</button></div></div>';
     const [less, more] = el.querySelectorAll('button'), lim = plant.limit(b.type);
     el.querySelector('.m-row b').textContent = !lim ? 'parada' : lim === 999 ? 'sin límite' : lim;
@@ -527,7 +584,12 @@
       view.tap(p.x, p.y);
       if (going) {
         view.moving = null;
-        if (view.sel && plant.move(going, view.sel.c, view.sel.r)) { R.audio.play('thud'); persist(); }
+        const was = plant.fullCount + plant.districts.length;
+        if (view.sel && plant.move(going, view.sel.c, view.sel.r)) {
+          const best = plant.fullCount + plant.districts.length > was;
+          if (best) view.cheer(...plant.parcel(going.c, going.r));
+          R.audio.play(best ? 'end' : 'thud'); persist();
+        }
       }
       R.audio.play('shield');
       refreshCity();
@@ -742,10 +804,13 @@
   // llega con las ciudades anteriores terminadas (sin estación ni grandes obras) y lo que suele tener un jugador a esas alturas
   function testSave(id) {
     const s = freshSave(), ids = Object.keys(R.CITIES), n = ids.indexOf(id);
-    s.map = 3; s.runs = n * 9; s.at = id; s.cities = {}; s.story = { step: 0, made: {} }; s.robot = {}; s.mix = { found: n ? R.treeOf(ids.slice(0, n)) : [] };
-    const own = { piedra: 'prensa', desierto: 'vidrio', helada: 'caldera', costa: 'vivero' };
+    s.map = 4; s.runs = n * 9; s.at = id; s.cities = {}; s.story = { step: 0, made: {} }; s.robot = {}; s.mix = { found: n ? R.treeOf(ids.slice(0, n)) : [] };
     for (const p of ids.slice(0, n)) {
-      const at = [['vivienda', 3, 3], ['huerto', 3, 4], [own[p], 2, 3], ['vivienda', 5, 3], ['mural', 5, 4], ['horno', 6, 3], ['fusor', 6, 4], ['vivienda', 3, 5], ['planta', 2, 5], ['vivienda', 4, 4], ['planta', 5, 2], [p === 'helada' ? 'estufa' : 'escuela', 4, 3]];
+      // tres manzanas, unas completas y otra a medias. En la helada, cada una con su estufa; en la costa, lejos del agua
+      const own = { piedra: 'prensa', desierto: 'vidrio', helada: 'caldera', costa: 'vivero' }[p], o = p === 'costa' ? 2 : 4;
+      const at = [['vivienda', o, o], [own, o + 1, o], ['mural', o + 1, o + 1]].concat(p === 'helada'
+        ? [['estufa', o, o + 1], ['vivienda', 2, 4], ['horno', 3, 4], ['vivienda', 2, 5], ['estufa', 3, 5], ['vivienda', 4, 3], ['huerto', 5, 3], ['planta', 4, 2], ['estufa', 5, 2]]
+        : [['huerto', o, o + 1], ['vivienda', 2, 4], ['horno', 3, 4], ['planta', 2, 5], ['escuela', 3, 5], ['vivienda', 4, 3], ['fusor', 5, 3], ['vivienda', 4, 2], ['planta', 5, 2]]);
       s.cities[p] = { story: { step: R.MISSIONS[p].length, made: {}, seen: true }, city: { atm: 25, humans: { ingeniero: 5, agricultor: 5, artista: 4 }, buildings: at.map(([type, c, r]) => Object.assign({ type, c, r, state: 'ok' }, R.BUILDINGS[type].machine ? { lvl: 2 } : {})) } };
     }
     if (n) {

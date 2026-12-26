@@ -667,14 +667,19 @@
   };
 
   // ---------- suelo de la ciudad ----------
-  // green(c, r): 0 piedra, 1 hierba. Se dibuja una vez y se guarda.
-  R.makePlatform = function (N, TW, TH, look, theme, green, tile = () => '') {
-    const t = clamp(look), S = smooth(t), w = N * TW, h = N * TH + 12, p = new Px(w + 4, h + 4, w / 2 + 2, 2), desert = theme === 'desierto', ice = theme === 'helada', coast = theme === 'costa';
+  // map: medidas del plano (R.STREETS). green(c, r): 0 piedra, 1 hierba. tile(c, r): 'mar', 'muelle', 'monte' (sin comprar) o ''.
+  // rim(c, r): color del edificio que hay en la casilla; kerb(a, b): color del bordillo de una manzana. Se dibuja una vez y se guarda.
+  R.makePlatform = function (map, TW, TH, look, theme, green, tile, rim, kerb) {
+    const memo = (f, m = map.n) => { const l = []; for (let i = 0; i < m * m; i++) l.push(f(Math.floor(i / m), i % m)); return (c, r) => l[c * m + r]; };
+    tile = memo(tile); green = memo(green); rim = memo(rim); kerb = memo(kerb, map.n / 2);
+    const hc = {}, hr = {}; // dónde cae cada punto a lo largo y a lo ancho
+    const N = map.size, n = map.n, t = clamp(look), S = smooth(t), w = N * TW, h = N * TH + 12, p = new Px(w + 4, h + 4, w / 2 + 2, 2), desert = theme === 'desierto', ice = theme === 'helada', coast = theme === 'costa';
     const T = theme === 'capital' ? ramp(t, '1c1a22 2c2a36 403c4a 585464', '3c4860 5c6884 7c88a4 a4b0c4', '6c84b4 94acd8 bcd0f0 ecf4ff') : desert || coast ? ramp(t, '5c3c24 7c5430 9c7040 b88c54', '8c6438 b08448 d0a460 e4c07c', 'b87c3c dca050 f8c46c ffe09c') : ramp(t, '38302e 4c423e 60544c 74665a', '585450 747068 908a7e a8a294', '7c84a0 a0a8c0 c4ccdc e4ecf4');
     const G = ramp(t, '34401c 485828 606c34 7c8444', '2c6034 448040 68a04c 98c060', '1c8c3c 38b848 70e054 b0ff70');
     const A = ramp(t, '1c2c2c 2c4440 446054 64806c', '1c4c74 2c7898 4ca4b8 a4dcd4', '0c60b8 1890dc 30c0ec b0f8ff'), P = ramp(t, '3a2418 54341f 70482a 8c603a', '54341f 7c5030 a06c40 c08c58', '7c4420 a8642c d08c40 f0b464');
     const D = desert ? ramp(t, '34200f 543418 744c26 946838', '54341c 7c5028 a07038 c09050', '7c4418 a86428 d08c40 f0b860') : ramp(t, '1c1412 2e211c 443028 5c4438', '342820 503c2e 70543e 907054', '4a2418 74401f a4602c d08840');
     const SN = ramp(t, '6c6264 8c8280 aca09a c8beb4', '8c9ccc acb8dc d0d8ec f0f0fa', '90c4f8 b8dcff e0f4ff ffffff');
+    const ROAD = theme === 'capital' ? ramp(t, '18161e 24222c 302e3a', '1c2438 283450 34446c', '20305c 2c4478 3c5c98') : ice ? ramp(t, '3c3a40 4c4a50 5c5a60', '5c6c94 7488b0 8ca4c8', '6c8cc0 88acdc a4c8f0') : ramp(t, '241c1a 322826 403430', '34323c 44424e 545260', '3c4460 4a5474 5a668a');
     // en la costa el canto es agua, más oscura hacia el fondo
     const water = (f) => (u, v, b) => (v > 9.3 ? A[3] : step(0.12 + v * 0.07 * f + (noise(u + f * 50, v * 2, 5, 5) - 0.5) * 0.35, A.slice(0, 3), 0.6, b));
     if (coast) prism(p, 0, N * TH + 10, w / 2, w / 2, 10, water(1), water(0.7));
@@ -683,17 +688,39 @@
     p.draw(-w / 2, 0, w / 2, N * TH, null, (x, y, b) => {
       const u = x / (TW / 2), v = y / (TH / 2), c = (v + u) / 2, r = (v - u) / 2;
       if (c < 0 || r < 0 || c >= N || r >= N) return -1;
-      const ci = Math.floor(c), ri = Math.floor(r), fc = c - ci, fr = r - ri, edge = Math.min(fc, fr, 1 - fc, 1 - fr);
-      const kind = tile(ci, ri);
+      map.find(c, hc); map.find(r, hr);
+      const ci = hc.i, ri = hr.i, fc = hc.f, fr = hr.f, edge = Math.min(fc, fr, 1 - fc, 1 - fr);
+      const out = Math.max(hc.out, hr.out); // cuánto se sale de la manzana: 0 dentro, luego el bordillo y la calle
+      let kind = tile(ci, ri);
+      if (out > 0) {
+        // lo que toca este trozo de calle, a los dos lados
+        const near = [tile(hc.i, hr.i), tile(hc.j, hr.i), tile(hc.i, hr.j), tile(hc.j, hr.j)];
+        const own = near.filter((k) => k === '' || k === 'muelle');
+        if (!own.length) kind = near.includes('mar') ? 'mar' : 'monte';
+        else if (kind === '' && out < map.kerb) { const k = kerb(ci >> 1, ri >> 1); return k ? step(0.62 + (x < 0 ? 0.2 : 0) - out * 2, [mix(k, 0, 0.35), k, mix(k, 0xffffff, 0.45)], 0, b) : T[3]; }
+        else {
+          const mid = Math.abs(hc.out - map.half), mir = Math.abs(hr.out - map.half);
+          const line = (hc.out > 0) !== (hr.out > 0) && (hc.out > 0 ? mid : mir) < 0.035 && ((hc.out > 0 ? r : c) * 2.6) % 1 < 0.5;
+          if (own.every((k) => k === 'muelle')) { const q = ((c + r) * 5) % 1; return q < 0.14 ? P[0] : step(0.55 + (noise(c * 14, r * 14, 1.2, 47) - 0.5) * 0.4, P, 0.3, b); }
+          if (line && (t > 0.3 || noise(c * 9, r * 9, 3, 71) > 0.5)) return ice ? SN[3] : theme === 'capital' ? 0x5cf0ff : mix(ROAD[2], 0xfff4c8, 0.4 + 0.6 * t);
+          if (t < 0.55 && Math.abs(noise(c * 14, r * 14, 5, 72) - 0.5) < 0.02 * (1 - t)) return ROAD[0];
+          if ((desert || coast) && noise(c * 14, r * 14, 3.4, 73) > 0.66) return T[1]; // arena que trae el viento
+          if (ice && noise(c * 14, r * 14, 3, 74) > 0.42) return step(0.4 + (noise(c * 14, r * 14, 4, 19) - 0.5) * 0.7, SN, S, b);
+          return step(0.45 + (noise(c * 14, r * 14, 2, 7) - 0.5) * 0.6, ROAD, 0.4, b);
+        }
+      } else if (kind === '' || kind === 'muelle') {
+        const col = rim(ci, ri); // el solar de cada edificio lleva el color de su función
+        if (col && edge < 0.1) return edge < 0.075 ? col : mix(col, 0, 0.45);
+      }
       if (kind === 'mar') {
         // espuma donde toca la orilla o un muelle
-        const foam = [[fc, -1, 0], [1 - fc, 1, 0], [fr, 0, -1], [1 - fr, 0, 1]].some(([d, a, e]) => d < 0.1 + noise(c * 14, r * 14, 1.5, 44) * 0.13 && ci + a >= 0 && ri + e >= 0 && ci + a < N && ri + e < N && tile(ci + a, ri + e) !== 'mar');
+        const foam = [[fc, -1, 0], [1 - fc, 1, 0], [fr, 0, -1], [1 - fr, 0, 1]].some(([d, a, e]) => d < 0.1 + noise(c * 14, r * 14, 1.5, 44) * 0.13 && out === 0 && ci + a >= 0 && ri + e >= 0 && ci + a < n && ri + e < n && tile(ci + a, ri + e) !== 'mar' && (ci + a) >> 1 === ci >> 1 && (ri + e) >> 1 === ri >> 1);
         if (foam) return 0xf0fffc;
         if (Math.sin(y * 2.2 + noise(x, y, 7, 45) * 9) > 0.965) return A[3];
         return step(0.4 + ((ci + ri) % 2) * 0.06 + (3 - (c + r) * 0.35) * 0.05 + (noise(x, y * 2, 5, 46) - 0.5) * 0.5, A.slice(0, 3), 0.5, b);
       }
       if (kind === 'monte') { // sin limpiar: tierra, cascotes y el borde de cada parcela
-        if ((c % 2 < 0.05 || r % 2 < 0.05) && (Math.floor((c + r) * 6) % 2)) return T[2];
+        if (Math.abs(out - map.half) < 0.045 && (Math.floor((c + r) * 6) % 2)) return T[2];
         const q = noise(c * 14, r * 14, 2.6, 61);
         return q > 0.74 ? T[1] : q > 0.7 ? 0x1c1418 : step(0.25 + (noise(c * 14, r * 14, 6, 62) - 0.5) * 0.7, D, 0.6, b);
       }
@@ -713,6 +740,26 @@
       return step(0.5 + ((ci * 3 + ri * 5) % 4) * 0.07 + (noise(c * 14, r * 14, 2, 19) - 0.5) * (0.35 * S + 0.08), T, 0.8 * S, b);
     });
     return p.canvas();
+  };
+
+  // ---------- cúpula sobre una manzana entera ----------
+  // dos lienzos: el cristal, que se pinta casi transparente, y las varillas
+  R.domeSprites = (TW, TH) => {
+    const w = TW + 5, base = TH + 2, top = 30, glass = new Px(2 * w + 4, top + 2 * base, w + 2, top), bars = new Px(2 * w + 4, top + 2 * base, w + 2, top);
+    const up = (x) => -top * Math.sqrt(Math.max(0, 1 - (x / w) ** 2)) + 1, low = (x) => base * 0.8 * Math.sqrt(Math.max(0, 1 - (x / w) ** 2));
+    const box = [-w - 1, -top, w + 1, base + 1];
+    glass.draw(...box, (x, y) => Math.abs(x) < w && y >= up(x) && y <= low(x), (x, y) => (x < 0 && y < up(x * 1.35) + 9 ? 0xffffff : 0x9ce8ff));
+    bars.draw(...box, null, (x, y) => {
+      if (Math.abs(x) >= w) return -1;
+      const u = up(x), l = low(x), near = (a, e = 0.36) => Math.abs(y - a) < e;
+      if (near(u, 0.75) || near(l, 0.5)) return 0xf0fcff;
+      if (y < u || y > l) return -1;
+      const k = (y - 1) / -top, side = Math.sqrt(Math.max(0, 1 - k * k)) * w; // meridianos
+      if (k >= 0) for (const m of [-0.5, 0, 0.5]) if (Math.abs(x - m * side) < 0.3) return 0xc8f0ff;
+      for (const m of [0.36, 0.72]) { const r = Math.sqrt(1 - m * m); if (Math.abs(x) < w * r && near(-top * m + base * 0.8 * r * Math.sqrt(1 - (x / (w * r)) ** 2) * 0.55)) return 0xc8f0ff; }
+      return -1;
+    });
+    return { glass: glass.canvas(), bars: bars.canvas(), dx: w + 2, dy: top };
   };
 
   // ---------- habitantes ----------

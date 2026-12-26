@@ -29,12 +29,6 @@
     { id: 'ensambla', name: 'Ensambladora', opens: 'nucleo', in: { chip: 4 }, out: { nucleo: 1 }, time: 9 },
   ];
 
-  function matName(k) { return (R.MAT_INFO[k] && (R.MAT_INFO[k].short || R.MAT_INFO[k].name)) || k; }
-  R.recipeText = function (m) {
-    const side = (o) => Object.entries(o).map(([k, v]) => `${v} ${(v === 1 && R.MAT_INFO[k] && R.MAT_INFO[k].one) || matName(k).toLowerCase()}`).join(' + ');
-    return `${side(m.in)} → ${side(m.out)}`;
-  };
-
   // solo sale lo que ya se conoce: el fusor no guarda oxígeno hasta que lo descubres
   R.machineOut = (m, save) => Object.fromEntries(Object.entries(m.out).filter(([k]) => R.knows(save, k)));
 

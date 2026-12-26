@@ -5,13 +5,13 @@
 
   // ---------- más máquinas: una por ciudad ----------
   Object.assign(R.BUILDINGS, {
-    vidrio: { machine: true, needs: 'desierto', name: 'Horno de vidrio', short: 'Vidriera', cost: { bloque: 4, acero: 2 }, desc: 'Hace vidrio con arena. No echa humo.' },
-    caldera: { machine: true, smoke: true, needs: 'helada', name: 'Caldera', short: 'Caldera', cost: { bloque: 4, acero: 2 }, desc: 'Hace calor con carbón.' },
-    vivero: { machine: true, green: true, needs: 'costa', name: 'Vivero de coral', short: 'Vivero', cost: { bloque: 4, acero: 2 }, desc: 'Hace coral con sal y agua. Limpia el humo, como un huerto.' },
-    ensambla: { machine: true, needs: 'capital', name: 'Ensambladora', short: 'Ensambladora', cost: { bloque: 4, acero: 3 }, desc: 'Hace núcleos con circuitos. No echa humo.' },
-    generador: { special: true, name: 'Generador', short: 'Generador', cost: { bloque: 3, cable: 2, acero: 1 }, desc: 'Las máquinas que tenga pegadas van un 50% más rápido.' },
+    vidrio: { machine: true, needs: 'desierto', name: 'Horno de vidrio', short: 'Vidriera', cost: { bloque: 4, acero: 2 }, desc: 'Hace vidrio con arena.' },
+    caldera: { machine: true, needs: 'helada', name: 'Caldera', short: 'Caldera', cost: { bloque: 4, acero: 2 }, desc: 'Hace calor con carbón.' },
+    vivero: { machine: true, needs: 'costa', name: 'Vivero de coral', short: 'Vivero', cost: { bloque: 4, acero: 2 }, desc: 'Hace coral con sal y agua.' },
+    ensambla: { machine: true, needs: 'capital', name: 'Ensambladora', short: 'Ensambladora', cost: { bloque: 4, acero: 3 }, desc: 'Hace núcleos con circuitos.' },
+    generador: { special: true, name: 'Generador', short: 'Generador', cost: { bloque: 3, cable: 2, acero: 1 }, desc: 'Da corriente a su manzana: las máquinas que haya en ella dan un 50% más.' },
     laser: { special: true, max: 2, needs: 'helada', name: 'Torre láser', short: 'Láser', cost: { lente: 2, cable: 2, acero: 3 }, desc: 'Mientras llueve en esta ciudad, rompe sola los 3 meteoritos más grandes de cada oleada. Máximo 2.' },
-    reactor: { special: true, max: 1, needs: 'capital', name: 'Reactor', short: 'Reactor', cost: { combustible: 3, cable: 2, acero: 4 }, desc: 'Todas las máquinas de la ciudad van un 50% más rápido.' },
+    reactor: { special: true, max: 1, needs: 'capital', name: 'Reactor', short: 'Reactor', cost: { combustible: 3, cable: 2, acero: 4 }, desc: 'Todas las máquinas de la ciudad dan un 50% más.' },
     drones: { special: true, max: 3, roam: true, name: 'Centro de drones', short: 'Drones', cost: { acero: 2, bateria: 2 }, desc: 'Un dron hace la tarea que elijas al acabar cada lluvia, en todas las ciudades. Máximo 3.' },
     estacion: { special: true, max: 1, next: true, name: 'Estación de tren', short: 'Estación', cost: { armado: 4 }, at: { piedra: { blindado: 2 }, desierto: { termo: 2 }, helada: { nacar: 2 }, costa: { vivo: 2 } }, desc: 'Cuando estés en otra ciudad, esta te mandará su producto después de cada lluvia.' },
     reloj: { special: true, max: 1, only: 'piedra', needs: 'helada', name: 'Torre del reloj', short: 'Reloj', cost: { blindado: 4, termo: 4 }, desc: 'Gran obra. En todas las ciudades puede llegar un humano más por lluvia.' },
@@ -20,19 +20,6 @@
     puerto: { special: true, max: 1, only: 'costa', needs: 'capital', name: 'Gran puerto', short: 'Puerto', cost: { armado: 6, vivo: 4 }, desc: 'Gran obra. Los trenes traen la mitad más.' },
   });
   R.WORKS = ['reloj', 'acueducto', 'observatorio', 'puerto'];
-  R.LINKS.push(
-    { from: 'horno', to: 'vidrio', item: 'calor', save: { arena: 1 }, text: 'el calor del horno ahorra 1 arena al horno de vidrio' },
-    { from: 'prensa', to: 'vidrio', item: 'arena', save: { arena: 1 }, text: 'la prensa muele: el horno de vidrio ahorra 1 arena' },
-    { from: 'electro', to: 'caldera', item: 'oxigeno', save: { carbon: 1 }, text: 'con oxígeno, la caldera ahorra 1 carbón' },
-    { from: 'vidrio', to: 'caldera', item: 'vidrio', save: { carbon: 1 }, text: 'el vidrio guarda el calor: la caldera ahorra 1 carbón' },
-    { from: 'fusor', to: 'vivero', item: 'aguaL', save: { aguaL: 2 }, text: 'el fusor pone el agua del vivero' },
-    { from: 'caldera', to: 'vivero', item: 'calor', save: { sal: 1 }, text: 'agua templada: el vivero ahorra 1 sal' },
-    { from: 'horno', to: 'ensambla', item: 'acero', save: { chip: 1 }, text: 'con acero fresco, la ensambladora ahorra 1 circuito' },
-    { from: 'electro', to: 'ensambla', item: 'oxigeno', save: { chip: 1 }, text: 'con aire limpio, la ensambladora ahorra 1 circuito' },
-  );
-
-  // el generador acelera cualquier máquina que tenga pegada
-  for (const m of R.MACHINES) R.LINKS.push({ from: 'generador', to: m.id, item: 'chispa', speed: 0.5, text: `el generador acelera ${/a$/.test(m.name.split(' ')[0]) ? 'la' : 'el'} ${m.name.toLowerCase()} un 50%` });
 
   // ---------- aleaciones: se hacen a mano en la mesa de fusiones (js/fusion.js) ----------
   R.ALLOYS = {
@@ -102,11 +89,11 @@
       return true;
     },
 
-    // lo que mandará esta ciudad en tren cuando te vayas: cuenta el nivel de sus máquinas y sus hogares completos
+    // lo que mandará esta ciudad en tren cuando te vayas: cuenta el nivel de sus máquinas y sus manzanas completas
     get cargo() {
       const t = R.TRAINS[this.city.id];
       if (!t || !this.city.working('estacion')) return null;
-      const n = 3 + this.list.filter((b) => this.ok(b) && t[1].includes(b.type)).reduce((q, b) => q + (b.lvl || 1), 0) + Math.min(3, this.homes.filter((b) => this.complete(b)).length);
+      const n = 3 + this.list.filter((b) => this.ok(b) && t[1].includes(b.type)).reduce((q, b) => q + (b.lvl || 1), 0) + Math.min(3, this.fullCount);
       return [t[0], Math.min(12, n)];
     },
     leave() { this.save.trains = this.save.trains || {}; const c = this.cargo; if (c) this.save.trains[this.city.id] = c; else delete this.save.trains[this.city.id]; },
@@ -126,7 +113,6 @@
       const s = this.save.stock;
       rep.trains = this.arriving; rep.drones = [];
       for (const [k, v] of Object.entries(rep.trains)) this.add(k, v);
-      if (R.countAll(this.save, 'acueducto')) { rep.agua += 3; rep.oxigeno += 2; }
       for (const b of R.listAll(this.save, 'drones')) if (b.state === 'ok') { const t = this.task(b); if (t) rep.drones.push(t); }
     },
     task(b) {

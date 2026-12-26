@@ -1,6 +1,6 @@
 // PARTIDAS DE VERSIONES ANTERIORES
 // Antes la ciudad tenía 6 × 6 casillas y las máquinas estaban en el taller: con colas y brazos, y luego solas.
-// save.map dice cómo es la partida: 2, con las máquinas en la ciudad; 3, además con vetas y sus edificios.
+// save.map dice cómo es la partida: 2, con las máquinas en la ciudad; 3, además con vetas y sus edificios; 4, por manzanas.
 (function () {
   const R = (window.R = window.R || {});
 
@@ -52,7 +52,7 @@
       for (const [c, r] of free()) {
         const b = { type, c, r, state: 'ok' };
         d.buildings.push(b);
-        const v = plant.appeal * 10 + plant.linkCount * 3 - Math.abs(c - 4.5) - Math.abs(r - 4.5);
+        const v = plant.appeal * 10 + plant.quarterOf(b).kinds.length * 3 - Math.abs(c - 4.5) - Math.abs(r - 4.5);
         d.buildings.pop();
         if (!best || v > best.v) best = { v, b };
       }
@@ -87,11 +87,67 @@
 
   // deja la partida como las de ahora. Si ya se había jugado, save.note cuenta qué ha cambiado
   R.migrate = function (save) {
-    if (save.map === 3) return;
-    if (save.map === 2) addMissions(save); else toCity(save);
-    save.map = 3;
-    if (save.runs > 0) save.note = Object.assign(save.note || {}, { veins: true });
+    if (save.map === 4) return;
+    const was = save.map;
+    if (was === 2) addMissions(save); else if (was !== 3) toCity(save);
+    save.map = 4;
+    if (!(save.runs > 0)) return;
+    const note = (save.note = save.note || {});
+    if (was !== 3) note.veins = true;
+    note.blocks = toBlocks(save);
   };
+
+  // ---------- por manzanas ----------
+  // cada ciudad de la partida, con su modelo
+  function eachCity(save, fn) {
+    const all = [[save.at, save.city]].concat(Object.entries(save.cities || {}).map(([at, o]) => [at, o && o.city]));
+    for (const [at, d] of all) {
+      if (!R.CITIES[at] || !d || !Array.isArray(d.buildings)) continue;
+      const cities = {}; for (const [id, c] of all) if (id !== at && c) cities[id] = { city: c };
+      const city = new R.City({ at, city: d, cities, stock: save.stock, mix: save.mix, limits: {}, runs: save.runs });
+      fn(city, new R.Plant(city.save, city));
+    }
+  }
+  // Antes una estufa calentaba las 8 casillas de alrededor y ahora solo su manzana: se regalan las que falten
+  // y se colocan bien, para que siga funcionando todo lo que funcionaba.
+  function toBlocks(save) {
+    const did = { stoves: 0, ice: false };
+    eachCity(save, (city, plant) => {
+      if (!city.def.cold) return;
+      const near = (b) => city.list('estufa').some((e) => Math.abs(e.c - b.c) <= 1 && Math.abs(e.r - b.r) <= 1);
+      const shy = city.d.buildings.filter((b) => { const d = R.BUILDINGS[b.type]; return !d.machine && !d.special && !d.warm && b.type !== 'estufa'; });
+      let need = Math.ceil(shy.filter(near).length / 2) - city.list('estufa').length;
+      const empty = () => { for (let c = 0; c < city.n; c++) for (let r = 0; r < city.n; r++) if (city.owns(c, r) && !city.at(c, r)) return { c, r }; return null; };
+      for (; need > 0; need--) {
+        for (let a = 0; !empty() && a < 5; a++) for (let b = 0; !empty() && b < 5; b++) if (plant.canClear(a, b)) city.d.land.push(a + ',' + b);
+        const t = empty(); if (!t) break;
+        city.d.buildings.push(Object.assign({ type: 'estufa', state: 'ok' }, t)); did.stoves++;
+      }
+      if (shy.length) { arrange(city, plant); did.ice = true; }
+    });
+    return did;
+  }
+  // Recoloca los edificios para que las manzanas rindan: cambia parejas de sitio mientras mejore
+  function arrange(city, plant) {
+    const D = R.BUILDINGS, l = city.d.buildings, n = city.n; let seed = 7;
+    const rnd = (k) => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return Math.floor((seed / 0x80000000) * k); };
+    const worth = () => {
+      let v = 0;
+      for (const q of plant.quarters) v += q.humans * 10 + q.kinds.length * 0.5 + (q.same ? 5 : 0) + (q.hands || q.power || q.same === 'trabajo' ? 2 * q.on.filter((o) => D[o.type].machine).length : 0);
+      v += 4 * Math.min(city.room('beds', true), city.pop); // que nadie se quede sin casa
+      for (const b of l) v += (city.frozen(b) ? 0 : 16) + (D[b.type].beds && city.covered(b) ? 2 : 0) + (city.def.peace && D[b.type].beds && city.mixed(b) ? 1 : 0);
+      return v;
+    };
+    if (l.length < 2) return;
+    let now = worth();
+    for (let i = 0; i < 2500; i++) {
+      const b = l[rnd(l.length)], c = b.c, r = b.r;
+      if (!plant.move(b, rnd(n), rnd(n))) continue;
+      const v = worth();
+      if (v >= now) now = v; else plant.move(b, c, r);
+    }
+  }
+  R.tidySave = (save) => eachCity(save, arrange);
   function toCity(save) {
     const played = save.runs > 0, mesa = !!(save.mix && save.mix.found);
     const all = [{ at: R.CITIES[save.at] ? save.at : 'piedra', o: save }].concat(Object.entries(save.cities || {}).filter(([id, o]) => R.CITIES[id] && o).map(([at, o]) => ({ at, o })));
