@@ -1,4 +1,4 @@
-# Renacer — Documento de diseño
+# Renacer: lluvia de meteoritos — Documento de diseño
 
 > Título de trabajo. Documento vivo: lo marcado como **[prototipo]** es una decisión
 > tomada para poder jugar ya, no una decisión final.

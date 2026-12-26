@@ -1,4 +1,4 @@
-# Renacer
+# Renacer: lluvia de meteoritos
 
 Juego para móvil en vertical y con un solo dedo. Un robot convierte lluvias de meteoritos
 en material para volver a hacer habitable la Tierra y convencer a los humanos de que regresen.
