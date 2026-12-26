@@ -327,3 +327,27 @@ h3 { margin: 0; font-size: 17px; color: #ffd24d; }
 #c-info .m-x b { color: #ffd24d; }
 .m-x span { font-size: 11px; color: #e8ecf5; border-left: 4px solid var(--k); background: var(--well); padding: 1px 5px; }
 .nb { white-space: nowrap; margin-right: 3px; }
+
+/* ---------- tutorial guiado: todo oscuro menos lo que hay que tocar ---------- */
+#guia { position: absolute; inset: 0; z-index: 20; pointer-events: none; }
+#guia i { position: absolute; pointer-events: auto; touch-action: none; } /* paran los toques; la sombra solo se ve */
+#guia-sombra { position: absolute; inset: 0; background: rgba(5,6,12,0.68); }
+#guia.wait #guia-sombra, #guia.wait #guia-aro, #guia.wait #guia-dice { visibility: hidden; }
+#guia-aro { position: absolute; border: 3px solid #ffd24d; animation: g-aro 1.1s ease-in-out infinite; touch-action: none; }
+@keyframes g-aro { 0%, 100% { box-shadow: 0 0 0 0 rgba(255,210,77,0.75); } 50% { box-shadow: 0 0 0 7px rgba(255,210,77,0.12); } }
+#guia-dice {
+  position: absolute; left: 10px; right: 10px; max-width: 360px; margin: 0 auto; pointer-events: auto;
+  display: grid; grid-template-columns: 60px 1fr; gap: 10px; align-items: center;
+  background: #1b2030; border: 3px solid #ffd24d; color: #fff; padding: 8px 10px 10px; font-size: 15px; line-height: 1.35;
+}
+#guia-dice::before { content: ''; position: absolute; left: var(--x); top: -11px; margin-left: -8px; width: 13px; height: 13px; background: #1b2030; border: solid #ffd24d; border-width: 3px 0 0 3px; transform: rotate(45deg); }
+#guia-dice.over::before { top: auto; bottom: -11px; border-width: 0 3px 3px 0; }
+#guia-robot { width: 60px; height: 64px; image-rendering: pixelated; }
+#guia-texto { margin: 4px 0 8px; }
+.g-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.g-top b { font-size: 12px; color: #ffd24d; white-space: nowrap; }
+.g-bar { height: 5px; background: #0b0e18; } .g-bar span { display: block; height: 100%; background: #ffd24d; transition: width 0.3s; }
+.mission .teach { display: block; margin: 8px 0 5px; }
+.guided .panel .teach, .guided .c-panel .teach { display: none; }
+.build .due { border-style: dashed; } #c-info .build .due .cost { color: #ffd24d; }
+@media (prefers-reduced-motion: reduce) { #guia-aro { animation: none; } .g-bar span { transition: none; } }

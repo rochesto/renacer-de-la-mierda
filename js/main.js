@@ -25,7 +25,7 @@
     for (const m of ALL_MATS) if (typeof save.stock[m] !== 'number') save.stock[m] = 0;
     R.migrate(save); }
   // las partidas de antes se convierten: se guarda una copia de cómo estaban
-  if (save.runs && save.map !== 4) try { localStorage.setItem(SAVE_KEY + (save.map === 3 ? '.manzanas' : save.map === 2 ? '.vetas' : '.taller'), localStorage.getItem(SAVE_KEY)); } catch (e) { /* sin almacenamiento */ }
+  if (save.runs && save.map !== 5) try { localStorage.setItem(SAVE_KEY + (save.map === 4 ? '.casa' : save.map === 3 ? '.manzanas' : save.map === 2 ? '.vetas' : '.taller'), localStorage.getItem(SAVE_KEY)); } catch (e) { /* sin almacenamiento */ }
   fixSave();
   let fusion = new R.Fusion(save); // antes que lo demás: dice qué está descubierto
   let city = new R.City(save);
@@ -118,6 +118,8 @@
   // ---------- misiones ----------
   const WHERE = { lluvia: 'Lluvia', taller: 'Taller', ciudad: 'Ciudad' };
   let missionKey = '', justDone = [];
+  // las misiones de la primera casa llevan un tutorial guiado
+  const inLesson = () => city.id === 'piedra' && !!story.mission && ['f-bloque', 'f-acero', 'casa'].includes(story.mission.id);
   function refreshMissions() {
     const got = story.check();
     if (got.length) {
@@ -132,7 +134,7 @@
     const html = !m ? '' :
       justDone.map((g) => `<div class="ok">✓ ${g.text}</div>`).join('') +
       `<div class="k"><span>MISIÓN ${story.d.step + 1}/${story.missions.length} · ${where}</span>` +
-      (m.val ? `<span>${Math.min(m.max, m.val(story))}/${m.max}</span>` : '') + `</div>${m.text}`;
+      (m.val ? `<span>${Math.min(m.max, m.val(story))}/${m.max}</span>` : '') + `</div>${m.text}` + (inLesson() ? '<button class="mini teach">Enséñame cómo</button>' : '');
     for (const el of document.querySelectorAll('.mission')) el.innerHTML = html;
   }
 
@@ -401,15 +403,26 @@
       const q = plant.quarter(...plant.parcel(sel.c, sel.r)), kinds = Object.keys(R.KINDS), order = sea ? [] : [...q.lack, ...q.kinds];
       box.innerHTML = (sea ? '' : blockHtml(q)) + (sea ? kinds : order).map((k) => `<div class="b-h" style="--k:${R.KINDS[k].color}"><b>${R.KINDS[k].name}</b><span>${R.KINDS[k].does}</span></div><div class="build" data-k="${k}"></div>`).join('') + '<div class="build" data-k="suelo"></div>';
       let secret = 0, any = 0; // lo que se podría construir aquí, pero falta descubrirlo en la mesa
+      const due = inLesson() ? 'vivienda' : story.mission && story.mission.el; // si es lo que pide la misión, se enseña y lleva a la mesa
       for (const [type, d] of Object.entries(R.BUILDINGS)) {
         if (!city.offers(type) || !!(d.pier || d.boat) !== !!sea || city.full(type)) continue; // en el mar solo caben muelles y barcos
-        if (!city.known(type)) { secret++; continue; }
+        if (!city.known(type)) {
+          secret++;
+          if (type !== due || !d.kind) continue;
+          const el = document.createElement('button');
+          el.className = 'due'; el.style.borderLeftColor = R.KINDS[d.kind].color;
+          el.innerHTML = `<canvas width="56" height="64"></canvas><b>${d.short}</b><div class="b-t"><span class="gist">Lo pide tu misión</span><span class="cost">Se descubre en la mesa: toca aquí</span></div>`;
+          R.drawBuildingIcon(el.querySelector('canvas').getContext('2d'), type, lookNow());
+          el.addEventListener('click', () => showTaller('mesa'));
+          box.querySelector(`.build[data-k="${d.kind}"]`).prepend(el);
+          continue;
+        }
         any++;
         const open = city.unlocked(type);
         const el = document.createElement('button');
         if (d.kind) el.style.borderLeftColor = R.KINDS[d.kind].color;
         el.innerHTML = `<canvas width="56" height="64"></canvas><b>${d.short}</b><div class="b-t"><span class="gist">${gist(type)}</span><span class="cost">${open ? costHtml(city.cost(type)) : `Con ${d.pop} humanos`}</span></div>`;
-        el.title = d.desc;
+        el.title = d.desc; el.dataset.type = type;
         el.disabled = !open || !city.canPay(city.cost(type));
         if (open) {
           const [good, bad] = plant.preview(type, sel.c, sel.r);
@@ -804,7 +817,7 @@
   // llega con las ciudades anteriores terminadas (sin estación ni grandes obras) y lo que suele tener un jugador a esas alturas
   function testSave(id) {
     const s = freshSave(), ids = Object.keys(R.CITIES), n = ids.indexOf(id);
-    s.map = 4; s.runs = n * 9; s.at = id; s.cities = {}; s.story = { step: 0, made: {} }; s.robot = {}; s.mix = { found: n ? R.treeOf(ids.slice(0, n)) : [] };
+    s.map = 5; s.runs = n * 9; s.at = id; s.cities = {}; s.story = { step: 0, made: {} }; s.robot = {}; s.mix = { found: n ? R.treeOf(ids.slice(0, n)) : [] };
     for (const p of ids.slice(0, n)) {
       // tres manzanas, unas completas y otra a medias. En la helada, cada una con su estufa; en la costa, lejos del agua
       const own = { piedra: 'prensa', desierto: 'vidrio', helada: 'caldera', costa: 'vivero' }[p], o = p === 'costa' ? 2 : 4;
@@ -944,7 +957,7 @@
     if (!res.ok) { fB = null; if (!fusion.open(a).length) fA = null; fKey = ''; return refreshTaller(); }
     fA = fB = null; fOut = res.id; fNew = res.fresh ? res.id : null; tell(res);
     refreshMissions(); refreshTaller();
-    if (res.fresh) animate('fresh');
+    if (res.fresh) { animate('fresh'); guideWait = performance.now() + 1200; } // el tutorial espera a que se vea qué ha salido
     R.audio.play(!res.fresh ? 'catch' : fusion.isFinal(res.id) ? 'end' : 'friend');
   }
   function giveHint() {
@@ -1142,6 +1155,82 @@
   $('g-close').addEventListener('click', closeGesture);
   buildRobot();
 
+  // ---------- la primera casa, paso a paso ----------
+  // El paso sale de mirar la partida: qué falta por descubrir, qué hay en la mesa y qué casilla está elegida
+  const HOME = ['bloque', 'acero', 'vivienda'], HOME_STEPS = 9;
+  const HOME_SAY = {
+    bloque: ['grava', 'Vamos a hacer tu primera casa. Toca la grava.', 'Tócala otra vez: grava con grava da un bloque.'],
+    acero: ['hierro', 'Ahora hace falta acero. Toca el hierro.', 'Y ahora el níquel: dos metales juntos dan acero.'],
+    vivienda: ['bloque', 'Ya hay de todo para una casa. Toca el bloque.', 'Y ahora el acero.'],
+  };
+  let guideWait = 0, guideGift = null, guideKey = '', newHome = null;
+  const guide = R.makeGuide(app, {
+    skip() { save.story.noGuide = true; persist(); R.audio.play('shield'); },
+    next() { newHome = null; view.sel = null; R.audio.play('shield'); refreshCity(); document.querySelector('.c-panel').scrollTop = 0; },
+  });
+  // «Enséñame cómo», en la tarjeta de la misión: lleva adonde toca y pone el tutorial
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('.teach') || !inLesson()) return;
+    save.story.noGuide = false; persist();
+    if (fusion.has('vivienda')) showCity(); else showTaller('mesa');
+  });
+  // si falta material para el paso, el robot lo pone: el tutorial no se puede atascar
+  function guideSupply(id, need) {
+    const got = Object.keys(need).filter((k) => save.stock[k] < need[k]);
+    if (got.length) { for (const k of got) save.stock[k] = need[k]; guideGift = { id, text: `He encontrado ${listed(got.map((k) => R.elName(k).toLowerCase()))} entre las ruinas. ` }; persist(); cityKey = ''; }
+    return guideGift && guideGift.id === id ? guideGift.text : '';
+  }
+  // el sitio de una casilla en la pantalla; con tall, también lo que sobresale el edificio
+  function tileRect(c, r, tall) {
+    const p = view.pos(c, r), [x, y] = view.toScreen(p.x, p.y + R.TILE_W / 4), q = canvas.getBoundingClientRect(), s = q.width / (W * Z), w = R.TILE_W * view.k * s;
+    const h = tall ? w * 1.02 : w / 2;
+    return { left: q.left + x * s - w / 2, top: q.top + y * s + w / 4 - h, width: w, height: h };
+  }
+  // dónde proponer la casa: cerca del centro y sin humo
+  let spotKey = '', spotAt = null;
+  function homeSpot() {
+    const k = save.at + city.version; if (k === spotKey) return spotAt;
+    spotKey = k; spotAt = null; let top = -Infinity;
+    for (let c = 0; c < city.n; c++) for (let r = 0; r < city.n; r++) {
+      if (!city.owns(c, r) || city.at(c, r)) continue;
+      const [good, bad] = plant.preview('vivienda', c, r), v = 3 * good.length - 9 * bad.length - Math.abs(c - 4.2) - Math.abs(r - 4.2);
+      if (v > top) { top = v; spotAt = [c, r]; }
+    }
+    return spotAt;
+  }
+  function guideStep() {
+    const of = HOME_STEPS, say = (key, n, text, more) => Object.assign({ key, n, of, text }, more);
+    if (state !== 'ciudad') newHome = null;
+    else if (guideKey === 'poner' && !newHome) newHome = city.list('vivienda')[0] || null; // se acaba de construir
+    if (newHome) return say('fin', of, `¡Tu primera casa! Caben ${R.BUILDINGS.vivienda.beds} humanos. Para que vengan hacen falta agua y aire: las misiones te dirán cómo.`, { rect: tileRect(newHome.c, newHome.r, true), next: 'Seguir' });
+    if (!inLesson() || save.story.noGuide || (state !== 'taller' && state !== 'ciudad')) return null;
+    if (fBusy || performance.now() < guideWait) return { wait: true };
+    const goal = HOME.find((id) => !fusion.has(id));
+    if (state === 'taller') {
+      if (!goal) return say('ir', 6, '¡Ya sabes hacer casas! Vamos a la ciudad a construir la tuya.', { el: $('f-say').querySelector('[data-act=city]') || $('t-ciudad') });
+      const n = 2 * HOME.indexOf(goal), mix = R.TREE[goal].mix, [first, one, two] = HOME_SAY[goal];
+      if (tab !== 'mesa') return say('mesa', n, 'Esto se hace en la mesa.', { el: $('tab-mesa') });
+      const on = fOut ? null : fA;
+      if (on && !mix.includes(on)) return say('quitar', n, 'Quita esto de la mesa: ahora hace falta otra cosa.', { el: $('f-a') });
+      const need = {}; for (const k of mix) need[k] = (need[k] || 0) + 1;
+      const gift = guideSupply(goal, need), id = !on ? first : mix[0] === on ? mix[1] : mix[0];
+      const el = $('f-shelves').querySelector(`button[data-id="${id}"]`);
+      return el && say(goal + (on ? 2 : 1), n + (on ? 1 : 0), on ? two : gift + one, { el, lit: $('f-play'), band: [$('f-mesa').getBoundingClientRect().bottom, document.querySelector('.t-nav').getBoundingClientRect().top] });
+    }
+    if (goal) return say('taller', 2 * HOME.indexOf(goal), 'Antes hay que descubrir la casa en la mesa del taller.', { el: $('c-taller') });
+    if (view.moving) return null;
+    const sel = view.sel, panel = document.querySelector('.c-panel').getBoundingClientRect();
+    if (!sel || !city.owns(sel.c, sel.r) || city.at(sel.c, sel.r)) {
+      const at = homeSpot(); if (!at) return null; // sin sitio libre: la misión sigue ahí
+      let rect = tileRect(...at);
+      if (rect.top < document.querySelector('.c-head').getBoundingClientRect().bottom || rect.top + rect.height > panel.top || rect.left < panel.left || rect.left + rect.width > panel.right) { view.show(...at); rect = tileRect(...at); }
+      return say('casilla', 7, 'Elige dónde irá. Toca esta casilla.', { rect });
+    }
+    const gift = guideSupply('poner', city.cost('vivienda')), el = $('c-info').querySelector('[data-type=vivienda]');
+    return el && say('poner', 8, gift + 'Toca «Vivienda». La primera se hace solo con grava.', { el, band: [panel.top, document.querySelector('.c-panel > .actions').getBoundingClientRect().top] });
+  }
+  function refreshGuide() { const s = guideStep() || null; if (!s || !s.wait) guideKey = s ? s.key : ''; guide(s); }
+
   // ---------- bucle ----------
   let lastT = performance.now(), saveT = 0, uiT = 0;
   function frame(now) {
@@ -1164,6 +1253,7 @@
     if (state === 'ciudad') { view.update(dt); ctx.setTransform(R.PX, 0, 0, R.PX, 0, 0); ctx.imageSmoothingEnabled = false; view.draw(ctx); refreshCity(); refreshMachine(now / 1000); }
     if (state === 'final' && ending) ending(dt);
     if (state === 'taller') updateTaller(now / 1000);
+    refreshGuide();
     if (state === 'gesture') updateGesture(dt);
     updateMusic();
     if (cycleT >= 0) cycleT += dt;

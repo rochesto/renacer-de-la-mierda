@@ -157,6 +157,8 @@ la nueva y las máquinas que ya se tenían se colocan gratis en el mejor sitio l
 se mantiene, salvo que falte por hacer alguna nueva anterior. La partida de antes queda guardada aparte en el dispositivo
 (`renacer.v1.taller`). Las partidas que ya tenían las máquinas en la ciudad ganan las vetas sin perder nada: si la misión nueva de una ciudad
 quedaba antes de la que tenían, vuelven a ella. Su copia es `renacer.v1.vetas`.
+Cuando la casa pasó a ser lo primero, las misiones de Piedra ya cumplidas se guardaron en `story.past` y siguen cumplidas: se continúa
+por la primera que falte. Su copia es `renacer.v1.casa`.
 
 Cada pieza aparece al llegar a la ciudad de su material, y después sirve en todas.
 
@@ -176,7 +178,7 @@ Las cuatro de las otras ciudades dan de +3 a +8. El Trabuco sin límite de usos 
 | Edificio | Coste | Qué hace en cada turno |
 |---|---|---|
 | Planta de atmósfera | 3 bloques + 3 acero | +1% de atmósfera, y +1% más por cada 2 gas (gasta hasta 6) |
-| Vivienda | 4 bloques + 1 acero | Sitio para 4 humanos |
+| Vivienda | 4 bloques + 1 acero (la primera de la partida, 10 de grava) | Sitio para 4 humanos |
 | Huerto | 2 bloques + 4 agua | +2 agua y +1 oxígeno |
 | Mural | 3 bloques + 4 níquel | Puede llegar un humano más |
 
@@ -329,7 +331,7 @@ cuadrícula. Lo que llega al suelo golpea el edificio que tiene debajo:
 - El edificio de delante protege a los que tiene detrás en su columna.
 - **Topes para que una mala lluvia no borre el progreso:** como máximo un tercio de los
   edificios dañados y solo uno destruido por lluvia. Los murales y las viviendas ocupadas
-  nunca se destruyen, y con menos de 4 edificios no se destruye ninguno.
+  nunca se destruyen, y con menos de 4 edificios no se destruye ninguno. La primera casa no se avería hasta que llega alguien.
 
 **Medición anterior a que hicieran falta dos golpes para destruir (12 edificios, tope de 4 dañados, 20 lluvias por fila):**
 
@@ -348,8 +350,15 @@ atmósfera el daño sigue siendo alto; hay que probar con personas si molesta.
 - **Primera lluvia guiada:** dos oleadas de 25 s, sin ráfagas y con cuatro pasos que se superan haciéndolos
   (romper, amontonar, ver la recogida, proteger). Al principio solo cae roca cerca del robot. Se
   repite hasta cumplir la primera misión.
-- **21 misiones, una cada vez**, visibles en todas las pantallas: 25 grava → descubrir bloques → prensa → descubrir
-  acero → horno → descubrir agua → fusor → vivienda → descubrir oxígeno → primer humano → huerto →
+- **La primera casa, con tutorial guiado** (`js/guide.js`): justo después de la primera lluvia. La pantalla se oscurece
+  menos lo que hay que tocar, y el robot lo explica en 9 toques: grava + grava, hierro + níquel, acero + bloque, ir a la
+  ciudad, elegir la casilla y construir. No lleva la cuenta aparte: cada paso sale de mirar la partida, así que sirve al recargar
+  o en una partida ya empezada. Si falta material, el robot lo encuentra entre las ruinas: no se puede atascar.
+  Se puede saltar, y «Enséñame cómo», en la tarjeta de la misión, lo vuelve a poner.
+  Antes la casa era la octava misión y pedía tener ya prensa, horno y fusor: había quien no llegaba a construirla.
+- Al elegir una casilla, el edificio que pide la misión sale en la lista aunque no se haya descubierto, y lleva a la mesa.
+- **21 misiones, una cada vez**, visibles en todas las pantallas: 25 grava → descubrir bloques → descubrir acero →
+  vivienda → prensa → horno → descubrir agua → fusor → descubrir oxígeno → primer humano → huerto →
   una manzana con los 4 colores → planta → una pieza dorada → 2 manzanas con los 4 colores → comprar terreno → 2 de armado → generador en la manzana de una máquina → una máquina de
   nivel 3 → 15% de atmósfera → 12 humanos.
 - **Final:** una escena con tu ciudad y el resumen de la partida. Se puede seguir jugando.
@@ -358,7 +367,10 @@ atmósfera el daño sigue siendo alto; hay que probar con personas si molesta.
   Lluvia. El Laboratorio enseña cuánto duraron los últimos ciclos, para comprobar el
   objetivo de 5 minutos con personas.
 
-**Medición (18 partidas de un bot con tres niveles de habilidad, 60 s de taller por ciclo):**
+**Medición con la casa la primera (4 partidas de un bot antes y después, mismas semillas):** la casa pasa de las lluvias 2–4 a
+la 1–2 (la 2 solo si hay que repetir la primera), el primer humano de la 4–5 a la 3–4 y el final queda igual o una lluvia antes (6–9).
+
+**Mediciones anteriores (18 partidas de un bot con tres niveles de habilidad, 60 s de taller por ciclo):**
 la vivienda cae en las lluvias 1–2, el primer humano en la 2–5 y el final en la 7–12.
 Con la recogida del suelo (12 partidas) el final llega en la **6–7**. Con la mesa de fusiones y las
 máquinas en la ciudad (simulado, siguiendo las misiones): 10 lluvias con lo que se recoge de media, 8 recogiendo mucho y 13

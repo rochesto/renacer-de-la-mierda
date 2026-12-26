@@ -22,7 +22,8 @@ Prototipo jugable de las fases de **Lluvia**, **Taller** y **Ciudad**, sin motor
   Va por manzanas: lo que comparte manzana trabaja junto. Los cuatro colores (casas, trabajo, vida y barrio) atraen gente; cuatro iguales hacen un distrito.
   Avanza un turno al acabar cada lluvia: produce, sube la atmósfera y llegan humanos.
   Lo que cae al suelo durante la lluvia avería o destruye edificios, que se reparan aquí.
-- **Ciudad de piedra**: 21 misiones que enseñan el juego, con una primera lluvia guiada y un final.
+- **Ciudad de piedra**: 21 misiones que enseñan el juego, con una primera lluvia guiada, un tutorial que señala paso a paso
+  cómo hacer la primera casa y un final.
 - **Ciudad del desierto**: arena, horno de vidrio, cúpulas que protegen, bloques de pisos, molinos y viento que arrastra el material.
 - **Ciudad helada**: carbón, caldera, estufas que deshielan su manzana, invernaderos, una torre láser que ayuda en la lluvia y ventiscas en las que el robot patina.
 - **Ciudad de la costa**: sal, vivero de coral, muelles que ganan terreno al mar, barcos de pesca, un hospital, un faro y mareas que frenan al robot pero también los golpes.
@@ -102,6 +103,7 @@ js/plant.js     las máquinas de la ciudad: trabajo, niveles y mover edificios
 js/blocks.js    las manzanas: colores, distritos, humo, manos y consejos
 js/region.js    lo que une las ciudades: terreno, aleaciones, trenes, grandes obras y drones
 js/migrate.js   convierte las partidas de versiones anteriores
+js/guide.js     el tutorial guiado: oscurece la pantalla y señala lo que hay que tocar
 js/city.js      la Ciudad: edificios, turnos, daño y vista isométrica
 js/story.js     las misiones de cada ciudad
 js/main.js      pantallas, guardado, entrada y bucle

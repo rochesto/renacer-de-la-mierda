@@ -1,11 +1,23 @@
 // PARTIDAS DE VERSIONES ANTERIORES
 // Antes la ciudad tenía 6 × 6 casillas y las máquinas estaban en el taller: con colas y brazos, y luego solas.
-// save.map dice cómo es la partida: 2, con las máquinas en la ciudad; 3, además con vetas y sus edificios; 4, por manzanas.
+// save.map dice cómo es la partida: 2, con las máquinas en la ciudad; 3, además con vetas y sus edificios; 4, por manzanas;
+// 5, con la casa como primera construcción.
 (function () {
   const R = (window.R = window.R || {});
 
   // misiones que había en Piedra y a cuál de ahora equivale cada una; en las demás ciudades los nombres no han cambiado
   const PIEDRA = [['grava'], ['bloque', 'f-bloque'], ['acero', 'f-acero'], ['f-casa', 'casa', 1], ['casa'], ['agua', 'f-agua'], ['f-aire', 'f-aire', 1], ['humano'], ['huerto'], ['planta'], ['mural', 'f-pieza'], ['f-pieza', 'f-pieza', 1], ['atm'], ['pop']];
+  // hasta la versión 4, la casa era la octava misión de Piedra; ahora es lo primero que se construye
+  const BEFORE = ['grava', 'f-bloque', 'm-prensa', 'f-acero', 'm-horno', 'f-agua', 'm-link', 'casa', 'f-aire', 'humano', 'huerto', 'm-home', 'planta', 'f-pieza', 'm-links', 'm-land', 'm-alloy', 'm-cable', 'm-level', 'atm', 'pop'];
+  const missions4 = (at) => (at === 'piedra' ? BEFORE.map((id) => R.MISSIONS.piedra.find((m) => m.id === id)) : R.MISSIONS[at]);
+  // sigue por la primera que falte; lo cumplido queda cumplido
+  function houseFirst(save) {
+    const story = (R.CITIES[save.at] ? save.at : 'piedra') === 'piedra' ? save.story : ((save.cities || {}).piedra || {}).story, now = R.MISSIONS.piedra;
+    if (!story || !(story.step > 0)) return;
+    story.past = BEFORE.slice(0, story.step);
+    const i = now.findIndex((m) => !story.past.includes(m.id));
+    story.step = i < 0 ? now.length : i;
+  }
   const isNew = (id) => id.startsWith('m-');
   function oldList(at, v) {
     if (at !== 'piedra') return R.MISSIONS[at].map((m) => m.id).filter((id) => !isNew(id));
@@ -64,7 +76,7 @@
   function moveStory(save, at, d, story) {
     const s = Object.assign({}, save, { at, city: d, story, cities: {} }), city = new R.City(s);
     new R.Plant(s, city);
-    const st = new R.Story(s, city), was = oldList(at, story.v), list = st.missions, i = list.findIndex((m) => m.id === was[story.step]);
+    const st = new R.Story(s, city), was = oldList(at, story.v), list = missions4(at), i = list.findIndex((m) => m.id === was[story.step]);
     if (!(story.step < was.length)) story.step = list.length; // terminada, sigue terminada
     else if (story.step) {
       // de lo nuevo que quedaba por el camino, lo primero que no esté hecho ya
@@ -78,7 +90,7 @@
   const VEINS = ['m-cable', 'm-pisos', 'm-laser', 'm-barco', 'm-mixta'];
   function addMissions(save) {
     for (const [at, story] of [[save.at, save.story]].concat(Object.entries(save.cities || {}).map(([id, o]) => [id, o && o.story]))) {
-      const now = R.MISSIONS[at] && R.MISSIONS[at].map((m) => m.id);
+      const now = R.MISSIONS[at] && missions4(at).map((m) => m.id);
       if (!now || !story || !(story.step > 0)) continue;
       const was = now.filter((id) => !VEINS.includes(id)), i = now.indexOf(was[story.step]), k = now.findIndex((id) => VEINS.includes(id));
       story.step = i < 0 ? now.length : k < i ? k : i;
@@ -87,11 +99,12 @@
 
   // deja la partida como las de ahora. Si ya se había jugado, save.note cuenta qué ha cambiado
   R.migrate = function (save) {
-    if (save.map === 4) return;
+    if (save.map === 5) return;
     const was = save.map;
-    if (was === 2) addMissions(save); else if (was !== 3) toCity(save);
-    save.map = 4;
-    if (!(save.runs > 0)) return;
+    if (was === 2) addMissions(save); else if (was !== 3 && was !== 4) toCity(save);
+    houseFirst(save);
+    save.map = 5;
+    if (was === 4 || !(save.runs > 0)) return;
     const note = (save.note = save.note || {});
     if (was !== 3) note.veins = true;
     note.blocks = toBlocks(save);

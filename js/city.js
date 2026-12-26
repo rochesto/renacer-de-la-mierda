@@ -18,6 +18,7 @@
   const SHORE = 8;           // en la costa solo son tierra las casillas del fondo (c + r <= SHORE)
   const TRADE = [10, 5], TRADE_MIN = 25; // mercado: lo que da por lo que trae, y cuánto tiene que haber para que sobre
   const WELL = 3;            // agua de un molino
+  const FIRST_HOME = { grava: 10 }; // la primera casa de la partida: se puede pagar al acabar la primera lluvia
   const CATCH = { coral: 2, sal: 4 }; // lo que trae un barco
   const RUIN_MIN = 4;        // con menos edificios nada se destruye del todo
 
@@ -227,7 +228,8 @@
     painted(b) { return b.type === 'vivienda' && this.list('vivienda').indexOf(b) < this.d.humans.artista; }
 
     // coste en esta ciudad: algunas piden un material de más
-    cost(type) { return Object.assign({}, R.BUILDINGS[type].cost, (this.def.extra || {})[type], (R.BUILDINGS[type].at || {})[this.id]); }
+    cost(type) { return type === 'vivienda' && this.noHome ? Object.assign({}, FIRST_HOME) : Object.assign({}, R.BUILDINGS[type].cost, (this.def.extra || {})[type], (R.BUILDINGS[type].at || {})[this.id]); }
+    get noHome() { return this.id === 'piedra' && !this.pop && !this.list('vivienda').length; }
     canPay(cost) { return Object.entries(cost).every(([k, v]) => (this.save.stock[k] || 0) >= v); }
     pay(cost) { for (const [k, v] of Object.entries(cost)) this.save.stock[k] -= v; }
 
@@ -290,6 +292,7 @@
         .filter((o) => o.c - o.r === col && o.state !== RUIN)
         .sort((p, q) => q.c + q.r - p.c - p.r)[0]; // el de delante protege a los de detrás
       if (!b || this.covered(b)) return null;
+      if (b.type === 'vivienda' && this.id === 'piedra' && !this.pop) return null; // la primera casa aguanta hasta que llegue alguien
       if (size < 3) {
         const n = (run.wear.get(b) || 0) + WEAR[size];
         run.wear.set(b, n);

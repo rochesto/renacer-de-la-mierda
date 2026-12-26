@@ -10,13 +10,14 @@
   // en la mesa, para las pistas.
   R.MISSIONS = { piedra: [
     { id: 'grava', where: 'lluvia', text: 'Recoge 25 de grava en la lluvia', max: 25, val: (s) => s.made('grava') },
-    { id: 'f-bloque', where: 'taller', el: 'bloque', text: 'En la mesa del taller, junta grava con grava', done: (s) => s.knows('bloque') },
-    { id: 'm-prensa', where: 'ciudad', text: 'Toca una casilla y construye una prensa: hará bloques sola', done: has('prensa') },
-    { id: 'f-acero', where: 'taller', el: 'acero', text: 'Junta en la mesa dos metales distintos', done: (s) => s.knows('acero') },
+    // estas tres se hacen con el tutorial guiado (js/main.js)
+    { id: 'f-bloque', where: 'taller', el: 'bloque', text: 'Tu primera casa, 1 de 3: en la mesa del taller, junta grava con grava', done: (s) => s.knows('bloque') },
+    { id: 'f-acero', where: 'taller', el: 'acero', text: 'Tu primera casa, 2 de 3: en la mesa, junta hierro y níquel', done: (s) => s.knows('acero') },
+    { id: 'casa', where: 'ciudad', el: 'vivienda', text: 'Tu primera casa, 3 de 3: junta acero y bloque en la mesa, y construye la vivienda en la ciudad', done: has('vivienda') },
+    { id: 'm-prensa', where: 'ciudad', text: 'Toca una casilla libre y construye una prensa: hará bloques sola', done: has('prensa') },
     { id: 'm-horno', where: 'ciudad', text: 'Construye un horno: hará acero', done: has('horno') },
     { id: 'f-agua', where: 'taller', el: 'aguaL', text: 'Derrite el hielo en la mesa: júntalo con algo que arda', done: (s) => s.knows('aguaL') },
-    { id: 'm-link', where: 'ciudad', text: 'Construye un fusor: da agua y aire, así que es de los verdes', done: has('fusor') },
-    { id: 'casa', where: 'ciudad', el: 'vivienda', text: 'Descubre la vivienda (acero y bloque) y ponla en la manzana del fusor: lo verde limpia el humo', done: has('vivienda') },
+    { id: 'm-link', where: 'ciudad', text: 'Construye un fusor en la manzana de la casa: da agua y aire, y lo verde limpia el humo', done: has('fusor') },
     { id: 'f-aire', where: 'taller', el: 'oxigeno', text: 'Descubre el oxígeno: junta agua y níquel, y lo que salga, otra vez con agua', done: (s) => s.knows('oxigeno') },
     { id: 'humano', where: 'lluvia', text: 'Acaba una lluvia con casa, 2 agua y 1 oxígeno: llegará el primer humano', done: (s) => s.city.pop >= 1 },
     { id: 'huerto', where: 'ciudad', el: 'huerto', text: 'Descubre el huerto (agua y bloque) y constrúyelo: da agua y aire en cada lluvia', done: has('huerto') },
@@ -90,11 +91,13 @@
     knows(id) { return R.knows(this.save, id); }
     made(k) { return this.d.made[k] || 0; }
     add(k, v) { this.d.made[k] = this.made(k) + v; }
-    isDone(m) { return m.done ? m.done(this) : m.val(this) >= m.max; }
+    // past: las que ya estaban cumplidas cuando cambió el orden (js/migrate.js)
+    isPast(m) { return !!this.d.past && this.d.past.includes(m.id); }
+    isDone(m) { return this.isPast(m) || (m.done ? m.done(this) : m.val(this) >= m.max); }
     // avanza todo lo que se pueda y devuelve las misiones recién cumplidas
     check() {
       const out = [];
-      while (this.mission && this.isDone(this.mission)) { out.push(this.mission); this.d.step++; }
+      while (this.mission && this.isDone(this.mission)) { if (!this.isPast(this.mission)) out.push(this.mission); this.d.step++; }
       return out;
     }
   }
