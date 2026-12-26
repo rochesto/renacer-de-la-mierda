@@ -116,8 +116,8 @@
       const ices = (q, k) => city.def.cold && (k === 'casa' || k === 'barrio') && !city.warm(2 * q.a, 2 * q.b); // ahí se helaría
       for (const q of qs) if (q.lack.length === 1 && can(q.lack[0]) && !ices(q, q.lack[0])) { const t = tip(q, `A esta manzana solo le falta ${R.KINDS[q.lack[0]].lack}`, q.lack[0]); if (t) return t; }
       // lo que frena la llegada de gente, donde mejor caiga
-      const low = city.forecast().low, all = []; for (let a = 0; a < 5; a++) for (let b = 0; b < 5; b++) all.push(this.quarter(a, b));
-      const text = { casa: 'Falta sitio para más gente: aquí iría bien una casa', vida: 'Falta agua o aire: aquí iría bien algo de vida', barrio: 'Para que venga más gente, aquí iría bien algo de barrio' };
+      const f = city.forecast(), low = f.low, bots = f.bots < f.free, all = []; for (let a = 0; a < 5; a++) for (let b = 0; b < 5; b++) all.push(this.quarter(a, b));
+      const text = { casa: bots ? 'Solo vienen humanos si hay más máquinas que ellos: aquí iría bien una nave' : 'Falta sitio para más gente: aquí iría bien una casa', vida: 'Falta agua o aire: aquí iría bien algo de vida', barrio: 'Para que venga más gente, aquí iría bien algo de barrio' };
       if (can(low)) for (const q of all.filter((o) => o.lack.includes(low) && !ices(o, low)).sort((x, y) => y.kinds.length - x.kinds.length)) { const t = tip(q, text[low], low); if (t) return t; }
       return null;
     },
