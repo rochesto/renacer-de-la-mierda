@@ -16,7 +16,7 @@ Prototipo jugable de las fases de **Lluvia**, **Taller** y **Ciudad**, sin motor
 - Si un meteorito grande llega al suelo, aplasta el material que hay debajo.
 - Materiales: grava, hierro, níquel, hielo y gas. Algunos meteoritos llevan **vetas** de color que sueltan otro más: cobre, arcilla, diamantes, yodo o uranio, según la ciudad.
 - **Taller**: una mesa de fusiones en la que juntas dos elementos y sale otro, que también reacciona.
-  Se empieza con los materiales de la lluvia y hay 56 descubrimientos: piezas para el robot (en dorado) y
+  Se empieza con los materiales de la lluvia y hay 82 descubrimientos, sin pistas: piezas para el robot (en dorado) y
   edificios (en azul).
 - **Ciudad**: cuadrícula isométrica con máquinas, planta de atmósfera, vivienda, huerto y mural.
   Va por manzanas: lo que comparte manzana trabaja junto. Los cuatro colores (casas, trabajo, vida y barrio) atraen gente; cuatro iguales hacen un distrito.

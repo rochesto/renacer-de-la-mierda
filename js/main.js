@@ -902,7 +902,7 @@
     const t = R.TREE[id].t, acts = [];
     if (t === 'ciudad' || (maker(id) && !built(id))) acts.push(['city', id, 'Ir a la ciudad']);
     if (t === 'robot' && fusion.count(id)) acts.push(['mount', id, fusion.d.on === id ? 'Quitar' : 'Montar']);
-    if (fusion.byHand(id)) acts.push(['make', id, `Hacer ${t === 'robot' || /a$|^Lente/.test(R.elName(id)) ? 'otra' : 'otro'} (${fFrom(id).toLowerCase()})`]);
+    if (fusion.byHand(id)) acts.push(['make', id, `Hacer ${t === 'robot' || (/a$|^Lente/.test(R.elName(id)) && !/ma$/.test(R.elName(id))) ? 'otra' : 'otro'} (${fFrom(id).toLowerCase()})`]);
     return acts;
   }
   function whatFor(id) {
@@ -911,21 +911,17 @@
     if (t === 'ciudad') return 'Ya se puede construir.';
     return !m ? '' : built(id) ? `Ya lo hace tu ${name}.` : `Para más, construye un${/a$/.test(name) ? 'a' : ''} ${name}.`;
   }
-  function leftText(id) {
-    const n = fusion.open(id).length;
-    return n ? `Le queda${n > 1 ? 'n' : ''} ${n} ${n > 1 ? 'reacciones' : 'reacción'} con lo que conoces.` : 'Con lo que conoces, no reacciona más.';
-  }
   const tale = (id) => (R.TREE[id].t === 'base' ? 'Cae en la lluvia.' : fusion.byHand(id) ? R.elText(id) : `${fFrom(id)}. ${R.elText(id)}`);
   function about(id) {
     const t = R.TREE[id].t;
-    tableSay(R.elName(id), t, [tale(id), whatFor(id), fusion.isFinal(id) ? '' : leftText(id)], actsOf(id));
+    tableSay(R.elName(id), t, [tale(id), whatFor(id)], actsOf(id));
   }
   const animate = (cls) => { const j = $('f-play'); j.classList.remove('join', 'bump', 'fresh'); void j.offsetWidth; if (cls) j.classList.add(cls); };
   const pauseFor = (ms) => new Promise((done) => setTimeout(done, ms));
   // cuando algo sale: qué es, y qué se puede hacer ahora con ello
   function tell(res) {
-    const id = res.id, t = R.TREE[id].t, n = fusion.open(id).length;
-    tableSay((res.fresh ? '¡Nuevo! ' : '+1 ') + R.elName(id), t, [tale(id), res.fresh && !fusion.missing.length ? '¡Lo has descubierto todo, por ahora!' : whatFor(id), fusion.isFinal(id) ? '' : res.fresh && n ? `Y también reacciona: ${n > 1 ? `${n} fusiones nuevas` : '1 fusión nueva'}.` : leftText(id)], actsOf(id));
+    const id = res.id, t = R.TREE[id].t;
+    tableSay((res.fresh ? '¡Nuevo! ' : '+1 ') + R.elName(id), t, [tale(id), res.fresh && !fusion.missing.length ? '¡Lo has descubierto todo, por ahora!' : whatFor(id)], actsOf(id));
   }
   function missing(id) {
     const m = maker(id);
@@ -940,7 +936,7 @@
     if (!fA) { fA = id; about(id); R.audio.play('catch'); return refreshTaller(); }
     const a = fA, r = fusion.result(a, id), known = r && fusion.has(r), lack = fusion.lacks(a, id);
     if (known && !fusion.byHand(r)) { fA = null; about(r); R.audio.play('shield'); return refreshTaller(); }
-    if (!r && fusion.tried(a, id)) { tableSay('No reaccionan', 'bad', ['Esto ya lo probaste.', `${R.elName(a)}: ${leftText(a).toLowerCase()}`]); R.audio.play('thud'); return refreshTaller(); }
+    if (!r && fusion.tried(a, id)) { tableSay('No reaccionan', 'bad', ['Esto ya lo probaste.']); R.audio.play('thud'); return refreshTaller(); }
     if (lack) { missing(lack); return refreshTaller(); }
     fB = id; fKey = ''; refreshTable(); fBusy = true;
     // se paga y se guarda ya; lo que se ve después es solo la animación
@@ -949,29 +945,16 @@
     await pauseFor(330);
     if (mine === fusion && !res.ok) {
       animate('bump'); R.audio.play('thud');
-      tableSay('No reaccionan', 'bad', [`${R.elName(a)} y ${fLow(id)} no hacen nada juntos.`, `${R.elName(a)}: ${leftText(a).toLowerCase()}`]); paintSay();
+      tableSay('No reaccionan', 'bad', [`${R.elName(a)} y ${fLow(id)} no hacen nada juntos.`]); paintSay();
       await pauseFor(260);
     }
     fBusy = false; animate('');
     if (mine !== fusion) return;
-    if (!res.ok) { fB = null; if (!fusion.open(a).length) fA = null; fKey = ''; return refreshTaller(); }
+    if (!res.ok) { fB = null; fKey = ''; return refreshTaller(); }
     fA = fB = null; fOut = res.id; fNew = res.fresh ? res.id : null; tell(res);
     refreshMissions(); refreshTaller();
     if (res.fresh) { animate('fresh'); guideWait = performance.now() + 1200; } // el tutorial espera a que se vea qué ha salido
     R.audio.play(!res.fresh ? 'catch' : fusion.isFinal(res.id) ? 'end' : 'friend');
-  }
-  function giveHint() {
-    if (fBusy) return;
-    R.audio.init(); fOut = fB = null;
-    const h = fusion.hint(fA, story.mission && story.mission.el);
-    if (!h) tableSay('Todo descubierto', '', ['No queda nada por descubrir con lo que conoces. En otra ciudad caerán materiales nuevos.']);
-    else {
-      const t = R.TREE[h.id].t;
-      fA = h.a;
-      tableSay(`${R.elName(h.a)} + …`, '', [h.a === h.b ? 'Júntalo consigo mismo.' : `Le falta ${R.TREE[h.b].t === 'base' ? 'algo que cae en la lluvia' : 'algo que has descubierto'}. Empieza por «${R.elName(h.b)[0]}».`,
-        t === 'robot' ? 'Saldrá un final para el robot.' : t === 'ciudad' ? 'Saldrá un edificio.' : 'Saldrá algo que sigue reaccionando.']);
-    }
-    R.audio.play('shield'); refreshTaller();
   }
   function paintSay() {
     const s = fSay;
@@ -991,8 +974,8 @@
       $('f-shelves').innerHTML = SHELVES.map(([t, name]) => {
         const list = fusion.list(t), got = t === 'base' ? list : fusion.d.found.filter((id) => R.TREE[id].t === t);
         return `<h3 class="${t}">${name}${t === 'base' ? '' : `<i>${got.length} de ${list.length}</i>`}</h3><div class="shelf">` + got.map((id) => {
-          const final = fusion.isFinal(id), n = final ? 0 : fusion.open(id).length, dead = fA && !final && !fusion.result(fA, id) && fusion.tried(fA, id);
-          return `<button class="el ${t}${n ? ' live' : final ? '' : ' spent'}${dead ? ' dead' : ''}${id === fA ? ' on' : ''}${id === fNew ? ' born' : ''}" data-id="${id}" aria-label="${R.elName(id)}${n ? ', aún reacciona' : ''}">${t === 'ciudad' ? '' : '<s></s>'}${elIcon(id)}${short(R.elName(id))}</button>`;
+          const final = fusion.isFinal(id), dead = fA && !final && !fusion.result(fA, id) && fusion.tried(fA, id);
+          return `<button class="el ${t}${dead ? ' dead' : ''}${id === fA ? ' on' : ''}${id === fNew ? ' born' : ''}" data-id="${id}" aria-label="${R.elName(id)}">${t === 'ciudad' ? '' : '<s></s>'}${elIcon(id)}${short(R.elName(id))}</button>`;
         }).join('') + `<div class="el empty ${t}" aria-label="Por descubrir">?</div>`.repeat(Math.max(0, list.length - got.length)) + '</div>';
       }).join('');
       fNew = null;
@@ -1006,7 +989,6 @@
   }
   $('f-shelves').addEventListener('click', (e) => { const b = e.target.closest('button.el'); if (b) pick(b.dataset.id); });
   $('f-a').addEventListener('click', () => { if (fBusy || !fA) return; clearTable(); refreshTaller(); });
-  $('f-hint').addEventListener('click', giveHint);
   function pieceAct(act, id) {
     R.audio.init();
     if (act === 'city') return showCity();
@@ -1258,7 +1240,7 @@
     updateMusic();
     if (cycleT >= 0) cycleT += dt;
     uiT += dt;
-    if (uiT > 0.25) { uiT = 0; if (state !== 'rain') refreshMissions(); const n = state === 'rain' ? 0 : fusion.ready; $('badge').textContent = n ? n : ''; }
+    if (uiT > 0.25) { uiT = 0; if (state !== 'rain') refreshMissions(); }
     requestAnimationFrame(frame);
   }
 

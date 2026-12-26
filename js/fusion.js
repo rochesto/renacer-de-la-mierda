@@ -16,6 +16,12 @@
     prisma: { name: 'Prisma', desc: 'Tus tiros se curvan solos hacia el meteorito que tengan más a mano.', hud: 'PRISMA' },
     broca: { name: 'Broca', desc: 'Tus tiros atraviesan lo que rompen: 2 golpes más.', hud: 'BROCA' },
     aliado: { name: 'Aliado', desc: 'En cada oleada te ayuda un centinela amigo.', hud: 'ALIADO' },
+    turbina: { name: 'Turbina', desc: 'El robot se mueve un 35 % más rápido.', hud: 'TURBINA' },
+    superiman: { name: 'Superimán', desc: 'Atrapas los meteoritos desde bastante más lejos.', hud: 'SUPERIMAN' },
+    zahori: { name: 'Zahorí', desc: 'Caen el doble de meteoritos con vetas.', hud: 'ZAHORI' },
+    mochila: { name: 'Mochila', desc: 'En la bodega cabe un 40 % más.', hud: 'MOCHILA' },
+    botiquin: { name: 'Botiquín', desc: 'Si algo te golpea, te levantas casi al momento.', hud: 'BOTIQUIN' },
+    nova: { name: 'Nova', desc: 'El primer tiro de cada oleada estalla y rompe casi todo lo que hay en el cielo. Lo que rompe deja el doble.', hud: 'NOVA' },
   };
 
   // t: 'base' cae en la lluvia (from: desde qué ciudad), 'medio' sigue reaccionando, 'robot' y 'ciudad' son finales.
@@ -45,12 +51,28 @@
     lente: { t: 'medio', mix: ['diamante', 'vidrio'], text: 'Un cristal tallado con diamante, que junta la luz en un punto.' },
     medicina: { t: 'medio', mix: ['aguaL', 'yodo'], text: 'Unas gotas de yodo en agua limpia curan una herida.' },
     combustible: { t: 'medio', mix: ['acero', 'uranio'], text: 'Uranio encerrado en acero. Calienta durante años.' },
+    vapor: { t: 'medio', mix: ['aguaL', 'chispa'], text: 'Agua con prisa por salir. Empuja lo que le pongas delante.' },
+    barro: { t: 'medio', mix: ['aguaL', 'grava'], text: 'Mancha todo lo que toca, pero ahí empieza la vida.' },
+    musgo: { t: 'medio', mix: ['barro', 'oxigeno'], text: 'Lo primero verde que se ve en años.' },
+    tierra: { t: 'medio', mix: ['barro', 'musgo'], text: 'Huele a lluvia. En ella crece cualquier cosa.' },
+    electroiman: { t: 'medio', mix: ['cable', 'hierro'], text: 'Un imán que se enciende y se apaga.' },
+    neon: { t: 'medio', mix: ['cable', 'gas'], text: 'Gas con corriente: brilla sin quemarse.' },
+    ceramica: { t: 'medio', mix: ['arcilla', 'chispa'], text: 'Barro que ha pasado por el fuego. Ni se moja ni se quema.' },
+    espejo: { t: 'medio', mix: ['niquel', 'vidrio'], text: 'El robot se ha visto por primera vez. Se ha saludado.' },
+    filtro: { t: 'medio', mix: ['arena', 'carbon'], text: 'Lo sucio se queda dentro y el agua sale clara.' },
+    fibra: { t: 'medio', mix: ['calor', 'carbon'], text: 'Hilos de carbón: pesan poco y no se rompen.' },
+    alga: { t: 'medio', mix: ['musgo', 'sal'], text: 'El musgo ha aprendido a nadar.' },
+    holograma: { t: 'medio', mix: ['chip', 'lente'], text: 'Está ahí, pero no lo puedes tocar.' },
+    plasma: { t: 'medio', mix: ['neon', 'uranio'], text: 'Un trocito de estrella dentro de un tubo.' },
 
     cohete: { t: 'robot', mix: ['acero', 'chispa'] }, baliza: { t: 'robot', mix: ['bateria', 'chispa'] },
     casco: { t: 'robot', mix: ['acero', 'armado'] }, toldo: { t: 'robot', mix: ['agua', 'armado'] },
     escarcha: { t: 'robot', mix: ['agua', 'oxigeno'] }, trabuco: { t: 'robot', mix: ['acero', 'arena'] },
     mecha: { t: 'robot', mix: ['calor', 'gas'] }, prisma: { t: 'robot', mix: ['sal', 'vidrio'] },
     aliado: { t: 'robot', mix: ['armado', 'nucleo'] }, broca: { t: 'robot', mix: ['acero', 'diamante'] },
+    turbina: { t: 'robot', mix: ['acero', 'vapor'] }, superiman: { t: 'robot', mix: ['bateria', 'electroiman'] },
+    zahori: { t: 'robot', mix: ['cobre', 'electroiman'] }, mochila: { t: 'robot', mix: ['acero', 'fibra'] },
+    botiquin: { t: 'robot', mix: ['alga', 'medicina'] }, nova: { t: 'robot', mix: ['chispa', 'plasma'] },
 
     vivienda: { t: 'ciudad', mix: ['acero', 'bloque'] }, huerto: { t: 'ciudad', mix: ['aguaL', 'bloque'] },
     planta: { t: 'ciudad', mix: ['acero', 'gas'] }, mural: { t: 'ciudad', mix: ['bloque', 'niquel'] },
@@ -62,6 +84,10 @@
     laser: { t: 'ciudad', mix: ['cable', 'lente'] }, invernadero: { t: 'ciudad', mix: ['calor', 'vidrio'] },
     hospital: { t: 'ciudad', mix: ['bloque', 'medicina'] }, barco: { t: 'ciudad', mix: ['cobre', 'sal'] },
     reactor: { t: 'ciudad', mix: ['cable', 'combustible'] }, mixta: { t: 'ciudad', mix: ['cable', 'nucleo'] },
+    farolas: { t: 'ciudad', mix: ['acero', 'neon'] }, jardin: { t: 'ciudad', mix: ['aguaL', 'tierra'] },
+    termas: { t: 'ciudad', mix: ['ceramica', 'vapor'] }, solar: { t: 'ciudad', mix: ['cable', 'espejo'] },
+    depuradora: { t: 'ciudad', mix: ['filtro', 'ladrillo'] }, acuario: { t: 'ciudad', mix: ['alga', 'vidrio'] },
+    teatro: { t: 'ciudad', mix: ['holograma', 'neon'] },
     // lo que une las ciudades (js/region.js)
     drones: { t: 'ciudad', mix: ['acero', 'bateria'] }, estacion: { t: 'ciudad', mix: ['armado', 'blindado'] },
     reloj: { t: 'ciudad', mix: ['blindado', 'termo'] }, acueducto: { t: 'ciudad', mix: ['nacar', 'termo'] },
@@ -112,11 +138,6 @@
     list(t) { return IDS.filter((id) => T[id].t === t && this.exists(id)); }
     get goals() { return IDS.filter((id) => T[id].mix && this.exists(id)); }
     get missing() { return this.goals.filter((id) => !this.has(id)); }
-    // descubrimientos que se pueden hacer ya con lo que se conoce; con `id`, los que lo llevan
-    open(id) { return this.missing.filter((r) => T[r].mix.every((m) => this.has(m)) && (!id || T[r].mix.includes(id))); }
-    // y de esos, los que además se pueden pagar
-    get ready() { return this.open().filter((r) => this.canPay(...T[r].mix)).length; }
-
     // cada fusión gasta 1 de cada elemento
     lacks(a, b) { const s = this.save.stock; return a === b ? (s[a] >= 2 ? null : a) : !(s[a] >= 1) ? a : !(s[b] >= 1) ? b : null; }
     canPay(a, b) { return !this.lacks(a, b); }
@@ -135,15 +156,6 @@
       return { ok: true, id, fresh };
     }
     make(id) { return this.has(id) && this.byHand(id) ? this.fuse(...T[id].mix) : null; }
-    // qué probar: para lo que hay en la mesa, para lo que pide la misión o lo primero que se pueda
-    hint(a, goal) {
-      const all = this.open(), path = goal && T[goal] ? withParents([goal]) : [];
-      const list = [all.filter((r) => a && T[r].mix.includes(a)), all.filter((r) => path.includes(r)), all].find((l) => l.length);
-      if (!list) return null;
-      const id = list.find((r) => this.canPay(...T[r].mix)) || list[0], [x, y] = T[id].mix;
-      return { id, a: a === y ? y : x, b: a === y ? x : y };
-    }
-
     // ---------- piezas del robot ----------
     get pieces() { return this.d.found.filter((id) => R.PIECES[id]); }
     count(id) { return this.d.have[id] || 0; }

@@ -12,6 +12,7 @@
     generador: { special: true, name: 'Generador', short: 'Generador', cost: { bloque: 3, cable: 2, acero: 1 }, desc: 'Da corriente a su manzana: las máquinas que haya en ella dan un 50% más.' },
     laser: { special: true, max: 2, needs: 'helada', name: 'Torre láser', short: 'Láser', cost: { lente: 2, cable: 2, acero: 3 }, desc: 'Mientras llueve en esta ciudad, rompe sola los 3 meteoritos más grandes de cada oleada. Máximo 2.' },
     reactor: { special: true, max: 1, needs: 'capital', name: 'Reactor', short: 'Reactor', cost: { combustible: 3, cable: 2, acero: 4 }, desc: 'Todas las máquinas de la ciudad dan un 50% más.' },
+    solar: { special: true, max: 2, needs: 'desierto', name: 'Central solar', short: 'Solar', cost: { espejo: 3, cable: 2, acero: 2 }, desc: 'Todas las máquinas de la ciudad dan un 20% más. Máximo 2.' },
     drones: { special: true, max: 3, roam: true, name: 'Centro de drones', short: 'Drones', cost: { acero: 2, bateria: 2 }, desc: 'Un dron hace la tarea que elijas al acabar cada lluvia, en todas las ciudades. Máximo 3.' },
     estacion: { special: true, max: 1, next: true, name: 'Estación de tren', short: 'Estación', cost: { armado: 4 }, at: { piedra: { blindado: 2 }, desierto: { termo: 2 }, helada: { nacar: 2 }, costa: { vivo: 2 } }, desc: 'Cuando estés en otra ciudad, esta te mandará su producto después de cada lluvia.' },
     reloj: { special: true, max: 1, only: 'piedra', needs: 'helada', name: 'Torre del reloj', short: 'Reloj', cost: { blindado: 4, termo: 4 }, desc: 'Gran obra. En todas las ciudades puede llegar un humano más por lluvia.' },
@@ -34,6 +35,19 @@
     lente: { name: 'Lentes', short: 'Lentes', one: 'lente', color: '#b0f4ff' },
     medicina: { name: 'Medicina', short: 'Medicina', color: '#c89cff' },
     combustible: { name: 'Combustible', short: 'Combustible', color: '#b8f850' },
+    vapor: { name: 'Vapor', short: 'Vapor', color: '#dce8f4' },
+    barro: { name: 'Barro', short: 'Barro', color: '#a0683c' },
+    musgo: { name: 'Musgo', short: 'Musgo', color: '#6cc84c' },
+    tierra: { name: 'Tierra fértil', short: 'Tierra', color: '#8c5430' },
+    electroiman: { name: 'Electroimanes', short: 'Imanes', el: 'Electroimán', one: 'electroimán', color: '#f05c5c' },
+    neon: { name: 'Neón', short: 'Neón', color: '#ff70d0' },
+    ceramica: { name: 'Cerámica', short: 'Cerámica', color: '#f4e0c8' },
+    espejo: { name: 'Espejos', short: 'Espejos', el: 'Espejo', one: 'espejo', color: '#d0ecff' },
+    filtro: { name: 'Filtros', short: 'Filtros', el: 'Filtro', one: 'filtro', color: '#a8a0b8' },
+    fibra: { name: 'Fibra de carbono', short: 'Fibra', color: '#7c80a0' },
+    alga: { name: 'Algas', short: 'Algas', el: 'Alga', one: 'alga', color: '#30b088' },
+    holograma: { name: 'Hologramas', short: 'Hologramas', el: 'Holograma', one: 'holograma', color: '#70f0ff' },
+    plasma: { name: 'Plasma', short: 'Plasma', color: '#c070ff' },
   };
   for (const [k, a] of Object.entries(R.ALLOYS)) R.MAT_INFO[k] = Object.assign({}, a);
 

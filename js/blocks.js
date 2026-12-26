@@ -15,9 +15,9 @@
   // de qué color es cada edificio y, en pocas palabras, qué da. {x} es el dibujo de un material; {h}, un humano; {m}, una máquina
   const OF = {
     casa: { vivienda: 'Duermen 4{h}', pisos: 'Duermen 8{h}', nave: 'Duermen 4{m}', mixta: 'Duermen 4{h} y 4{m}' },
-    trabajo: { prensa: '', horno: '', hormigonera: '', vidrio: '', caldera: '', ensambla: '', generador: '+50% a las máquinas de su manzana', reactor: '+50% a todas las máquinas', drones: 'Hace una tarea en cada lluvia', estacion: 'Manda material a otras ciudades', barco: '+2{coral} y +4{sal} por lluvia' },
-    vida: { fusor: '', electro: '', vivero: '', huerto: '+2{aguaL} y +1{oxigeno} por lluvia', invernadero: '+4{aguaL} y +2{oxigeno} por lluvia', molino: '+3{aguaL} por lluvia, 6 con viento', planta: '+1% de aire, y otro por cada 2{gas}', cupula: 'Protege su manzana', estufa: 'Calienta su manzana', acueducto: '+3{aguaL} y +2{oxigeno} en todas partes' },
-    barrio: { mural: '+1{h} por lluvia', escuela: '1 servicio y +10% a las máquinas', mercado: '1 servicio y cambia lo que sobra', bomberos: '1 servicio y repara una avería', faro: '1 servicio y guía con marea alta', plaza: '2 servicios', hospital: '2 servicios y cura antes al robot', laser: 'Rompe meteoritos grandes', monumento: 'Aquí se firma la paz', reloj: '+1{h} por lluvia en todas partes', observatorio: '+15% de cámara lenta', puerto: 'Los trenes traen la mitad más' },
+    trabajo: { prensa: '', horno: '', hormigonera: '', vidrio: '', caldera: '', ensambla: '', generador: '+50% a las máquinas de su manzana', reactor: '+50% a todas las máquinas', solar: '+20% a todas las máquinas', drones: 'Hace una tarea en cada lluvia', estacion: 'Manda material a otras ciudades', barco: '+2{coral} y +4{sal} por lluvia' },
+    vida: { fusor: '', electro: '', vivero: '', huerto: '+2{aguaL} y +1{oxigeno} por lluvia', invernadero: '+4{aguaL} y +2{oxigeno} por lluvia', molino: '+3{aguaL} por lluvia, 6 con viento', jardin: '+2{oxigeno} y +1% de aire por lluvia', depuradora: '+5{aguaL} por lluvia', planta: '+1% de aire, y otro por cada 2{gas}', cupula: 'Protege su manzana', estufa: 'Calienta su manzana', acueducto: '+3{aguaL} y +2{oxigeno} en todas partes' },
+    barrio: { mural: '+1{h} por lluvia', escuela: '1 servicio y +10% a las máquinas', mercado: '1 servicio y cambia lo que sobra', bomberos: '1 servicio y repara una avería', faro: '1 servicio y guía con marea alta', plaza: '2 servicios', farolas: '1 servicio', termas: '2 servicios', acuario: '1 servicio y +3{oxigeno} por lluvia', teatro: '3 servicios', hospital: '2 servicios y cura antes al robot', laser: 'Rompe meteoritos grandes', monumento: 'Aquí se firma la paz', reloj: '+1{h} por lluvia en todas partes', observatorio: '+15% de cámara lenta', puerto: 'Los trenes traen la mitad más' },
   };
   for (const kind of KEYS) for (const [id, gist] of Object.entries(OF[kind])) Object.assign(R.BUILDINGS[id], { kind, gist });
   R.BUILDINGS.muelle.gist = 'Una casilla más de tierra';
@@ -32,7 +32,7 @@
   };
   const GREEN = { agua: 2, oxigeno: 2, atm: 2 }, CENTER = 2;
   // producto de más de una máquina. Se suman: con +50%, saca 1 de más cada 2 trabajos
-  const HANDS = 0.5, POWER = 0.5, LEVEL = [0, 0, 1 / 3, 2 / 3], ENGINEER = 0.02, ENGINEER_MAX = 0.5, SCHOOL = 0.1, SCHOOL_MAX = 0.5, REACTOR = 0.5;
+  const HANDS = 0.5, POWER = 0.5, LEVEL = [0, 0, 1 / 3, 2 / 3], ENGINEER = 0.02, ENGINEER_MAX = 0.5, SCHOOL = 0.1, SCHOOL_MAX = 0.5, REACTOR = 0.5, SOLAR = 0.2;
   const s = (n) => (n === 1 ? '' : 's'), people = (n) => `${n} humano${s(n)}`;
 
   Object.defineProperties(R.Plant.prototype, Object.getOwnPropertyDescriptors({
@@ -77,6 +77,7 @@
       add(true, 'ingenieros', Math.min(ENGINEER_MAX, ENGINEER * (city.d.humans.ingeniero + city.others('ingeniero'))));
       add(true, 'escuela', Math.min(SCHOOL_MAX, SCHOOL * city.working('escuela')), 'barrio');
       add(city.working('reactor'), 'reactor', REACTOR, 'trabajo');
+      add(true, 'central solar', SOLAR * city.working('solar'), 'trabajo');
       return out;
     },
     bonus(b) { return this.extras(b).reduce((n, e) => n + e[1], 0); },

@@ -599,9 +599,97 @@
     },
   });
 
+  // ---------- lo que se descubre con vapor, barro, neón y demás ----------
+  Object.assign(DRAW, {
+    farolas(p, t) {
+      const C = concrete(t), M = STEEL(t), by = BY - 1.5, S = smooth(t);
+      prism(p, CX, BY, 12.5, 12.5, 1.5, C[2], C[1], (a, b, d) => (Math.abs(a - b) < 2.6 ? ((a + b) % 2.4 < 0.4 ? C[1] : C[3]) : step(0.5 + (noise(a, b, 2, 5) - 0.5) * 0.4, C, S, d)));
+      // cada una con su aro de luz de un color
+      for (const [x, y, h, c, l] of [[0, -11, 15, 0xff50c0, 0xffd8f4], [-8, -6.5, 17, 0x38d8ff, 0xe0ffff], [8, -6.5, 17, 0xffc02c, 0xfff8c8], [0, -1.6, 14, 0x60f080, 0xe4ffe0]]) {
+        p.ball(CX + x, by + y, 3.6, 1.7, mix(c, C[2], 0.45), 0);
+        p.rect(CX + x - 1, by + y - 1.5, 2, 1.5, M[1]); p.rect(CX + x - 0.5, by + y - h, 1, h, M[2]); p.rect(CX + x - 0.5, by + y - h, 0.5, h, M[4]);
+        const q = by + y - h - 2.4;
+        p.draw(CX + x - 4, q - 4, CX + x + 4, q + 4, (a, b) => { const d = Math.hypot(a - CX - x, b - q); return d < 3.4 && d > 1.4; }, (a, b) => (Math.abs(Math.hypot(a - CX - x, b - q) - 2.4) < 0.45 ? l : c));
+      }
+      prism(p, CX + 1, by - 5, 1.8, 5, 1.5, 0xa06c40, 0x7c5030, 0xe0a060); // un banco
+    },
+    jardin(p, t) {
+      const C = concrete(t), S = smooth(t), by = BY - 0.5, V = ramp(t, '26401c 3c5c28 5c7c34 88a048', '1f5a30 338040 58a84c 94cc60', '148038 28b044 5ce050 b4ff74'), k = 0.7 + t * 0.3;
+      prism(p, CX, by, 13, 13, 2, C[3], C[1], (a, b, d) => (Math.abs(a - 6.5) < 1 || Math.abs(b - 6.5) < 1 ? C[3] : a < 0.7 || b < 0.7 ? C[2] : step(noise(a, b, 1.3, 8), V, S, d)));
+      const at = (a, b) => [CX - a + b, by - 2 - (a + b) / 2], bloom = [0xff5a8c, 0xffd03c, 0xb870ff, 0xffffff];
+      const tree = (a, b, r, h) => { const [x, y] = at(a, b); p.rect(x - 0.75, y - h, 1.5, h, 0x7a4a34); p.rect(x - 0.75, y - h, 0.5, h, 0xb07850); p.ball(x, y - h - r * 0.6, r * 1.1, r, V, 0.4, V[0]); p.ball(x - r * 0.3, y - h - r, r * 0.6, r * 0.5, V[3], 0); };
+      tree(10.5, 10.5, 4.6 * k, 7); tree(10.5, 3, 3.4 * k, 5); tree(3, 10.5, 3.4 * k, 5);
+      for (let i = 0; i < 16; i++) { const [x, y] = at(1.4 + (i % 4) * 1.25, 1.4 + Math.floor(i / 4) * 1.25), c = bloom[(i * 3 + Math.floor(i / 4)) % 4]; p.rect(x, y - 1.5, 0.5, 1.5, V[1]); p.rect(x - 0.5, y - 2.5, 1.5, 1.25, c); p.rect(x, y - 2.25, 0.5, 0.5, 0xfff4a0); }
+      // arco de flores en el cruce
+      const [cx, cy] = at(6.5, 6.5);
+      p.draw(cx - 5, cy - 11, cx + 5, cy, (x, y) => { const q = y < cy - 6 ? Math.hypot(x - cx, y - cy + 6) : Math.abs(x - cx); return q > 2.8 && q < 4.2; }, (x, y) => (noise(x * 2, y * 2, 1.1, 5) > 0.62 ? bloom[Math.floor(x + y) % 3] : V[2]));
+    },
+    termas(p, t) {
+      const by = BY - 1.5, k = 0.3 + smooth(t) * 0.4, W = ramp(t, '4c3a30 7c6450 a88c70 ccb494', '8c7058 c0a080 e8d0b0 fff0d8', 'b08868 e4c8a0 fff0d8 ffffff'), D = darker(W, 0.22), T = [0x1c78a8, 0x38c0d8, 0xb0fcf8], Q = ramp(t, '481c14 6c2c1c 8c4028', '7c3024 b44c34 dc7050', 'a83828 e85c3c ff9068');
+      slab(p, t, 12.5);
+      const arches = (dim) => (u, v, b) => { const a = u % 3.8 - 1.9; return v < 5 && (v < 3.4 ? Math.abs(a) < 1.2 : Math.hypot(a, v - 3.4) < 1.2) ? mix(0x3c5c78, 0x101828, dim) : v > 6.4 && v < 7.2 ? 0x3878d8 : step(0.6, dim ? D : W, k, b); };
+      prism(p, CX, by - 5.5, 11.5, 6, 8, arches(0), arches(0.4), Q[1]);
+      // la cúpula de cerámica
+      p.ball(CX - 3, by - 17, 6.4, 5, Q, 0.3, Q[0]); p.ball(CX - 4.6, by - 19, 2, 1.4, Q[2], 0); p.rect(CX - 3.5, by - 24, 1, 2.5, 0xffd24d);
+      // la piscina de delante
+      p.draw(CX - 7, by - 10, CX + 12, by, (x, y) => (Math.abs(x - CX - 2.4) / 2 + Math.abs(y - by + 4.6)) < 4.4, (x, y) => { const q = Math.abs(x - CX - 2.4) / 2 + Math.abs(y - by + 4.6); return q > 3.7 ? W[3] : q > 3.2 ? 0x3878d8 : Math.sin(x * 1.1 + y * 2.6) > 0.75 ? T[2] : T[1]; });
+      p.ball(CX + 0.6, by - 4.6, 0.9, 0.9, 0xf2b48c, 0, 0x5c2c24); p.ball(CX + 5, by - 5.2, 0.9, 0.9, 0xc88058, 0, 0x2c1c1c);
+      for (const [x, y, s] of [[-1, -9, 0], [3.4, -10, 2], [7, -8.5, 4]]) for (let i = 0; i < 6; i += 0.5) p.rect(CX + x + Math.sin(i * 1.1 + s) * 0.9, by + y - i, 1.2, 0.5, i > 4 ? 0xffffff : 0xdcecf8);
+    },
+    solar(p, t) {
+      const by = BY - 1.5, M = STEEL(t), G = [0x143c94, 0x2c74dc, 0x70c4ff];
+      slab(p, t, 12.5);
+      // espejos inclinados hacia la torre
+      const panel = (x, y) => { p.rect(CX + x - 0.5, by + y - 3, 1, 3, M[1]); p.draw(CX + x - 5, by + y - 9, CX + x + 5, by + y - 1, (a, b) => { const u = a - CX - x, v = b - by - y + 5 - u * 0.28; return Math.abs(u) < 4.4 && Math.abs(v) < 2.6; }, (a, b) => { const u = a - CX - x, v = b - by - y + 5 - u * 0.28; return Math.abs(u) > 3.9 || Math.abs(v) > 2.1 ? M[4] : (u + 20) % 2 < 0.4 || Math.abs(v) < 0.2 ? G[0] : Math.abs(u + v * 1.4 + 0.6) < 0.8 ? 0xffffff : u + v < 0 ? G[2] : G[1]; }); };
+      tube(p, CX, by - 9.5, 2.4, 17, M, 0.3, (v) => 1 - v * 0.35);
+      p.ball(CX, by - 28, 5, 4, 0xffb028, 0); p.ball(CX, by - 28, 3.4, 3, 0xffe870, 0); p.ball(CX, by - 28, 1.7, 1.6, 0xffffff, 0);
+      panel(-7.5, -5); panel(7.5, -5); panel(0, 0);
+    },
+    depuradora(p, t) {
+      const by = BY - 1.5, M = STEEL(t), C = concrete(t), B = ramp(t, '2c1610 4c2418 6c3622 8c4c30', '481c1c 7c3028 a44838 cc6c4c', '701c34 a83040 dc5048 ff8468');
+      slab(p, t, 12.5);
+      const bricks = (R2) => (u, v) => (v % 1.5 < 0.4 || (u + (Math.floor(v / 1.5) % 2) * 1.5) % 3 < 0.4 ? R2[0] : R2[2]);
+      prism(p, CX, by - 7, 5.5, 5.5, 11, over(bricks(B), (u, v) => windowAt(u, v, 1.6, 5.4, 2.4, 3, M[4], LIT)), bricks(darker(B, 0.25)), C[3]);
+      p.rect(CX - 1.5, by - 27.5, 3, 5, M[2]); p.rect(CX - 2, by - 28, 4, 1, M[4]);
+      // dos balsas: entra sucia y sale limpia
+      for (const [x, a] of [[-7, [0x6c5830, 0x94804c, 0xc0b080]], [7, [0x1c78c8, 0x38b8f4, 0xc0f8ff]]]) {
+        tube(p, CX + x, by - 5, 5, 4, C, 0.3, undefined, C[3]); p.ball(CX + x, by - 9, 4.2, 2, a[0], 0); p.ball(CX + x, by - 8.8, 3.8, 1.7, a[1], 0); p.rect(CX + x - 2, by - 9.4, 2.5, 0.5, a[2]); p.rect(CX + x + 0.4, by - 8.3, 1.8, 0.5, a[2]);
+        p.rect(CX + x - 4.5, by - 10.4, 9, 0.7, M[3]); p.rect(CX + x - 0.4, by - 11.4, 0.9, 2, 0xf0b838);
+      }
+      p.rect(CX - 3, by - 4, 6, 1.6, M[3]); p.rect(CX - 3, by - 4, 6, 0.5, M[4]); p.ball(CX, by - 4.6, 1.5, 1.5, 0xe84838, 0);
+    },
+    acuario(p, t) {
+      const by = BY - 1.5, C = concrete(t), F = key(t, '#6c7c84', '#b8d8e4', '#ffffff'), s = 11, h = 13, G = [0x0c4c84, 0x1c84c4, 0x48c4ec];
+      slab(p, t, 12.5);
+      const fish = [[2.6, 8.5, 0xff8c3c], [7, 5.4, 0xffd84c], [5.2, 10.6, 0xff5a8c], [8.8, 9.4, 0xf4f8ff]];
+      const tank = (seed, dim) => (u, v) => {
+        if (v < 1.6) return dim ? C[1] : C[2]; if (v > h - 0.8 || u < 0.5 || u > s - 0.5) return F;
+        for (const [x, y, c] of fish) { const a = u - ((x + seed) % (s - 2)) - 0.6, b = v - y; if ((a / 1.4) ** 2 + (b / 0.8) ** 2 < 1) return a > 0.6 && Math.abs(b) < 0.3 ? 0x181828 : c; if (a < -1 && a > -2.1 && Math.abs(b) < (-a - 0.9) * 0.8) return c; }
+        const q = (u * 0.9 + seed) % 3.2; if (v < 4 + ((Math.floor((u * 0.9 + seed) / 3.2) * 7 + seed) % 4) && Math.abs(q - 1.4 - Math.sin(v * 1.2) * 0.5) < 0.5) return v % 1.5 < 0.7 ? 0x30c088 : 0x209068;
+        if (v < 2.4) return 0xf0d090; if (Math.abs((u - v * 0.6 + 20) % 7 - 2) < 0.4) return 0xd8ffff;
+        return mix(G[v > 9 ? 2 : v > 5 ? 1 : 0], 0x081c3c, dim);
+      };
+      prism(p, CX, by, s, s, h, tank(0, 0), tank(4, 0.25), (a, b) => (a < 0.8 || b < 0.8 || a > s - 0.8 || b > s - 0.8 ? F : Math.sin(a * 1.7 + b * 2.3) > 0.7 ? 0xe0ffff : G[2]));
+      // un pez de letrero
+      const y = by - h - 11; p.rect(CX - 0.5, y, 1, 6, C[1]); p.ball(CX, y - 1, 4.6, 3, [0xd85820, 0xff8c3c, 0xffc070], 0); p.draw(CX - 8, y - 4, CX - 3, y + 2, (x, q) => Math.abs(q - y + 1) < (CX - 3.6 - x) * 0.75, 0xff8c3c); p.ball(CX + 2.2, y - 1.8, 1, 1, 0xffffff, 0); p.rect(CX + 2.2, y - 2.2, 0.75, 0.75, 0x181828);
+    },
+    teatro(p, t) {
+      const by = BY - 1.5, C = concrete(t), W = ramp(t, '34202c 54344c 78506c', '4c2c5c 74488c a070b8', '5c2c8c 8c4cc8 b880f4'), D = darker(W, 0.3), N0 = 0xff60cc, N1 = 0x60f0ff;
+      slab(p, t, 12.5);
+      const bulbs = (u, v) => (v > 7.6 && v < 8.8 ? (Math.floor(u / 0.9) % 2 ? 0xfff0a0 : N0) : -1);
+      const door = (u, v) => (u > 3.4 && u < 8.4 && v < 5.4 ? (u < 3.9 || u > 7.9 || v > 4.9 ? 0xffd24d : Math.abs(u - 5.9) < 0.25 ? 0x3c1028 : Math.floor(u * 2) % 2 ? 0xc02850 : 0x901c3c) : -1);
+      prism(p, CX, by, 11.5, 11.5, 10, over((u, v, b) => step(0.55, W, 0.4, b), bulbs, (u, v) => windowAt(u, v, 2, 2, 2.6, 3.6, 0xffd24d, [0x38a8d0, 0xa0f8ff]), (u, v) => windowAt(u, v, 6.8, 2, 2.6, 3.6, 0xffd24d, [0xd048a0, 0xffb0e8])), over((u, v, b) => step(0.55, D, 0.4, b), bulbs, door), (a, b) => (a < 0.8 || b < 0.8 ? W[2] : W[0]));
+      // el holograma de un robot sobre el tejado
+      const y = by - 14.5; p.ball(CX, y - 1, 4.4, 2.1, 0x2c3c5c, 0); p.ball(CX, y - 1.4, 3.4, 1.5, N1, 0);
+      p.draw(CX - 6, y - 16, CX + 6, y - 2, (x, q) => (Math.abs(x - CX) < 3.8 && q > y - 14 && q < y - 8.6) || (Math.abs(x - CX) < 2.6 && q > y - 8 && q < y - 3.6) || (Math.abs(Math.abs(x - CX) - 4) < 0.8 && q > y - 8 && q < y - 5) || (Math.abs(x - CX) < 0.4 && q > y - 16),
+        (x, q) => (q > y - 12.6 && q < y - 10.4 && Math.abs(Math.abs(x - CX) - 1.7) < 0.8 ? 0xffffff : ((q * 2) | 0) % 3 ? 0x50d8f0 : 0xb8fcff));
+      p.rect(CX - 11, by - 17, 1, 4, C[2]); p.rect(CX + 10, by - 17, 1, 4, C[2]); p.ball(CX - 10.5, by - 17.5, 1.2, 1.2, N0, 0); p.ball(CX + 10.5, by - 17.5, 1.2, 1.2, N1, 0);
+    },
+  });
+
   // lo que queda de un edificio destruido
   function ruin(p, t, type) {
-    const C = concrete(t * 0.5), col = { planta: 0x8c34a4, vivienda: 0xb05c48, huerto: 0x4c7c34, cupula: 0x80c8d0, mural: 0xd06ca0, escuela: 0xd8a458, bomberos: 0xcc4840, plaza: 0x88a0b0, estufa: 0x80788c, faro: 0xd85048, nave: 0x6c84a8, monumento: 0xd8a040, mercado: 0xd86048, pisos: 0xb85038, molino: 0xd8b090, invernadero: 0x5cb890, hospital: 0xa8b8c8, barco: 0x3c7ca0, mixta: 0xc89c70 }[type] || C[2], W = [mix(col, 0x140c10, 0.72), mix(col, 0x2c2020, 0.55), mix(col, 0x705c50, 0.5), mix(col, 0xa89880, 0.4)];
+    const C = concrete(t * 0.5), col = { planta: 0x8c34a4, vivienda: 0xb05c48, huerto: 0x4c7c34, cupula: 0x80c8d0, mural: 0xd06ca0, escuela: 0xd8a458, bomberos: 0xcc4840, plaza: 0x88a0b0, estufa: 0x80788c, faro: 0xd85048, nave: 0x6c84a8, monumento: 0xd8a040, mercado: 0xd86048, pisos: 0xb85038, molino: 0xd8b090, invernadero: 0x5cb890, hospital: 0xa8b8c8, barco: 0x3c7ca0, mixta: 0xc89c70, farolas: 0xd070b0, jardin: 0x4c9c44, termas: 0xd8b088, depuradora: 0xb05040, acuario: 0x3c8cc0, teatro: 0x8c50b8 }[type] || C[2], W = [mix(col, 0x140c10, 0.72), mix(col, 0x2c2020, 0.55), mix(col, 0x705c50, 0.5), mix(col, 0xa89880, 0.4)];
     slab(p, t * 0.5, 12);
     const by = BY - 2, s = 10, jag = (u, seed) => 3.5 + noise(u, seed, 1.7, 23) * 11;
     // paredes de atrás por dentro

@@ -18,6 +18,7 @@
   const SHORE = 8;           // en la costa solo son tierra las casillas del fondo (c + r <= SHORE)
   const TRADE = [10, 5], TRADE_MIN = 25; // mercado: lo que da por lo que trae, y cuánto tiene que haber para que sobre
   const WELL = 3;            // agua de un molino
+  const JARDIN = { oxigeno: 2, atm: 1 }, CLEAN = 5, ALGAE = 3; // lo que dan en cada lluvia el jardín, la depuradora y el acuario
   const FIRST_HOME = { grava: 10 }; // la primera casa de la partida: se puede pagar al acabar la primera lluvia
   const CATCH = { coral: 2, sal: 4 }; // lo que trae un barco
   const RUIN_MIN = 4;        // con menos edificios nada se destruye del todo
@@ -60,12 +61,12 @@
     desierto: [
       ['met:sand', 'Arenisca', 'Al lanzarla sale en abanico. Rota, deja arena.'],
       ['wind', 'Viento', 'De vez en cuando empuja lo que cae y arrastra tus montones hacia un lado.'],
-      ['bld:vidrio', 'Vidrio', 'Descúbrelo en la mesa con la arena y construye su horno. Aquí casi todos los edificios lo piden.'],
+      ['bld:vidrio', 'Vidrio', 'Descúbrelo en la mesa y construye su horno. Aquí casi todos los edificios lo piden.'],
       ['bld:cupula', 'Cúpula', 'Protege de los meteoritos lo que haya en su manzana.'],
       ['bld:estacion', 'Vuelve a Piedra', 'Con lo que descubras aquí se abren cosas en la anterior: la estación te mandará bloques en cada lluvia.'],
     ],
     helada: [
-      ['met:coal', 'Carbón', 'Al lanzarlo, lo que rompe explota también. En la mesa da calor.'],
+      ['met:coal', 'Carbón', 'Al lanzarlo, lo que rompe explota también.'],
       ['snow', 'Ventisca', 'El suelo se hiela y el robot patina: frena antes de llegar.'],
       ['bld:estufa', 'Gran estufa', 'Lo que está helado no funciona. Una estufa deshiela su manzana entera.'],
       ['bld:caldera', 'Caldera', 'Hace calor con carbón. Las máquinas, los drones y las estaciones no se hielan: van bien en manzanas sin estufa.'],
@@ -90,26 +91,26 @@
   R.NEWS_VEINS = {
     piedra: [
       ['vein:rock', 'Vetas', 'Algunos meteoritos llevan gemas de color. Al romperlos sueltan, además de lo suyo, otro material: en las rocas, cobre.'],
-      ['bld:generador', 'Generador', 'Con cobre se hace cable, y con cable, un generador. Las máquinas de su manzana dan un 50% más.'],
+      ['bld:generador', 'Generador', 'Las máquinas de su manzana dan un 50% más.'],
       ['bld:mercado', 'Mercado', 'Es un servicio y, además, cambia lo que te sobra por lo que te falta.'],
     ],
     desierto: [
-      ['vein:sand', 'Arcilla', 'Sale de las vetas de la arenisca. Cocida, da ladrillos.'],
+      ['vein:sand', 'Arcilla', 'Sale de las vetas de la arenisca. Pruébala en la mesa.'],
       ['bld:pisos', 'Pisos', 'Ocupan lo mismo que una vivienda y caben el doble de humanos.'],
       ['bld:molino', 'Molino', 'Saca agua del suelo en cada lluvia. En el desierto, con el viento, el doble.'],
     ],
     helada: [
-      ['vein:coal', 'Diamantes', 'Salen de las vetas del carbón. Con ellos se tallan lentes y se hace una broca para el robot.'],
+      ['vein:coal', 'Diamantes', 'Salen de las vetas del carbón. Pruébalos en la mesa.'],
       ['bld:laser', 'Torre láser', 'Mientras llueve, rompe sola los meteoritos grandes que van a caer.'],
       ['bld:invernadero', 'Invernadero', 'Vale por dos huertos y no se hiela.'],
     ],
     costa: [
-      ['vein:salt', 'Yodo', 'Sale de las vetas de la sal. Con agua se convierte en medicina.'],
+      ['vein:salt', 'Yodo', 'Sale de las vetas de la sal. Pruébalo en la mesa.'],
       ['bld:hospital', 'Hospital', 'Vale por dos servicios. Con él, el robot se recupera antes de los golpes.'],
       ['bld:barco', 'Barco', 'Va en el mar, junto a la orilla o a un muelle. Trae coral y sal en cada lluvia.'],
     ],
     capital: [
-      ['vein:sat', 'Uranio', 'Sale de las vetas de los satélites. Dentro de acero es combustible.'],
+      ['vein:sat', 'Uranio', 'Sale de las vetas de los satélites. Pruébalo en la mesa.'],
       ['bld:reactor', 'Reactor', 'Todas las máquinas de la ciudad dan un 50% más.'],
       ['bld:mixta', 'Torre mixta', 'Casa para 4 humanos y 4 máquinas a la vez.'],
     ],
@@ -137,6 +138,12 @@
     invernadero: { warm: true, name: 'Invernadero', short: 'Invernadero', needs: 'helada', cost: { vidrio: 4, calor: 2, aguaL: 4 }, desc: 'Da lo mismo que dos huertos y no se hiela.' },
     hospital: { name: 'Hospital', short: 'Hospital', needs: 'costa', service: 2, cost: { medicina: 3, bloque: 5, acero: 2 }, desc: 'Vale por dos servicios. Y el robot se levanta antes de los golpes.' },
     barco: { boat: true, max: 3, name: 'Barco de pesca', short: 'Barco', only: 'costa', cost: { cobre: 5, acero: 3, sal: 6 }, desc: `Va en el mar, junto a la orilla o a un muelle. En cada lluvia trae ${CATCH.coral} de coral y ${CATCH.sal} de sal. Máximo 3.` },
+    farolas: { name: 'Farolas de neón', short: 'Farolas', service: 1, cost: { neon: 2, acero: 2 }, desc: 'Servicio. De noche ya no da miedo salir a la calle.' },
+    jardin: { name: 'Jardín botánico', short: 'Jardín', cost: { tierra: 3, aguaL: 3, bloque: 2 }, desc: `Cada lluvia da ${JARDIN.oxigeno} de oxígeno y +${JARDIN.atm}% de atmósfera, sin gastar nada.` },
+    termas: { warm: true, name: 'Baños termales', short: 'Termas', needs: 'desierto', service: 2, cost: { ceramica: 3, vapor: 2, bloque: 3 }, desc: 'Valen por dos servicios y no se hielan.' },
+    depuradora: { warm: true, name: 'Depuradora', short: 'Depuradora', needs: 'helada', cost: { filtro: 3, ladrillo: 2, acero: 2 }, desc: `Limpia el agua sucia: +${CLEAN} de agua por lluvia. No se hiela.` },
+    acuario: { name: 'Acuario', short: 'Acuario', needs: 'costa', service: 1, cost: { alga: 2, vidrio: 4, aguaL: 4 }, desc: `Servicio. Sus algas dan además ${ALGAE} de oxígeno por lluvia.` },
+    teatro: { name: 'Teatro de hologramas', short: 'Teatro', needs: 'capital', service: 3, cost: { holograma: 3, neon: 2, bloque: 4 }, desc: 'Vale por tres servicios. Todas las noches, la misma película: una de robots.' },
     mixta: { beds: HOUSE, robots: HOUSE, name: 'Torre mixta', short: 'T. mixta', only: 'capital', cost: { nucleo: 3, cable: 2, acero: 3 }, desc: `Casa para ${HOUSE} humanos y ${HOUSE} máquinas: se conocen en el ascensor.` },
   };
   R.HUMANS = {
@@ -324,9 +331,9 @@
     yields() {
       const orch = this.working('huerto') + 2 * this.working('invernadero'), green = this.plant.green, far = R.countAll(this.save, 'acueducto') ? 1 : 0;
       return {
-        agua: orch * 2 + Math.min(orch * 2, this.d.humans.agricultor) + this.working('molino') * WELL * (this.def.wind ? 2 : 1) + green.agua + 3 * far,
-        oxigeno: orch + green.oxigeno + 2 * far,
-        atm: green.atm,
+        agua: orch * 2 + Math.min(orch * 2, this.d.humans.agricultor) + this.working('molino') * WELL * (this.def.wind ? 2 : 1) + this.working('depuradora') * CLEAN + green.agua + 3 * far,
+        oxigeno: orch + this.working('jardin') * JARDIN.oxigeno + this.working('acuario') * ALGAE + green.oxigeno + 2 * far,
+        atm: this.working('jardin') * JARDIN.atm + green.atm,
       };
     }
     // cuántos llegarán al acabar la próxima lluvia: tantos como el más bajo de los tres, uno por color.
@@ -687,7 +694,7 @@
         };
         const soot = this.look > 0.6 ? '#d8d4dc' : '#6c6470';
         if (b.state === BROKEN) puff('#4a4450', p.x, p.y - 6, 0.6);
-        else if (kind === 'trabajo' && b.type !== 'reactor' && (R.BUILDINGS[b.type].machine ? b.on : on)) {
+        else if (kind === 'trabajo' && b.type !== 'reactor' && b.type !== 'solar' && (R.BUILDINGS[b.type].machine ? b.on : on)) {
           const n = R.BUILDINGS[b.type].machine ? b.lvl || 1 : 1;
           for (let i = 0; i < n; i++) puff(soot, p.x - (n > 1 ? 4 : 0) + i * 4, p.y - 14, 0.4 + i * 0.07, 16);
         } else if (b.type === 'faro') {

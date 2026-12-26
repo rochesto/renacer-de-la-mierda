@@ -102,8 +102,8 @@ Dos pestañas: **Mesa** (descubrir) y **Robot** (piezas y mejoras). Las máquina
 #### Mesa de fusiones ← *jugable en el prototipo*
 
 Se empieza solo con lo que cae en la lluvia. Cada fusión gasta **1 de cada elemento**; si no reaccionan, también, pero esa
-pareja queda apuntada y no se vuelve a pagar. Un punto marca lo que aún reacciona con algo conocido, y **Pista** enseña un
-elemento, de dónde sale el otro y su inicial; con una misión de descubrir, lleva hacia ella. Los **finales** ya no
+pareja queda apuntada, se apaga al elegir uno de los dos y no se vuelve a pagar. **No hay pistas**: ni botón, ni puntos, ni cuántas
+reacciones le quedan a algo, y las misiones dicen qué buscar, no con qué se hace. Solo la primera casa lleva tutorial. Los **finales** ya no
 reaccionan: en **dorado**, piezas para el robot; en **azul**, edificios, que no se pueden construir hasta descubrirlos.
 Escuela, bomberos y plaza no están en la mesa: los piden los humanos. Lo descubierto vale para todas las ciudades.
 
@@ -127,6 +127,19 @@ Escuela, bomberos y plaza no están en la mesa: los piden los humanos. Lo descub
 | Lentes (Helada) | diamante + vidrio | A mano |
 | Medicina (Costa) | agua + yodo | A mano |
 | Combustible (Capital) | acero + uranio | A mano |
+| Vapor | agua + chispa | A mano |
+| Barro | agua + grava | A mano |
+| Musgo | barro + oxígeno | A mano |
+| Tierra fértil | barro + musgo | A mano |
+| Electroimán | cable + hierro | A mano |
+| Neón | cable + gas | A mano |
+| Cerámica (Desierto) | arcilla + chispa | A mano |
+| Espejo (Desierto) | níquel + vidrio | A mano |
+| Filtro (Helada) | arena + carbón | A mano |
+| Fibra de carbono (Helada) | calor + carbón | A mano |
+| Alga (Costa) | musgo + sal | A mano |
+| Holograma (Capital) | circuitos + lente | A mano |
+| Plasma (Capital) | neón + uranio | A mano |
 
 Edificios: vivienda (acero + bloques), huerto (agua + bloques), planta (acero + gas), mural (bloques + níquel), cúpula (acero +
 vidrio), estufa (acero + calor), muelle (bloques + coral), faro (acero + coral), nave (acero + núcleo) y monumento (nácar + vivo). Los diez que se hacen con las vetas, en 3.3.
@@ -145,11 +158,28 @@ Una pieza se gasta al acabar la lluvia (salir desde la pausa no la gasta) y el r
 | Prisma (Costa) | sal + vidrio | El tiro se curva hacia lo que tiene más cerca de su camino |
 | Broca (Helada) | acero + diamante | Los tiros que no estallan, congelan ni atraen no se paran con algo de su tamaño y dan 2 golpes más |
 | Aliado (Capital) | armado + núcleo | Un centinela amigo rompe hasta 9 meteoritos en cada oleada |
+| Turbina | acero + vapor | El robot se mueve un 35 % más rápido |
+| Superimán | batería + electroimán | El imán atrapa desde más lejos |
+| Zahorí | cobre + electroimán | El doble de meteoritos con vetas |
+| Mochila (Helada) | acero + fibra | Bodega un 40 % mayor |
+| Botiquín (Costa) | alga + medicina | Los golpes aturden la quinta parte |
+| Nova (Capital) | chispa + plasma | El primer tiro de cada oleada estalla con casi el doble de radio que el Cohete, y lo que rompe deja el doble |
 
 Además, drones (acero + batería), estación, reloj, acueducto, observatorio y puerto: ver 3.3.
 
-Son 56 descubrimientos: 20 en Piedra, 28 al llegar al desierto, 37 en la helada, 46 en la costa y todos en la capital. Con los 16 que tenía Piedra al medirlo, probando al azar hacían falta unos 74
-intentos para completarla, y unos 41 siguiendo el punto (simulado).
+| Edificio nuevo | Fusión | Color | Efecto |
+|---|---|---|---|
+| Farolas de neón | acero + neón | Barrio | 1 servicio |
+| Jardín botánico | agua + tierra | Vida | +2 oxígeno y +1 % de atmósfera por lluvia |
+| Baños termales (Desierto) | cerámica + vapor | Barrio | 2 servicios; no se hielan |
+| Central solar (Desierto) | cable + espejo | Trabajo | Las máquinas de la ciudad dan un 20 % más. Máximo 2 |
+| Depuradora (Helada) | filtro + ladrillo | Vida | +5 agua por lluvia; no se hiela |
+| Acuario (Costa) | alga + vidrio | Barrio | 1 servicio y +3 oxígeno por lluvia |
+| Teatro de hologramas (Capital) | holograma + neón | Barrio | 3 servicios |
+
+Son 82 descubrimientos: 31 en Piedra, 43 al llegar al desierto, 56 en la helada, 68 en la costa y todos en la capital. Probando al
+azar sin repetir (simulado, 300 partidas) hacen falta unos 199 intentos para completar Piedra y unos 88 para dar con el oxígeno, que
+es lo que pide el primer humano. Falta ver con personas si sin pistas alguien se atasca ahí.
 
 **Partidas de versiones anteriores** (`js/migrate.js`): se da por descubierto lo que ya se había hecho, construido o mezclado; lo
 que quedaba a medias en el taller vuelve al almacén y los brazos devuelven sus bloques. La ciudad de 6 × 6 queda en el centro de
@@ -285,7 +315,7 @@ manzana, en la lista de construir y en su ficha:
 - *Terreno*: se empieza con 20 casillas (más en la costa) y se compran parcelas de 2 × 2 pegadas a lo tuyo:
   5 bloques la primera, y luego uno más cada vez y hormigón armado. Las esquinas piden aleaciones de
   ciudades posteriores.
-- *Aleaciones*: los elementos intermedios sin máquina (armado, batería, blindado, térmica, nácar, vivo y los cinco de las vetas), que se
+- *Aleaciones*: los elementos intermedios sin máquina (armado, batería, blindado, térmica, nácar, vivo, los cinco de las vetas y los trece que van del vapor al plasma), que se
   hacen a mano en la mesa.
 - *Volver atrás*: la estación de tren de cada ciudad pide la aleación de la siguiente y luego manda 3-12
   de su producto por lluvia mientras estás en otra. Grandes obras con efecto en todas: reloj (Piedra, +1

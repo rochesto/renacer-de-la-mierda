@@ -49,6 +49,8 @@
     sat: { text: 'SATELITE: ATRAE A LOS DEMAS', c: '#5cf0c8', hits: () => 1, pull: 95 },
   };
   const ROCKET = { text: 'COHETE: EXPLOTA', c: '#ff8a3c', hits: () => 1, blast: 70 }; // pieza Cohete: el tiro explota, sea lo que sea
+  const NOVA = { text: 'NOVA: LO ROMPE CASI TODO', c: '#d08cff', hits: () => 1, blast: 130 }; // pieza Nova: como el cohete, pero mucho más grande
+  const TURBINE = 1.35, REACH = 10, DOWSE = 2, PACK = 1.4, FIRST_AID = 0.2; // Turbina, Superimán, Zahorí, Mochila y Botiquín
   const PELLET = { c: '#ffe08a', hits: () => 1 }; // perdigones del Trabuco
   const PELLET_A = 0.22;     // cuánto se abren (radianes)
   const MECHA = 40;          // radio de la explosión de la Mecha
@@ -57,8 +59,8 @@
   // piezas con usos contados: en cada oleada, salvo el Casco, que es para toda la lluvia
   // Broca: los tiros que no estallan, congelan ni atraen siguen adelante después de romper algo de su tamaño
   const DRILL = 2, drills = (m) => !m.blast && !m.freeze && !m.seek && !m.pull;
-  const USES = { cohete: 3, toldo: 3, trabuco: 5, casco: 3 };
-  const shotAmmo = (s) => (s.rocket ? ROCKET : s.pellet ? PELLET : AMMO[s.type]);
+  const USES = { cohete: 3, toldo: 3, trabuco: 5, casco: 3, nova: 1 };
+  const shotAmmo = (s) => (s.rocket ? s.rocket : s.pellet ? PELLET : AMMO[s.type]);
   const BAIT = 3;            // pieza Baliza: cuántas veces más cae lo que da el material elegido
   const BAIT_TYPE = { grava: 'rock', hierro: 'metal', niquel: 'metal', agua: 'ice', gas: 'gas', arena: 'sand', carbon: 'coal', sal: 'salt', chip: 'sat', cobre: 'rock', arcilla: 'sand', diamante: 'coal', yodo: 'salt', uranio: 'sat' };
   // VETAS: algunos meteoritos llevan gemas de otro material, que cae además del suyo. [material, cuántos la llevan]
@@ -173,11 +175,15 @@
       // pieza de la mesa de fusiones: charge es lo que le queda (las de oleada se recargan en cada una)
       this.piece = cfg.piece ? cfg.piece.id : null; this.bait = cfg.piece ? cfg.piece.bait : null;
       this.charge = USES[this.piece] || 0;
+      if (this.piece === 'turbina') this.speed *= TURBINE;
+      if (this.piece === 'superiman') this.shieldR += REACH;
+      if (this.piece === 'mochila') this.capacity = Math.round(this.capacity * PACK);
       this.slowMax = SLOW_MAX * (this.mode.slow || 1) * (this.piece === 'escarcha' ? 1.3 : 1) * (this.city && this.city.save && R.countAll(this.city.save, 'observatorio') ? 1.15 : 1);
       // edificios que ayudan en la lluvia
       this.towers = this.city && !cfg.demo ? this.city.list('laser').filter((b) => this.city.works(b)) : [];
       this.laserLeft = this.towers.length * LASER.left; this.laserT = LASER.gap; this.beams = [];
       this.heal = this.city && !cfg.demo && this.city.working('hospital') ? 0.5 : 1;
+      if (this.piece === 'botiquin') this.heal = Math.min(this.heal, FIRST_AID);
       this.tips = cfg.tips || null; this.tipNow = null; this.tipT = 0; // avisos ya vistos (se guardan con la partida)
       this.lesson = cfg.lesson ? { step: 0, t: 0 } : null;
       this.waves = this.lesson ? 2 : WAVES;
@@ -246,7 +252,7 @@
     get driving() { return this.sling ? this.pointerActive && !this.held : this.robot.shield; }
 
     // ---------- pieza de la mesa de fusiones ----------
-    ammo(h) { return this.piece === 'cohete' && this.charge > 0 && h.type !== 'gas' ? ROCKET : AMMO[h.type]; }
+    ammo(h) { return this.charge > 0 && this.piece === 'nova' ? NOVA : this.charge > 0 && this.piece === 'cohete' && h.type !== 'gas' ? ROCKET : AMMO[h.type]; }
     usePiece(x, y, text) {
       this.charge--;
       this.popup(x, y, text, '#ffd24d', 2);
@@ -275,7 +281,7 @@
         // con atmósfera algunos meteoritos pequeños se queman antes de llegar
         burnY: size === 1 && Math.random() < a * 0.35 ? rand(0.3, 0.75) * this.groundY : 0,
       };
-      if (!this.lesson && Math.random() < veinRate(type, this.piece === 'baliza' && this.bait)) b.ore = R.VEINS[type][0];
+      if (!this.lesson && Math.random() < veinRate(type, this.piece === 'baliza' && this.bait) * (this.piece === 'zahori' ? DOWSE : 1)) b.ore = R.VEINS[type][0];
       if (this.sling) b.vy *= SLING_FALL;
       if (this.demo) b.vy *= 0.8;
       if (this.sling) this.slant(b, easy);
@@ -522,7 +528,7 @@
       s.vx = Math.cos(q) * v; s.vy = Math.sin(q) * v;
     }
     launch(a) {
-      const h = this.held, m = this.ammo(h), rocket = m === ROCKET, drill = this.piece === 'broca' && drills(m);
+      const h = this.held, m = this.ammo(h), rocket = m === ROCKET || m === NOVA ? m : null, drill = this.piece === 'broca' && drills(m);
       for (const q of this.angles(a)) this.bodies.push(Object.assign(this.shotFrom(q), {
         kind: 'chunk', shot: true, rocket, type: h.type, ore: h.ore, size: m.fan ? 1 : h.size, spr: h.spr, chain: 0, gen: ++this.gen, armed: 0,
         drill, hits: m.hits(h.size) + (drill ? DRILL : 0), power: h.size, // los perdigones pegan como el meteorito del que salen
