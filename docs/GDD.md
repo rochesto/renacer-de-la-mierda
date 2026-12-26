@@ -103,7 +103,8 @@ Dos pestañas: **Mesa** (descubrir) y **Robot** (piezas y mejoras). Las máquina
 
 Se empieza solo con lo que cae en la lluvia. Cada fusión gasta **1 de cada elemento**; si no reaccionan, también, pero esa
 pareja queda apuntada, se apaga al elegir uno de los dos y no se vuelve a pagar. **No hay pistas**: ni botón, ni puntos, ni cuántas
-reacciones le quedan a algo, y las misiones dicen qué buscar, no con qué se hace. Solo la primera casa lleva tutorial. Los **finales** ya no
+reacciones le quedan a algo, y las misiones dicen qué buscar, no con qué se hace. La excepción es el camino hasta el primer humano: la primera
+casa lleva tutorial y las misiones del agua y del oxígeno dan la receta. Los **finales** ya no
 reaccionan: en **dorado**, piezas para el robot; en **azul**, edificios, que no se pueden construir hasta descubrirlos.
 Escuela, bomberos y plaza no están en la mesa: los piden los humanos. Lo descubierto vale para todas las ciudades.
 
@@ -178,8 +179,8 @@ Además, drones (acero + batería), estación, reloj, acueducto, observatorio y 
 | Teatro de hologramas (Capital) | holograma + neón | Barrio | 3 servicios |
 
 Son 82 descubrimientos: 31 en Piedra, 43 al llegar al desierto, 56 en la helada, 68 en la costa y todos en la capital. Probando al
-azar sin repetir (simulado, 300 partidas) hacen falta unos 199 intentos para completar Piedra y unos 88 para dar con el oxígeno, que
-es lo que pide el primer humano. Falta ver con personas si sin pistas alguien se atasca ahí.
+azar sin repetir (simulado, 300 partidas) hacen falta unos 199 intentos para completar Piedra. Dar así con el oxígeno costaba unos 88,
+y sin él no llega el primer humano: por eso su receta y la del agua salen en la misión.
 
 **Partidas de versiones anteriores** (`js/migrate.js`): se da por descubierto lo que ya se había hecho, construido o mezclado; lo
 que quedaba a medias en el taller vuelve al almacén y los brazos devuelven sus bloques. La ciudad de 6 × 6 queda en el centro de

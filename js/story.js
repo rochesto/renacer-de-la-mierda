@@ -8,7 +8,7 @@
 
   // where: pantalla donde se hace. val/max: progreso que se enseña (opcional). el: lo que hay que descubrir
   // en la mesa: hasta entonces, la misión lleva al taller. El texto dice qué buscar, no con qué se hace
-  // (salvo en la primera casa, que lleva tutorial).
+  // (salvo hasta el primer humano: la casa, el agua y el oxígeno, para que nadie se atasque al empezar).
   R.MISSIONS = { piedra: [
     { id: 'grava', where: 'lluvia', text: 'Recoge 25 de grava en la lluvia', max: 25, val: (s) => s.made('grava') },
     // estas tres se hacen con el tutorial guiado (js/main.js)
@@ -17,9 +17,9 @@
     { id: 'casa', where: 'ciudad', el: 'vivienda', text: 'Tu primera casa, 3 de 3: junta acero y bloque en la mesa, y construye la vivienda en la ciudad', done: has('vivienda') },
     { id: 'm-prensa', where: 'ciudad', text: 'Toca una casilla libre y construye una prensa: hará bloques sola', done: has('prensa') },
     { id: 'm-horno', where: 'ciudad', text: 'Construye un horno: hará acero', done: has('horno') },
-    { id: 'f-agua', where: 'taller', el: 'aguaL', text: 'Consigue agua: busca en la mesa cómo hacerla', done: (s) => s.knows('aguaL') },
+    { id: 'f-agua', where: 'taller', el: 'aguaL', text: 'Haz agua en la mesa: junta hielo y gas', done: (s) => s.knows('aguaL') },
     { id: 'm-link', where: 'ciudad', text: 'Construye un fusor en la manzana de la casa: da agua y aire, y lo verde limpia el humo', done: has('fusor') },
-    { id: 'f-aire', where: 'taller', el: 'oxigeno', text: 'Descubre el oxígeno en la mesa: los humanos tienen que respirar', done: (s) => s.knows('oxigeno') },
+    { id: 'f-aire', where: 'taller', el: 'oxigeno', text: 'Haz oxígeno en la mesa: junta agua y níquel para sacar una batería, y luego la batería con más agua', done: (s) => s.knows('oxigeno') },
     { id: 'humano', where: 'lluvia', text: 'Acaba una lluvia con casa, 2 agua y 1 oxígeno: llegará el primer humano', done: (s) => s.city.pop >= 1 },
     { id: 'huerto', where: 'ciudad', el: 'huerto', text: 'Descubre el huerto y constrúyelo: da agua y aire en cada lluvia', done: has('huerto') },
     { id: 'm-home', where: 'ciudad', el: 'mural', text: 'Junta los 4 colores en una manzana. El morado que te falta es el mural: descúbrelo', done: (s) => s.city.plant.fullCount >= 1 },
