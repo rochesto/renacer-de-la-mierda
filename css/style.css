@@ -343,6 +343,10 @@ h3 { margin: 0; font-size: 17px; color: #ffd24d; }
 .g-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .g-top b { font-size: 12px; color: #ffd24d; white-space: nowrap; }
 .g-bar { height: 5px; background: #0b0e18; } .g-bar span { display: block; height: 100%; background: #ffd24d; transition: width 0.3s; }
+.mission .skip { display: block; margin: 8px 0 3px; }
+.mission .later { margin-top: 6px; font-size: 12px; color: var(--soft); }
+.mission .later summary { cursor: pointer; padding: 6px 0; }
+.mission .later div { margin: 0 0 6px 14px; }
 .mission .teach { display: block; margin: 8px 0 5px; }
 .guided .panel .teach, .guided .c-panel .teach { display: none; }
 .build .due { border-style: dashed; } #c-info .build .due .cost { color: #ffd24d; }

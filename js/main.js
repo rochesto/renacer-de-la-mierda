@@ -124,17 +124,18 @@
     const got = story.check();
     if (got.length) {
       justDone = got; persist(); R.audio.play('end');
-      if (story.finished) save.story.runs = save.runs;
+      if (story.finished && !save.story.seen) save.story.runs = save.runs;
     }
-    const m = story.mission;
+    const m = story.mission, later = story.later, skip = story.canSkip();
     const where = m && WHERE[m.el && !fusion.has(m.el) ? 'taller' : m.where]; // lo primero es descubrirlo en la mesa
-    const key = [story.d.step, justDone.map((g) => g.id), m && m.val ? m.val(story) : '', where].join('|');
+    const key = [story.d.step, justDone.map((g) => g.id), m && m.val ? m.val(story) : '', where, skip, save.story.later].join('|');
     if (key === missionKey) return;
     missionKey = key;
-    const html = !m ? '' :
+    const html = !m && !later.length ? '' :
       justDone.map((g) => `<div class="ok">✓ ${g.text}</div>`).join('') +
-      `<div class="k"><span>MISIÓN ${story.d.step + 1}/${story.missions.length} · ${where}</span>` +
-      (m.val ? `<span>${Math.min(m.max, m.val(story))}/${m.max}</span>` : '') + `</div>${m.text}` + (inLesson() ? '<button class="mini teach">Enséñame cómo</button>' : '');
+      (!m ? '' : `<div class="k"><span>MISIÓN ${story.d.step + 1}/${story.missions.length} · ${where}</span>` +
+      (m.val ? `<span>${Math.min(m.max, m.val(story))}/${m.max}</span>` : '') + `</div>${m.text}` + (inLesson() ? '<button class="mini teach">Enséñame cómo</button>' : '') + (skip ? '<button class="mini ghost skip">Dejar para luego</button>' : '')) +
+      (later.length ? `<details class="later"><summary>Para luego: ${later.length}</summary>${later.map((q) => `<div>${q.text}</div>`).join('')}</details>` : '');
     for (const el of document.querySelectorAll('.mission')) el.innerHTML = html;
   }
 
@@ -1155,6 +1156,13 @@
     if (!e.target.closest('.teach') || !inLesson()) return;
     save.story.noGuide = false; persist();
     if (fusion.has('vivienda')) showCity(); else showTaller('mesa');
+  });
+  // «Dejar para luego»: la misión queda pendiente y se sigue con la siguiente
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('.mission .skip') || !story.skip()) return;
+    if (story.finished) save.story.runs = save.runs;
+    justDone = []; R.audio.init(); R.audio.play('shield'); persist(); refreshMissions();
+    if (state === 'taller' && !fA && !fOut) { clearTable(); refreshTaller(); }
   });
   // si falta material para el paso, el robot lo pone: el tutorial no se puede atascar
   function guideSupply(id, need) {
