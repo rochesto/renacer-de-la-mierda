@@ -491,14 +491,18 @@
     if (t === themed) return;
     themed = t;
     const v = {
-      bg: ['#15100e', '#141826', '#0c1c48'], card: ['#231a16', '#1f2638', '#142c68'], well: ['#120c0b', '#10141f', '#081438'],
-      edge: ['#5c402c', '#48587c', '#3c6cc4'], hi: ['#4a3628', '#38445e', '#2c54a4'], lo: ['#0c0807', '#0b0e18', '#06102c'],
-      soft: ['#cdb9a4', '#b8c4d4', '#c0d4f8'], accent: ['#ffc060', '#9cf0c0', '#5ff4ff'], accentd: ['#9c5c20', '#3c8c68', '#1f7cc0'],
+      bg: ['#d8c09c', '#d8dcc8', '#cfe6ee'], card: ['#f0e2c8', '#f6ecd2', '#fbf2dc'], well: ['#faf0dc', '#fdf6e6', '#fffaf0'],
+      edge: ['#7c5640', '#54727e', '#4c88a4'], hi: ['#b48860', '#98bcb4', '#8cc8dc'], shine: ['#e0c094', '#d0e6dc', '#d0f0f8'],
+      ink: ['#3a2a22', '#322e34', '#2a3142'], soft: ['#5a4434', '#565260', '#4a566c'], title: ['#8a3010', '#a0401a', '#a8441c'],
+      accent: ['#e4a860', '#f0b860', '#f8c860'], accentd: ['#8c5428', '#a86c2c', '#c08430'], accentl: ['#f8d4a0', '#fce0a4', '#ffe8a4'],
+      gold: ['#c88428', '#d4922a', '#e0a02c'], ok: ['#2c6838', '#246e3e', '#1c7444'], no: ['#a42c24', '#ac2e28', '#b4302c'],
+      oro: ['#6c4004', '#744806', '#7c5006'], azul: ['#1c4c6c', '#225e86', '#1c6494'],
     };
     for (const k in v) el.style.setProperty('--' + k, css(key(t, ...v[k])));
-    // pared de chapa para el fondo de los paneles
-    const p = new Px(32, 24), W = key(t, pal('0e0a09 15100e 1b1512'), pal('0e121c 141826 1a2030'), pal('08143a 0c1c48 122658'));
-    p.draw(0, 0, 32, 24, null, (x, y) => (x < 0.5 || y < 0.5 ? W[0] : x < 1 || y < 1 ? W[2] : (x < 3.5 && x > 2.5) || (x > 29.5 && x < 30.5) ? ((y > 2.5 && y < 3.5) || (y > 21 && y < 22) ? W[2] : W[1]) : t < 0.7 && noise(x, y, 4, 9) > 0.74 + t * 0.3 ? key(t, '#22130d', '#1e1a24', '#0c1c48') : W[1]));
+    const g = key(t, ...v.bg); el.style.setProperty('--veil', `rgba(${g >> 16},${(g >> 8) & 255},${g & 255},0.9)`);
+    // pared para el fondo de los paneles: placas grandes, con la junta marcada
+    const p = new Px(32, 24), W = key(t, pal('ccb08a d8c09c e2cdac'), pal('cad0bc d8dcc8 e4e8d8'), pal('c0dce6 cfe6ee dcf0f6'));
+    p.draw(0, 0, 32, 24, null, (x, y) => (x < 0.5 || y < 0.5 ? W[0] : x < 1 || y < 1 ? W[2] : W[1]));
     el.style.setProperty('--wall', `url(${p.canvas().toDataURL()})`);
   };
 })();

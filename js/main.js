@@ -283,7 +283,7 @@
   }
 
   // ---------- ciudad ----------
-  let view = null, cityKey = '';
+  let view = null, cityKey = '', portrait = '';
   const matLabel = (k, v) => ((v === 1 && R.MAT_INFO[k].one) || (R.MAT_INFO[k].short || R.MAT_INFO[k].name).toLowerCase());
   const costHtml = (cost) => Object.entries(cost)
     .map(([k, v]) => `<span class="${save.stock[k] >= v ? '' : 'no'}">${v}&nbsp;${matLabel(k, v)}</span>`).join(' · ');
@@ -396,6 +396,8 @@
     const h = city.d.humans, rules = R.CITY_RULES;
     const extra = Math.round(totalAtm() * 100) - city.atm;
     $('c-name').textContent = (city.def.name.length > 20 ? city.def.short : city.def.name).toUpperCase();
+    const face = lookNow() + '|' + gifts();
+    if (face !== portrait) { portrait = face; const x = $('c-robot').getContext('2d'); x.clearRect(0, 0, 54, 48); x.imageSmoothingEnabled = false; x.drawImage(R.robotWith(lookNow(), gifts()), -3, 0, 60, 64); }
     $('c-pop').textContent = `Humanos ${city.pop}/${city.beds}`;
     $('c-atm-bar').style.width = Math.round(totalAtm() * 100) + '%';
     $('c-atm-text').textContent = `Atmósfera ${city.atm}%` + (extra ? ` (+${extra}% del Laboratorio)` : '') + (city.def.peace ? ` · Máquinas ${city.machines}/${city.berths}` : '');
@@ -551,7 +553,7 @@
     const f = city.forecast(), K = R.KINDS, h = city.d.humans, peace = city.def.peace, tip = view.tip, s = (n) => (n === 1 ? '' : 's');
     const chip = (k, n, text) => `<button data-k="${k}" class="${k === f.low ? 'low' : ''}" aria-pressed="${tip === k}" style="--k:${K[k].color}"><b>${n}</b><span>${text}</span></button>`;
     const murals = city.working('mural'), qs = plant.appeal, plus = (n, t) => (n ? `, ${n > 0 ? '+' : '−'}${Math.abs(n)} ${t}` : '');
-    const kinds = Object.entries(R.HUMANS).filter(([k]) => h[k]).map(([k, i]) => `<b style="color:${i.color}">${i.name} ${h[k]}</b>: ${i.desc}.`);
+    const kinds = Object.entries(R.HUMANS).filter(([k]) => h[k]).map(([k, i]) => `<b class="kt" style="--k:${i.color}">${i.name} ${h[k]}</b>: ${i.desc}.`);
     const lack = plant.list.map((o) => plant.ok(o) && !o.on && plant.block(o)).filter((k) => R.MAT_INFO[k]), trains = costText(plant.arriving);
     const text = {
       casa: `<b>Dónde duermen.</b> Hay ${city.free} plaza${s(city.free)} libre${s(city.free)} de ${city.beds}.${peace ? ` Aquí solo vienen si hay más máquinas que humanos: ahora, ${city.machines} y ${city.pop}.` : ''} ${kinds.join(' ')}`,

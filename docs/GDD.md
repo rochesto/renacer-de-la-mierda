@@ -507,7 +507,8 @@ dibuja con 2×2 píxeles reales, escalado sin suavizado. Está en `js/style.js`,
 | Suelo | Escombro y chapas | Losas sueltas y manchas de hierba | Losas y hierba con flores |
 | Robot | Con óxido, llama naranja | Menos óxido | Reluciente, llama azul |
 | Viviendas | Chapa oxidada | Ladrillo y teja | Revoque claro, tejado rojo y flores |
-| Taller y menús | Metal oxidado, botones ámbar | Metal limpio | Azul vivo, botones cian; la ventana enseña el mundo de fuera |
+| Menús | Papel arena, marco marrón, botones ámbar apagado | Se aclaran y el marco se vuelve verde agua | Papel crema, marco celeste, botones ámbar |
+| Sala del Taller | Chapa oxidada | Metal limpio | Azul vivo; la ventana enseña el mundo de fuera |
 
 - El aspecto es lo que vaya por delante entre las misiones cumplidas de la ciudad y su atmósfera.
   Al empezar una lluvia se ve el cambio desde la anterior.
@@ -524,7 +525,7 @@ azul pizarra en vez de negro (marrón al principio), esquinas redondas y sin tra
 | Robot: el mismo, flotando sobre tres propulsores y con la antena de metal. Con un golpe se apagan y cae al suelo | ✅ |
 | Plano sin cuadrícula: Ciudad de piedra | ✅ falta probarlo con personas |
 | Plano de las otras cuatro ciudades | Pendiente de lo que se vea en Piedra |
-| Menús claros | Pendiente |
+| Menús claros, con el retrato del robot en la cabecera de la ciudad. El título sigue sobre el cielo. Lo principal de cada pantalla va en ámbar; el resto, en crema | ✅ falta probarlo con personas |
 | Redibujar los 45 edificios, por tandas, empezando por las casas | Pendiente |
 | Lluvia: marcador, colores y ciudad del fondo. El cielo y la vista de lado se quedan | Pendiente |
 
