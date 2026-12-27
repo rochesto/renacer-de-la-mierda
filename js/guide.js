@@ -41,7 +41,7 @@
       text(go, s.next || 'Saltar'); go.className = s.next ? 'mini' : 'ghost mini';
       $('guia-barra').style.width = (100 * s.n) / s.of + '%';
       c.setTransform(R.PX, 0, 0, R.PX, 0, 0); c.imageSmoothingEnabled = false; c.clearRect(0, 0, 30, 32);
-      R.drawRobot(c, R.robot[performance.now() % 3200 < 130 ? 'blink' : 'idle'][0], 15, 31);
+      R.drawRobot(c, R.robot[performance.now() % 3200 < 130 ? 'blink' : 'idle'][Math.floor(performance.now() / 90) % 2], 15, 31);
       // el bocadillo va debajo; si no cabe, encima
       const b = say.offsetHeight, under = y + h + GAP, over = y - GAP - b, below = under + b <= H - EDGE || over < EDGE;
       say.style.top = Math.max(EDGE, below ? Math.min(under, H - EDGE - b) : over) + 'px';

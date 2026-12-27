@@ -505,7 +505,7 @@ dibuja con 2×2 píxeles reales, escalado sin suavizado. Está en `js/style.js`,
 | Sol | Bajo y velado | Sube | Alto |
 | Ciudad del fondo | En ruinas, con una grúa | Cada edificio se levanta en su momento | Entera, con colinas verdes |
 | Suelo | Escombro y chapas | Losas sueltas y manchas de hierba | Losas y hierba con flores |
-| Robot | Con óxido | Menos óxido | Reluciente |
+| Robot | Con óxido, llama naranja | Menos óxido | Reluciente, llama azul |
 | Viviendas | Chapa oxidada | Ladrillo y teja | Revoque claro, tejado rojo y flores |
 | Taller y menús | Metal oxidado, botones ámbar | Metal limpio | Azul vivo, botones cian; la ventana enseña el mundo de fuera |
 
@@ -513,6 +513,27 @@ dibuja con 2×2 píxeles reales, escalado sin suavizado. Está en `js/style.js`,
   Al empezar una lluvia se ve el cambio desde la anterior.
 - Cada ciudad empieza en óxido. El desierto tiene su cielo, dunas y losas de arenisca.
 - El Laboratorio permite fijarlo a mano.
+
+#### Estilo nuevo: ciudad futurista clara ← *en marcha*
+
+Referencia: ciudad isométrica clara, con calles anchas, árboles de colores, coches que flotan y menús crema y celestes. Contorno
+azul pizarra en vez de negro (marrón al principio), esquinas redondas y sin tramado. Se mantiene el paso de la ruina a lo limpio.
+
+| Paso | Estado |
+|---|---|
+| Robot: el mismo, flotando sobre tres propulsores y con la antena de metal. Con un golpe se apagan y cae al suelo | ✅ |
+| Plano sin cuadrícula: Ciudad de piedra | ✅ falta probarlo con personas |
+| Plano de las otras cuatro ciudades | Pendiente de lo que se vea en Piedra |
+| Menús claros | Pendiente |
+| Redibujar los 45 edificios, por tandas, empezando por las casas | Pendiente |
+| Lluvia: marcador, colores y ciudad del fondo. El cielo y la vista de lado se quedan | Pendiente |
+
+- **El plano (`js/plan.js`) solo dice dónde se dibuja cada casilla.** Las reglas, las misiones y las partidas siguen contando
+  casillas y manzanas de 2 × 2: en Piedra, cada manzana es un barrio con 4 solares, entre calles curvas y con una plaza en medio.
+- En Piedra el cartel de colores sale al elegir el barrio, o si el humo espanta gente. El bordillo es dorado con los 4 colores
+  y del color del distrito con 4 iguales.
+- Los árboles reviven en los barrios comprados y los coches vuelven con la gente cuando el mundo pasa de la mitad.
+
 - Los murales y las viviendas pintadas tienen color desde el principio: el color lo traen los humanos.
 - Cada máquina enseña si trabaja (luz verde y animación) y cuánto lleva; el almacén usa un icono por material.
 - **Regalos:** al terminar cada ciudad, una escena enseña a los humanos pintando al robot, y el dibujo
@@ -567,7 +588,7 @@ reacción de 0,1 s y en la 12–13 con 0,6 s.
 ### 6.3 Ciudad helada ← *jugable en el prototipo*
 
 - **Lluvia:** hielo 24%, carbón 27%, roca 20%, metal 21% y gas 8%.
-- **Ventiscas:** cada 10–15 s, durante 5 s, el suelo se hiela y el robot patina: cuesta arrancar y frenar.
+- **Ventiscas:** cada 10–15 s, durante 5 s, el viento arrastra al robot: le cuesta arrancar y frenar.
 - **Frío:** todo lo que no tiene una **gran estufa** (2 calor + 1 acero) en su manzana está helado y no
   funciona, menos las máquinas. Si la estufa se avería, su manzana se vuelve a helar.
 - **Caldera:** 4 carbón → 1 calor (9 s). Todo lo que se construye aquí pide además calor: plaza 4,

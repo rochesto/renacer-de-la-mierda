@@ -90,7 +90,7 @@
     combo: ['COMBO', 'CADA ROTURA DEL MISMO TIRO VALE MAS'],
     small: ['ES MAS GRANDE QUE EL TUYO', 'NO SE ROMPE: CAMBIA DE RUMBO'],
     wind: ['VIENTO', 'ARRASTRA TUS MONTONES Y LO QUE CAE'],
-    snow: ['VENTISCA', 'EL ROBOT PATINA: FRENA ANTES'],
+    snow: ['VENTISCA', 'EL VIENTO TE LLEVA: FRENA ANTES'],
     tide: ['MAREA ALTA', 'VAS MAS LENTO Y NADA APLASTA'],
     sentry: ['CENTINELA', 'NO ES MALO: DALE CON UN TIRO'],
   };
@@ -170,7 +170,7 @@
       this.city = cfg.city || null;
       this.def = this.city ? this.city.def : R.CITIES.piedra;
       this.wind = 0; this.windDir = 1; this.windT = rand(7, 11); // tormentas de arena
-      this.ice = 0; this.iceT = rand(8, 12); this.slip = 0; // ventiscas: el robot patina
+      this.ice = 0; this.iceT = rand(8, 12); this.slip = 0; // ventiscas: el viento arrastra al robot
       this.tide = 0; this.tideT = rand(8, 12); this.tideH = 0; this.wells = []; this.sentry = null; this.sentryT = rand(6, 9); // mareas: el agua frena al robot y a lo que cae
       // primera lluvia: más corta, sin ráfagas y con instrucciones paso a paso
       this.mode = R.MODES[cfg.mode] || R.MODES.dificil;
@@ -483,7 +483,7 @@
         if (this.add(g.mat, 1)) { this.got[g.mat]++; this.fx.suck(g.mat, x, k, CW); }
         else this.fx.spill(g.mat, x, this.groundY - k * CW);
       }
-      // polvo que levantan las orugas
+      // polvo que levantan los propulsores
       if (Math.random() < 0.5) this.particles(rb.x - Math.sign(d) * 6, this.groundY - 1, 1, ['#8a7a6c', '#5a4d44'], 22, 0.4, -10);
       return false;
     }
@@ -796,7 +796,7 @@
       // el meteorito tira de las gomas hacia atrás
       const pull = aiming ? Math.min(7, 2 + Math.hypot(this.finger.x - this.anchor.x, this.finger.y - this.anchor.y) / 6) : 0;
       const hx = rx - Math.sin(a) * pull, hy = this.heldY + Math.cos(a) * pull * 0.7;
-      const spr = R.meteorSprite(h), top = gy - R.ROBOT_H + 3;
+      const spr = R.meteorSprite(h), top = gy - R.ROBOT_H + 3 - (this.robot.up || 0);
       for (const side of [-1, 1]) {
         const x0 = rx + side * 11, y0 = top - 9, x1 = hx + side * h.r * 0.8, y1 = hy + h.r * 0.5, n = 24;
         ctx.fillStyle = '#14161f'; ctx.fillRect(x0 - 1.5, y0 - 1, 3, 13);
@@ -1143,13 +1143,13 @@
       for (let i = 0; i < 2; i++) this.parts.push({ x: this.windDir > 0 ? -2 : this.W + 2, y: rand(20, this.groundY), vx: this.windDir * rand(140, 240), vy: rand(-4, 8), life: 1.2 * this.zoom, max: 1.2 * this.zoom, g: 0, c: Math.random() < 0.5 ? '#f5dc9a' : '#c79a5b' });
     }
 
-    // ventisca: durante 5 s nieva fuerte, el suelo se hiela y el robot patina
+    // ventisca: durante 5 s nieva fuerte, y el viento arrastra al robot: le cuesta arrancar y frenar
     updateIce(dt, falling) {
       if (this.ice <= 0) {
         if (falling) this.iceT -= dt;
         if (this.iceT > 0) return;
         this.ice = 5; this.iceT = rand(10, 15); this.slip = 0; this.windDir = Math.random() < 0.5 ? -1 : 1;
-        if (!this.tip('snow')) this.popup(this.W / 2, 74 * this.zoom, 'VENTISCA: PATINAS!', '#c8f4ff', 1);
+        if (!this.tip('snow')) this.popup(this.W / 2, 74 * this.zoom, 'VENTISCA: TE LLEVA!', '#c8f4ff', 1);
         R.audio.play('steam');
         return;
       }
@@ -1423,13 +1423,15 @@
       // robot
       const rx = R.snap(rb.x), top = gy - R.ROBOT_H;
       const stunned = rb.stun > 0;
-      const tread = Math.floor(rb.walk * 14) % 2;
-      const bob = (this.driving || this.phase === 'recoge') && tread ? 0.5 : 0;
+      const tread = Math.floor(this.time * 12) & 1; // la llama parpadea
+      // flota; con un golpe se apagan los propulsores y cae al suelo
+      const up = (rb.up = stunned ? 0 : R.snap(2 + 0.75 * Math.sin(this.time * 3.2)));
+      ctx.fillStyle = 'rgba(20,24,40,0.3)'; ctx.fillRect(rx - 8 + up / 2, gy - 0.5, 16 - up, 1);
       const jit = stunned ? Math.round(rand(-1, 1)) : 0;
       const going = this.driving ? rb.targetX - rb.x : 0;
       const pose = stunned ? 'stun' : this.phase === 'recoge' ? 'hopper' : going > 2 ? 'right' : going < -2 ? 'left' : this.time % 3.4 < 0.12 ? 'blink' : 'idle';
       // parpadea mientras se recupera de un golpe
-      if (!(rb.safe > 0 && !stunned && Math.floor(this.time * 12) % 2)) R.drawRobot(ctx, R.robot[pose][tread], rx + jit, gy - bob);
+      if (!(rb.safe > 0 && !stunned && Math.floor(this.time * 12) % 2)) R.drawRobot(ctx, R.robot[pose][tread], rx + jit, gy - up);
 
       if (this.sling) this.drawSling(ctx);
       if (rb.shield && !stunned) {

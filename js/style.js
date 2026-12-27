@@ -227,79 +227,77 @@
   R.drawRobot = (ctx, img, x, y) => R.blit(ctx, img, x - ROBOT_OX, y - ROBOT_OY);
 
   let paint = []; // ciudades cuyos humanos ya han pintado al robot
-  // o: { stun, blink, antenna, look: -1|0|1, tread: 0|1 }
-  function makeRobot(t, o) {
-    const p = new Px(30, 32, ROBOT_OX, ROBOT_OY), out = key(t, '#140c0e', '#161020', '#0e0f1f'), k = 0.5;
-    const M = rampAt(t, ['3c4040 5c6460 7c8880 a0aa9c c4c8b4 e4e4d0', '34466c 547090 7c9cb8 a4c0d0 cce0e4 f4fbf4', '34509c 5480c8 80acec b0d4fc dcf2ff ffffff']);
-    const O = rampAt(t, ['54200f 7c3418 a44c20 c86c30 e09450', '8a2c28 b04434 d8603c f48848 ffb468', 'a82c34 d44438 f4643c ff9448 ffc478']);
-    const Y = key(t, '#d8a040', '#ffc040', '#ffd03c');
-    const rust = pal('6e2c18 a04c24').map(hex), worn = clamp(0.62 + t * 0.5, 0, 2);
-    // manchas de óxido que se van limpiando
-    const patina = (x0, y0, x1, y1, on) => { if (worn < 1) p.draw(x0, y0, x1, y1, on, (x, y) => { const n = noise(x + 30, y + 60, 2.1, 77); return n > worn ? rust[n > worn + 0.1 ? 0 : 1] : -1; }); };
-    // orugas
-    p.plate(-10, -5.5, 20, 5.5, key(t, '#2c2826', '#28304c', '#24346c'), 0, out, 1.6);
-    for (let q = -9 + (o.tread ? 1 : 0); q < 9.5; q += 2) { p.rect(q, -5.5, 1, 0.5, M[3]); p.rect(q, -0.5, 1, 0.5, M[2]); }
-    for (const q of [-7.2, -2.4, 2.4, 7.2]) {
-      p.ball(q, -2.75, 1.9, 1.9, M, k, out);
-      p.rect(q - 0.5 + (o.tread ? 0.5 : 0), -3 + (o.tread ? 0 : 0.5), 0.5, 0.5, out);
-    }
-    // brazos
+  // Flota sobre tres propulsores. o: { stun, blink, antenna, look: -1|0|1 (hacia dónde va), tread: 0|1 (fotograma de la llama) }
+  // Esquinas redondas, luz por arriba a la izquierda y contorno pizarra (marrón al principio). S: escala del dibujo
+  function makeRobot(t, o, S = 1) {
+    const p = new Px(30 * S, 32 * S, ROBOT_OX * S, ROBOT_OY * S);
+    const ramp = (a, b, c) => key(t, pal(a), pal(b), pal(c));
+    const INK = key(t, '#54443c', '#3c3c48', '#2a3142');
+    const M = ramp('7c7468 9c9484 bcb4a0 d4ccb8 e8e2d0', '7c8c9c 9cb0bc bcccd4 d8e4e4 f2f6f0', '7c98bc a4bed8 c8dcec e4f0f8 ffffff'); // chapa de la cabeza
+    const O = ramp('8c5838 ac7048 c88858 dca070 ecbc90', 'a85c3c cc7448 e89058 f4ac74 fcc89c', 'c05c3c e07848 f49458 fcb070 ffd0a0'); // cuerpo
+    const T = ramp('4c443c 645a50 7c7064 988c7c', '404858 566074 707c90 94a0b0', '3c4860 54647e 7488a4 a0b4cc'); // base y toberas
+    const Y = ramp('a88448 c8a458 dcbc74 ecd498', 'c09038 e4b04c f4c868 fce09c', 'c88c2c f0b440 fcd060 ffeca4'); // pinzas y placa
+    const SCR = ramp('34423c 40524c 546860', '24485c 306078 447c94', '1c4468 285c84 3c7ca4');
+    const draw = (x0, y0, x1, y1, on, col, al) => p.draw(x0 * S, y0 * S, x1 * S, y1 * S, on && ((x, y) => on(x / S, y / S)), typeof col === 'function' ? (x, y, b) => col(x / S, y / S, b) : col, al);
+    const rr = (x, y, w, h, r) => (a, b) => { const dx = Math.max(x + r - a, a - x - w + r, 0), dy = Math.max(y + r - b, b - y - h + r, 0); return a >= x && a < x + w && b >= y && b < y + h && Math.hypot(dx, dy) <= r; };
+    const el = (x, y, rx, ry) => (a, b) => ((a - x) / rx) ** 2 + ((b - y) / ry) ** 2 <= 1;
+    // pieza con volumen: borde propio más oscuro, canto de luz arriba y a la izquierda, sombra abajo y a la derecha
+    const part = (x, y, w, h, on, C, edge = 1) => {
+      const n = C.length, line = mix(C[0], INK, 0.55), g = edge ? 0.5 : 0;
+      if (g) draw(x - 1, y - 1, x + w + 1, y + h + 1, (a, b) => on(a, b) || on(a - g, b) || on(a + g, b) || on(a, b - g) || on(a, b + g), line);
+      draw(x, y, x + w, y + h, on, (a, b) => {
+        if (!on(a, b - 0.6) || !on(a - 0.6, b)) return C[n - 1];
+        if (!on(a, b + 0.6) || !on(a + 0.6, b)) return C[0];
+        const v = 0.86 - ((a - x) / w) * 0.3 - ((b - y) / h) * 0.42; return C[clamp(Math.floor(v * n), 0, n - 1)];
+      });
+    };
+    const box = (x, y, w, h, r, C, g) => part(x, y, w, h, rr(x, y, w, h, r), C, g), ball = (x, y, rx, ry, C, g) => part(x - rx, y - ry, 2 * rx, 2 * ry, el(x, y, rx, ry), C, g);
+    const rect = (x, y, w, h, c, al) => draw(x, y, x + w, y + h, (a, b) => a >= x && a < x + w && b >= y && b < y + h, c, al);
+    const wear = (x0, y0, x1, y1, on) => { const w = 0.6 + t * 0.55; if (w < 1) draw(x0, y0, x1, y1, on, (x, y) => { const n = noise(x + 30, y + 60, 2.1, 77); return n > w ? (n > w + 0.1 ? 0x94583c : 0xb0744c) : -1; }); };
+    // ---------- propulsores: base redonda, dos toberas y su llama (o.tread: fotograma; o.look: hacia dónde va) ----------
+    const lean = -(o.look || 0), long = (o.tread ? 0.7 : 0) + t * 0.5;
+    const F = ramp('c87838 f0b058 ffe8b0', '50a8c0 90dce4 ecfcf8', '38b4ec 88e8ff f4ffff');
+    const flames = () => { if (o.stun) return; for (const q of [-5, 0, 5]) for (const [w, h, c] of [[1.5, 2.6 + long, F[0]], [1, 1.9 + long, F[1]], [0.6, 1.2 + long * 0.6, F[2]]])
+      draw(q - 4, -2.6, q + 4, 1, (x, y) => { const k = (y + 2.5) / h; return k >= 0 && k < 1 && Math.abs(x - q - lean * k * 1.4) < w * Math.sqrt(1 - k * k); }, c); };
+    box(-7, -6.5, 14, 2.75, 1.3, T);
+    for (const q of [-5, 0, 5]) { box(q - 1.25, -4.75, 2.5, 1.5, 0.5, M.slice(0, 4)); box(q - 1.75, -3.5, 3.5, 1, 0.3, T.slice(0, 3)); }
+    // ---------- brazos ----------
     for (const s of [-1, 1]) {
-      const x = s * 10.75;
-      p.plate(x - 1.75, -12.5, 3.5, 7.5, M.slice(0, 5), k, out);
-      p.ball(x, -12, 2.2, 2, M, k, out);
-      p.rect(x - 1.5, -7.5, 3, 1.5, Y); p.rect(x - 1.5, -7.5, 3, 0.5, mix(Y, 0xffffff, 0.45));
-      p.rect(x - 1.5, -5.5, 1, 1.5, out); p.rect(x + 0.5, -5.5, 1, 1.5, out);
+      const x = s * 10.75; box(x - 1.5, -12, 3, 5, 1, M.slice(0, 4)); rect(x - 1.5, -9.5, 3, 0.5, M[0]);
+      ball(x, -12, 2.25, 2.1, M);
+      box(x - 1.75, -7.75, 3.5, 1.9, 0.7, Y); box(x - 1.75, -5.9, 1.2, 1.7, 0.4, Y.slice(0, 3)); box(x + 0.55, -5.9, 1.2, 1.7, 0.4, Y.slice(0, 3));
     }
-    // cuerpo
-    p.plate(-7.5, -12.5, 15, 7, O, k, out);
-    p.rect(-3.5, -11, 7, 4, out); p.rect(-3, -10.5, 6, 3, Y); p.rect(-3, -10.5, 6, 0.5, 0xffffff); p.rect(-1, -9, 2, 1, O[2]);
-    for (const y of [-11, -10, -9]) p.rect(-6.5, y, 1.5, 0.5, out);
-    p.rect(5, -10, 1, 1, o.stun ? 0xff4d4d : 0x5ff4ff);
-    patina(-7, -12, 7, -6, (x, y) => Math.abs(x) > 3.5 && Math.abs(x) < 7);
-    // cabeza
-    p.plate(-9.5, -24, 19, 11.5, M, k, out, 1.5);
-    patina(-9, -23.5, 9, -13, (x, y) => (Math.abs(x) > 7.5 || y < -22 || y > -14) && Math.abs(x) < 9);
-    for (const [x, y] of [[-8.5, -23], [7.5, -23], [-8.5, -14], [7.5, -14]]) { p.rect(x, y, 1, 1, M[0]); p.rect(x, y, 0.5, 0.5, 0xffffff); }
-    p.plate(-7.5, -21.5, 15, 7.5, out, 0, out, 1.5);
-    p.plate(-7, -21, 14, 6.5, pal('0c2440 13385a 1f5a7c').map(hex), 0.6, undefined, 1.5);
-    const eye = o.stun ? 0xff5a4d : 0x5ff4ff, dim = o.stun ? 0x8a2430 : 0x2a8aa8, dx = (o.look || 0) * 0.5;
-    for (const x of [-5 + dx, 2 + dx]) {
-      if (o.stun) for (let i = 0; i < 3; i += 0.5) { p.rect(x + i, -19.5 + i, 0.5, 0.5, eye); p.rect(x + i, -17 - i, 0.5, 0.5, eye); }
-      else if (o.blink) p.rect(x, -17.5, 3, 0.5, eye);
-      else { p.plate(x - 0.5, -20, 4, 4.5, dim, 0, undefined, 1); p.plate(x, -19.5, 3, 3.5, eye, 0, undefined, 0.5); p.rect(x + 0.5, -19, 1, 1, 0xffffff); }
+    // ---------- cuerpo ----------
+    box(-7.5, -12.75, 15, 7.25, 2, O); wear(-7, -12, 7, -6, (x) => Math.abs(x) > 3.8);
+    box(-3.5, -11.25, 7, 4.25, 1, Y); rect(-1.5, -9.5, 3, 1, O[1]); rect(-1.5, -9.5, 3, 0.5, O[2]);
+    for (const y of [-10.75, -9.75, -8.75]) rect(-6.25, y, 1.5, 0.5, O[0]);
+    rect(4.75, -10.25, 1.5, 1.5, o.stun ? 0xe0504c : 0x44c4e4); rect(4.75, -10.25, 1, 1, o.stun ? 0xffa090 : 0xa8f4ff);
+    // ---------- cabeza ----------
+    box(-9.5, -24, 19, 11.5, 3, M); wear(-9, -23.5, 9, -13, (x, y) => (Math.abs(x) > 7.6 || y < -22.4 || y > -13.8) && Math.abs(x) < 9);
+    rect(-6, -23.5, 5, 0.5, 0xffffff, 0.7);
+    for (const x of [-8.6, 7.9]) { rect(x, -18.5, 0.7, 0.7, M[0]); rect(x, -16.5, 0.7, 0.7, M[0]); }
+    box(-7.5, -21.75, 15, 8, 2.2, SCR); const scr = rr(-7, -21.25, 14, 7, 1.8);
+    draw(-7, -21.25, 7, -14.25, scr, (x, y) => (y < -20.2 ? SCR[0] : y > -15.6 ? SCR[2] : SCR[1]));
+    const eye = o.stun ? 0xff7c6c : key(t, '#8cd8d0', '#7ce4f0', '#7cf0ff'), dim = mix(SCR[1], eye, 0.4), dx = (o.look || 0) * 0.5;
+    for (const x of [-3.5 + dx, 3.5 + dx]) {
+      if (o.stun) for (let i = 0; i < 3; i += 0.5) { rect(x - 1.5 + i, -19.5 + i, 0.75, 0.5, eye); rect(x - 1.5 + i, -17 - i, 0.75, 0.5, eye); }
+      else if (o.blink) rect(x - 1.5, -17.5, 3, 0.5, eye);
+      else { draw(x - 3, -21, x + 3, -14, (a, b) => rr(x - 2, -20.25, 4, 4.75, 1.5)(a, b) && scr(a, b), dim); draw(x - 2, -20, x + 2, -15, rr(x - 1.5, -19.75, 3, 3.75, 1.1), eye); rect(x - 1, -19.25, 1, 1, 0xffffff); }
     }
-    p.rect(-1 + dx, -15.5, 2, 0.5, eye);
-    p.draw(-4, -21, 6, -15, (x, y) => Math.abs(x + (y + 18) * 0.7 - 1) < 0.75, 0xffffff, 0.16);
-    // lo que han pintado los humanos: un sol, unas olas, un copo y una bufanda
+    if (o.stun || t < 0.4) rect(-1 + dx, -15.25, 2, 0.5, eye); else { rect(-1 + dx, -15, 2, 0.5, eye); rect(-1.5 + dx, -15.5, 0.5, 0.5, eye); rect(1 + dx, -15.5, 0.5, 0.5, eye); }
+    draw(-7, -21.25, 7, -14.25, (x, y) => scr(x, y) && (Math.abs(x + (y + 18) * 0.7 - 4.6) < 0.8 || Math.abs(x + (y + 18) * 0.7 - 6.4) < 0.3), 0xffffff, 0.2);
+    // ---------- lo que han pintado los humanos ----------
     const has = (id) => (o.paint || paint).includes(id);
-    if (has('capital')) {
-      // un corazón en el hombro
-      p.ball(10.75, -12, 2.2, 2, 0xfff0f4, 0, out);
-      p.draw(8, -14.5, 13.5, -9.5, (x, y) => { const u = Math.abs(x - 10.75), v = y + 12.1; return v < 0 ? Math.hypot(u - 0.75, v) < 0.9 : u < 1.6 - v; }, 0xff3c5c);
-    }
-    if (has('costa')) {
-      // gorra de capitán
-      p.plate(-7.5, -27.5, 15, 3.5, [0xb8c4d8, 0xe8f0fc, 0xffffff], 0, out, 1.5);
-      p.rect(-6.5, -25, 13, 1.5, 0x1c3478); p.rect(-6.5, -25, 13, 0.5, 0xffd03c);
-      p.plate(-8.5, -23.5, 17, 1.5, 0x14204c, 0, out, 0.5);
-      p.rect(-1, -26.5, 2, 2, 0xffd03c); p.rect(-0.5, -26, 1, 1, 0xfff4c0);
-    }
-    if (has('piedra')) {
-      p.rect(-4.5, -11.5, 9, 5, 0x3c9cf4);
-      p.draw(-4.5, -11.5, 4.5, -6.5, (x, y) => { const d = Math.hypot(x, y + 9); return d < 1.45 || (d < 3.6 && d > 1.95 && Math.abs(Math.sin(Math.atan2(y + 9, x) * 4)) < 0.36); }, 0xffe03c);
-    }
-    if (has('desierto')) p.draw(-7, -9, 7, -5.8, (x, y) => y > -7.3 + 0.55 * Math.sin(x * 1.7) && Math.abs(x) < 6.8, (x, y) => (y < -6.8 + 0.55 * Math.sin(x * 1.7) ? 0xe8fcff : 0x2478e8));
+    if (has('capital')) { ball(10.75, -12, 2.25, 2.1, [0xe0a8bc, 0xf8d8e4, 0xffffff]); draw(8, -14.5, 13.5, -9.5, (x, y) => { const u = Math.abs(x - 10.75), v = y + 12.1; return v < 0 ? Math.hypot(u - 0.75, v) < 0.9 : u < 1.6 - v; }, 0xf0506c); }
+    if (has('costa')) { box(-7.5, -27.5, 15, 4, 1.8, [0xb4c0d0, 0xdce4ec, 0xf8fafc]); rect(-7, -25.25, 14, 1.5, 0x34508c); rect(-7, -25.25, 14, 0.5, 0xf8d068); box(-8.5, -23.75, 17, 1.5, 0.7, [0x24345c, 0x34508c]); ball(0, -25.4, 1.3, 1.3, Y); }
+    if (has('piedra')) { box(-4.5, -11.75, 9, 5.25, 1.2, [0x4c94cc, 0x64b4e8, 0x90d0f8]); draw(-4.5, -11.75, 4.5, -6.5, (x, y) => { const d = Math.hypot(x, y + 9.1); return d < 1.45 || (d < 3.4 && d > 1.95 && Math.abs(Math.sin(Math.atan2(y + 9.1, x) * 4)) < 0.36 && Math.abs(y + 9.1) < 2.5); }, 0xfcdc60); }
+    if (has('desierto')) draw(-7, -9, 7, -5.8, (x, y) => rr(-7, -12.5, 14, 6.75, 1.7)(x, y) && y > -7.3 + 0.55 * Math.sin(x * 1.7), (x, y) => (y < -6.8 + 0.55 * Math.sin(x * 1.7) ? 0xe8fcff : 0x4c94dc));
     if (has('helada')) {
-      p.ball(-10.75, -12, 2.2, 2, 0x2c6cd8, 0, out);
-      p.draw(-13, -14, -8.5, -10, (x, y) => { const u = Math.floor((x + 10.75) * 2), v = Math.floor((y + 12) * 2); return Math.max(Math.abs(u), Math.abs(v)) < 4 && (!u || !v || (Math.abs(u) === Math.abs(v) && Math.abs(u) < 3)); }, 0xffffff);
-      const knit = (x, y) => (Math.floor(x + y * 0.5 + 40) % 5 === 0 ? 0xfff0dc : 0xe83c4c);
-      p.plate(-8.5, -13.5, 17, 2.5, 0xe83c4c, 0, out, 0.5); p.draw(-8, -13.5, 8, -11, null, knit);
-      p.plate(4, -11.5, 3, 5.5, 0xe83c4c, 0, out, 0); p.draw(4, -11.5, 7, -6, (x, y) => x >= 4 && x < 7 && y < -6, (x, y) => (y > -7 ? (Math.floor(x * 2) % 2 ? 0xfff0dc : -1) : Math.floor((y + 40) / 1.5) % 2 ? 0xfff0dc : 0xe83c4c));
+      ball(-10.75, -12, 2.25, 2.1, [0x3c64a4, 0x5484c8, 0x7ca8e4]); draw(-13, -14, -8.5, -10, (x, y) => { const u = Math.floor((x + 10.75) * 2), v = Math.floor((y + 12) * 2); return Math.max(Math.abs(u), Math.abs(v)) < 4 && (!u || !v || (Math.abs(u) === Math.abs(v) && Math.abs(u) < 3)); }, 0xffffff);
+      const W = [0xb43c50, 0xe05868, 0xf88c94]; box(3.75, -12, 3.25, 6, 0.8, W); rect(4, -9, 3, 0.75, 0xfff0dc); rect(4, -7.25, 3, 0.75, 0xfff0dc); box(-8.5, -13.75, 17, 2.75, 1.2, W); for (const x of [-6, -2.5, 1, 4.5]) rect(x, -13.5, 0.75, 2.25, 0xfff0dc);
     }
-    // antena
-    if (o.antenna) { p.rect(-1, -27, 1.5, 3, out); p.rect(-0.5, -27.5, 0.5, 3.5, M[4]); p.ball(-0.25, -28.5, 1.5, 1.5, [0xb02430, 0xff5a4d, 0xffd0b0], k, out); }
-    return p.canvas();
+    if (o.antenna) { rect(-0.5, -27.5, 1, 3.5, M[1]); rect(-0.5, -27.5, 0.5, 3.5, M[3]); ball(0, -28.6, 1.6, 1.6, M.slice(0, 4)); rect(-0.75, -29.5, 0.5, 0.5, 0xffffff); }
+    p.outline(INK); flames(); return p.canvas();
   }
 
   // ---------- centinela ----------

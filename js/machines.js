@@ -379,9 +379,9 @@
     c.setTransform(R.PX, 0, 0, R.PX, 0, 0); c.imageSmoothingEnabled = false;
     R.blit(c, room, 0, 0);
     // el robot trabaja en su banco: chispas cuando hay máquinas en marcha
-    const bob = busy ? (Math.floor(time * 5) % 2) * 0.5 : 0, pose = time % 3.4 < 0.12 ? 'blink' : busy ? 'right' : 'idle';
+    const bob = R.snap(1.5 + 0.75 * Math.sin(time * 3)), pose = time % 3.4 < 0.12 ? 'blink' : busy ? 'right' : 'idle';
     dot(c, 'rgba(0,0,0,0.35)', 89, 44, 22, 1.5);
-    R.drawRobot(c, R.robot[pose][0], 100, 45 - bob);
+    R.drawRobot(c, R.robot[pose][Math.floor(time * 12) & 1], 100, 45 - bob);
     if (busy) for (let i = 0; i < 6; i++) { const q = (time * 1.6 + i / 6) % 1, a = -0.4 - i * 0.35; dot(c, q < 0.5 ? '#fff4b0' : '#ff9c38', 114 + Math.cos(a) * q * 12, 34 + Math.sin(a) * q * 9 + q * q * 9, q < 0.6 ? 1 : 0.5, q < 0.6 ? 1 : 0.5); }
     dot(c, '#120c14', 111.5, 35, 14, 1.5); dot(c, css(steel(t)[3]), 112, 35, 13, 1); dot(c, css(steel(t)[1]), 113.5, 36.5, 1.5, 7); dot(c, css(steel(t)[1]), 122, 36.5, 1.5, 7);
     R.blit(c, icon('acero'), 113, 26);

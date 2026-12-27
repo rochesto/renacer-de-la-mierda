@@ -26,7 +26,7 @@ Prototipo jugable de las fases de **Lluvia**, **Taller** y **Ciudad**, sin motor
 - **Ciudad de piedra**: 21 misiones que enseñan el juego, con una primera lluvia guiada, un tutorial que señala paso a paso
   cómo hacer la primera casa y un final.
 - **Ciudad del desierto**: arena, horno de vidrio, cúpulas que protegen, bloques de pisos, molinos y viento que arrastra el material.
-- **Ciudad helada**: carbón, caldera, estufas que deshielan su manzana, invernaderos, una torre láser que ayuda en la lluvia y ventiscas en las que el robot patina.
+- **Ciudad helada**: carbón, caldera, estufas que deshielan su manzana, invernaderos, una torre láser que ayuda en la lluvia y ventiscas en las que el viento arrastra al robot.
 - **Ciudad de la costa**: sal, vivero de coral, muelles que ganan terreno al mar, barcos de pesca, un hospital, un faro y mareas que frenan al robot pero también los golpes.
 - **Capital de las máquinas**: satélites que atraen a los demás, centinelas a los que convencer, casas para máquinas y humanos, un reactor y el monumento a la paz con el final del juego.
 - **Volver atrás**: estaciones que mandan material a las demás ciudades, grandes obras que ayudan en todas y drones.

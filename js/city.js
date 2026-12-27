@@ -67,7 +67,7 @@
     ],
     helada: [
       ['met:coal', 'Carbón', 'Al lanzarlo, lo que rompe explota también.'],
-      ['snow', 'Ventisca', 'El suelo se hiela y el robot patina: frena antes de llegar.'],
+      ['snow', 'Ventisca', 'El viento arrastra al robot: frena antes de llegar.'],
       ['bld:estufa', 'Gran estufa', 'Lo que está helado no funciona. Una estufa deshiela su manzana entera.'],
       ['bld:caldera', 'Caldera', 'Hace calor con carbón. Las máquinas, los drones y las estaciones no se hielan: van bien en manzanas sin estufa.'],
       ['bld:reloj', 'Grandes obras', 'En las ciudades anteriores puedes levantar una obra que ayuda en todas.'],
@@ -461,24 +461,6 @@
     return cv;
   };
 
-  // ---------- plano ----------
-  // Las casillas van en manzanas de 2 × 2, con su bordillo, y entre ellas hay calles. Todo medido en casillas
-  const GAP = 0.56, KERB = 0.11, EDGE = 0.4, STREET = GAP + 2 * KERB, PITCH = 2 + STREET;
-  const at = (i) => EDGE + KERB + i + Math.floor(i / 2) * STREET;  // donde empieza la casilla i
-  const lane = (t) => EDGE - GAP / 2 + t * (1 + STREET / 2);       // por donde pasa la gente; con t par, el centro de una calle
-  R.STREETS = {
-    n: SIDE, kerb: KERB, half: KERB + GAP / 2, size: 2 * (EDGE + KERB) + SIDE + (SIDE / 2 - 1) * STREET,
-    // casilla (i) que cae en esta medida, o la más cercana si es calle; f: por dónde de ella; out: cuánto se sale; j: la del otro lado de la calle
-    find(q, o = {}) {
-      q -= EDGE + KERB;
-      const a = Math.max(0, Math.min(SIDE / 2 - 1, Math.floor((q + STREET / 2) / PITCH))), x = q - a * PITCH;
-      o.i = o.j = 2 * a + (x < 1 ? 0 : 1); o.f = Math.max(0, Math.min(0.999, x - (x < 1 ? 0 : 1))); o.out = x < 0 ? -x : x >= 2 ? x - 2 + 1e-6 : 0;
-      if (x < 0 && o.i > 0) o.j = o.i - 1; else if (x >= 2 && o.i < SIDE - 1) o.j = o.i + 1;
-      return o;
-    },
-  };
-  const SIZE = R.STREETS.size, depth = (b) => at(b.c) + at(b.r);
-
   // ---------- vista ----------
   const POP = 1.3; // segundos que se ve lo que sale de una máquina
   const KIND = {}, tone = (k) => KIND[k] || (KIND[k] = R.art.hex(R.KINDS[k].color));
@@ -496,27 +478,31 @@
     constructor(city, W, H, atm, look) {
       this.city = city; this.W = W; this.H = H;
       this.mid = Math.round(H * 0.33); // el zoom se hace alrededor de este punto
-      this.oy = this.mid - (SIZE * TH) / 2;
+      this.plan = R.planOf(city.id); this.size = this.plan.size; // dónde cae cada casilla (js/plan.js)
+      this.oy = this.mid - (this.size * TH) / 2;
       this.k = 1; this.px = 0; this.py = 0;
-      this.min = Math.min(1, (W * 0.98) / (SIZE * TW)); // de lejos se ve el mapa entero
+      this.min = Math.min(1, (W * 0.98) / (this.size * TW)); // de lejos se ve el mapa entero
       this.fit();
       this.sel = null; this.t = 0;
-      this.bg = R.makeBackground(W, H, Math.round(H * 0.27), look, city.id);
+      this.bg = this.plan.free ? null : R.makeBackground(W, H, Math.round(H * 0.27), look, city.id); // en el plano libre no hay cielo: el campo llega al borde
+      this.cars = [];
       this.atm = atm; this.look = look || 0;
     }
     // de medidas del plano a píxeles
     iso(u, v) { return { x: this.W / 2 + (u - v) * (TW / 2), y: this.oy + (u + v) * (TH / 2) }; }
-    pos(c, r) { return this.iso(at(Math.floor(c)) + (c % 1), at(Math.floor(r)) + (r % 1)); }
+    pos(c, r) { const [u, v] = this.plan.lot(Math.floor(c), Math.floor(r)); return this.iso(u + (c % 1), v + (r % 1)); }
+    middle(a, b) { return this.iso(...this.plan.mid(a, b)); }
+    depth(b) { const [u, v] = this.plan.lot(b.c, b.r); return u + v; }
     // ---------- cámara ----------
     // al abrir, lo justo para ver todo lo que es tuyo
     fit() {
       let a = 99, b = -99, t = 99, d = -99;
-      for (let c = 0; c < SIDE; c++) for (let r = 0; r < SIDE; r++) if (this.city.owns(c, r) && !(this.city.sea(c, r))) { const u = at(c), v = at(r); a = Math.min(a, u - v - 1); b = Math.max(b, u - v + 1); t = Math.min(t, u + v); d = Math.max(d, u + v + 2); }
-      this.k = Math.max(this.min, Math.min(1.8, (this.W * 0.94) / ((b - a) * (TW / 2)), (this.H * 0.38) / ((d - t) * (TH / 2))));
-      this.px = (-(a + b) / 2) * (TW / 2) * this.k; this.py = -((t + d) / 2 - SIZE) * (TH / 2) * this.k;
+      for (let c = 0; c < SIDE; c++) for (let r = 0; r < SIDE; r++) if (this.city.owns(c, r) && !(this.city.sea(c, r))) { const [u, v] = this.plan.lot(c, r); a = Math.min(a, u - v - 1); b = Math.max(b, u - v + 1); t = Math.min(t, u + v); d = Math.max(d, u + v + 2); }
+      this.k = Math.max(this.plan.free ? 0.85 : this.min, Math.min(1.8, (this.W * 0.94) / ((b - a) * (TW / 2)), (this.H * 0.38) / ((d - t) * (TH / 2))));
+      this.px = (-(a + b) / 2) * (TW / 2) * this.k; this.py = -((t + d) / 2 - this.size) * (TH / 2) * this.k;
     }
     clamp() {
-      const w = (SIZE * TW * this.k) / 2, h = (SIZE * TH * this.k) / 2;
+      const w = (this.size * TW * this.k) / 2, h = (this.size * TH * this.k) / 2;
       this.px = Math.max(-w, Math.min(w, this.px)); this.py = Math.max(-h, Math.min(h, this.py));
     }
     // acercar dejando quieto el punto (x, y) de la pantalla
@@ -533,10 +519,10 @@
     tileAt(sx, sy) {
       const [x, y] = this.toWorld(sx, sy);
       const u = (x - this.W / 2) / (TW / 2), v = (y - this.oy) / (TH / 2), p = (v + u) / 2, q = (v - u) / 2;
-      const inside = p >= 0 && q >= 0 && p < SIZE && q < SIZE, C = R.STREETS.find(p), O = R.STREETS.find(q), c = C.i, r = O.i;
-      if (inside && !C.out && !O.out && this.city.at(c, r)) return { c, r };
+      const inside = this.plan.hit(p, q), [c, r, exact] = inside || [];
+      if (exact && this.city.at(c, r)) return { c, r };
       // tocar la fachada o el tejado también elige el edificio
-      for (const b of [...this.city.d.buildings].sort(byDepth).reverse()) {
+      for (const b of [...this.city.d.buildings].sort((a, b) => this.depth(b) - this.depth(a))) {
         const p = this.pos(b.c, b.r);
         if (b.state !== RUIN && b.type !== 'huerto' && Math.abs(x - p.x) <= 6 && y <= p.y + TH && y >= p.y - 9) return { c: b.c, r: b.r };
       }
@@ -548,8 +534,36 @@
     }
     update(dt) {
       this.t += dt; this.city.updateWalkers(dt);
+      if (this.plan.free) { this.drive(dt); this.city.walkers.forEach((w, i) => this.stroll(w, i % 2 ? 0.52 : -0.52, dt)); }
       const p = this.city.plant; for (const o of p.pops) o.t += dt;
       p.pops = p.pops.filter((o) => o.t < POP);
+    }
+
+    // ---------- plano libre: gente por la acera y coches por su carril ----------
+    // sitio de algo que va de (c, r) a (tc, tr), a un lado del centro de la calle; llega poco a poco, para doblar las esquinas sin saltos
+    stroll(w, side, dt) {
+      const go = Math.abs(w.tc - w.c) + Math.abs(w.tr - w.r) > 0.02, h = 0.12, dc = Math.sign(w.tc - w.c) * h, dr = Math.sign(w.tr - w.r) * h, p = this.plan.way(w.c, w.r);
+      if (go) { const q = this.plan.way(Math.max(0, Math.min(10, w.c + dc)), Math.max(0, Math.min(10, w.r + dr))), l = Math.hypot(q[0] - p[0], q[1] - p[1]); if (l > 0.01) w.dir = [(q[0] - p[0]) / l, (q[1] - p[1]) / l]; }
+      const d = w.dir || [1, 0], u = p[0] - d[1] * side, v = p[1] + d[0] * side, k = w.u === undefined ? 1 : Math.min(1, dt * 4);
+      w.u = w.u === undefined ? u : w.u + (u - w.u) * k; w.v = w.v === undefined ? v : w.v + (v - w.v) * k;
+    }
+    // los coches vuelven con la gente, cuando el mundo ya no está en ruinas
+    drive(dt) {
+      const city = this.city, n = this.look > 0.4 ? Math.min(8, Math.floor(Object.values(city.d.humans).reduce((a, b) => a + b, 0) / 4)) : 0, l = this.cars;
+      const mine = (c, r) => c >= 0 && r >= 0 && c < SIDE && r < SIDE && city.owns(c, r);
+      const open = (c, r, dc, dr) => { if (c + dc < 0 || r + dr < 0 || c + dc > SIDE || r + dr > SIDE) return false; const a = Math.min(c, c + dc), b = Math.min(r, r + dr); return dc ? mine(a, r - 1) || mine(a, r) : mine(c - 1, b) || mine(c, b); };
+      l.length = Math.min(l.length, n);
+      for (let k = 0; l.length < n && k < 40; k++) { const c = 2 * Math.floor(Math.random() * 6), r = 2 * Math.floor(Math.random() * 6), to = [[2, 0], [-2, 0], [0, 2], [0, -2]].find(([x, y]) => open(c, r, x, y)); if (to) l.push({ c, r, tc: c + to[0], tr: r + to[1], i: l.length }); }
+      for (const w of l) {
+        const s = 1.1 * dt, dc = w.tc - w.c, dr = w.tr - w.r;
+        if (Math.abs(dc) + Math.abs(dr) > s) { w.c += Math.sign(dc) * Math.min(s, Math.abs(dc)); w.r += Math.sign(dr) * Math.min(s, Math.abs(dr)); }
+        else {
+          const from = w.from || [0, 0]; w.c = w.tc; w.r = w.tr;
+          const ways = [[2, 0], [-2, 0], [0, 2], [0, -2]].filter(([x, y]) => open(w.c, w.r, x, y)), on = ways.filter(([x, y]) => x !== -from[0] || y !== -from[1]), to = (on.length ? on : ways)[Math.floor(Math.random() * (on.length || ways.length))];
+          if (to) { w.from = to; w.tc = w.c + to[0]; w.tr = w.r + to[1]; }
+        }
+        this.stroll(w, 0.2, dt);
+      }
     }
 
     // casilla elegida
@@ -563,13 +577,14 @@
     }
     // borde de una manzana, por fuera del bordillo
     ring(ctx, a, b, col) {
-      const g = KERB + 0.03, p = this.iso(at(2 * a) - g, at(2 * b) - g), w = (1 + g) * TW, h = (1 + g) * 2 * TH;
+      if (this.plan.free) { const e = this.plan.edge(a, b, col); R.blit(ctx, e.img, this.W / 2 - (this.size * TW) / 2 + e.x, this.oy + e.y); return; }
+      const g = this.plan.kerb + 0.03, [u, v] = this.plan.lot(2 * a, 2 * b), p = this.iso(u - g, v - g), w = (1 + g) * TW, h = (1 + g) * 2 * TH;
       ctx.fillStyle = col;
       for (let dx = -w; dx < w; dx += 0.5) { const e = Math.abs(dx + 0.25) / 2; ctx.fillRect(p.x + dx, R.snap(p.y + e), 0.5, 1); ctx.fillRect(p.x + dx, R.snap(p.y + h - e - 1), 0.5, 1); }
     }
     // el cartel de una manzana, en su esquina de delante: los colores que tiene y los humanos que atrae o espanta
     sign(ctx, q) {
-      const p = this.iso(at(2 * q.a) + 2 + KERB, at(2 * q.b) + 2 + KERB), kinds = Object.keys(R.KINDS), n = q.humans, w = 17 + (n ? 15 : 0), X = R.snap(p.x - w / 2), Y = R.snap(p.y - 1.5);
+      const p = this.iso(...this.plan.front(q.a, q.b)), kinds = Object.keys(R.KINDS), n = q.humans, w = 17 + (n ? 15 : 0), X = R.snap(p.x - w / 2), Y = R.snap(p.y - 1.5);
       const key = ['cartel', q.same || q.kinds.join('.'), n, q.full].join();
       R.blit(ctx, stamp(key, w + 1, 8, (c) => this.signArt(c, q, kinds, n, w)), X - 0.5, Y - 0.5);
     }
@@ -591,9 +606,14 @@
 
     draw(ctx) {
       const city = this.city, plant = city.plant;
-      R.blit(ctx, this.bg, 0, 0);
+      if (this.bg) R.blit(ctx, this.bg, 0, 0);
+      const free = this.plan.free, depth = (b) => this.depth(b);
       ctx.save();
       ctx.translate(this.W / 2 + this.px - (this.W / 2) * this.k, this.mid + this.py - this.mid * this.k); ctx.scale(this.k, this.k);
+      if (free) { // el campo, hasta donde llegue la pantalla
+        const F = R.FIELD, img = R.fieldTile(this.look), [x0, y0] = this.toWorld(0, 0), [x1, y1] = this.toWorld(this.W, this.H);
+        for (let y = Math.floor(y0 / F) * F; y < y1; y += F) for (let x = Math.floor(x0 / F) * F; x < x1; x += F) ctx.drawImage(img, x, y, F + 0.5, F + 0.5);
+      }
       const qs = plant.quarters, qOf = (b) => qs.find((q) => q.a === b.c >> 1 && q.b === b.r >> 1);
       // el suelo solo se rehace cuando cambia algo que se ve en él
       const key = [city.d.buildings.map((b) => b.type + b.c + b.r + b.state), city.d.land.length, city.d.piers.length, Math.round(this.atm * 20)].join('|');
@@ -601,18 +621,20 @@
         this.floorKey = key;
         const orch = city.d.buildings.filter((b) => (b.type === 'huerto' || b.type === 'invernadero') && b.state === OK);
         // el verde sale de los huertos y crece con la atmósfera
-        this.floor = R.makePlatform(R.STREETS, TW, TH, this.look, city.id, (c, r) => {
+        const green = (c, r) => {
           let g = this.atm * 0.5 + this.look * 0.12;
           for (const o of orch) g += Math.max(0, 0.7 - 0.22 * Math.hypot(o.c - c, o.r - r));
           const q = qs.find((o) => o.a === c >> 1 && o.b === r >> 1);
           if (q && q.same === 'vida') g += 0.6;
           if (city.def.cold) return city.warm(c, r) ? Math.min(1, 0.6 + g * 0.5) : 0; // el resto es nieve
           return Math.min(1, g);
-        }, (c, r) => (city.pier(c, r) ? 'muelle' : city.sea(c, r) ? 'mar' : city.owns(c, r) ? '' : 'monte'),
-        (c, r) => { const b = city.at(c, r); return b ? tone(R.BUILDINGS[b.type].kind) : 0; },
-        (a, b) => { const q = qs.find((o) => o.a === a && o.b === b); return !q ? 0 : q.full ? 0xffd24d : q.same ? tone(q.same) : 0; });
+        };
+        const rim = (c, r) => { const b = city.at(c, r); return b ? tone(R.BUILDINGS[b.type].kind) : 0; };
+        const kerb = (a, b) => { const q = qs.find((o) => o.a === a && o.b === b); return !q ? 0 : q.full ? 0xffd24d : q.same ? tone(q.same) : 0; };
+        this.floor = free ? this.plan.floor(this.look, (a, b) => city.owns(2 * a, 2 * b), (a, b) => Math.min(1, this.look * 0.7 + green(2 * a, 2 * b)), rim, kerb)
+          : R.makePlatform(R.STREETS, TW, TH, this.look, city.id, green, (c, r) => (city.pier(c, r) ? 'muelle' : city.sea(c, r) ? 'mar' : city.owns(c, r) ? '' : 'monte'), rim, kerb);
       }
-      R.blit(ctx, this.floor, this.W / 2 - (SIZE * TW) / 2 - 2, this.oy - 2);
+      R.blit(ctx, this.floor, this.W / 2 - (this.size * TW) / 2 - (free ? 0 : 2), this.oy - (free ? 0 : 2));
       // destellos que se mueven en el mar
       if (city.def.sea) for (let i = 0; i < 26; i++) {
         const c = (i * 1.37) % city.n, r = (i * 2.71) % city.n, k = (this.t * 0.35 + i * 0.19) % 1;
@@ -624,7 +646,7 @@
       }
       // terreno que ya se puede pagar
       if (!this.sel) for (let a = 0; a < 5; a++) for (let b = 0; b < 5; b++) if (plant.canClear(a, b) && city.canPay(plant.landCost(a, b))) {
-        const p = this.iso(at(2 * a) + 1, at(2 * b) + 1), x = R.snap(p.x), y = R.snap(p.y);
+        const p = this.middle(a, b), x = R.snap(p.x), y = R.snap(p.y);
         ctx.globalAlpha = 0.5 + 0.3 * Math.sin(this.t * 3); ctx.fillStyle = '#ffd24d'; ctx.fillRect(x - 4, y - 0.75, 8, 1.5); ctx.fillRect(x - 0.75, y - 4, 1.5, 8); ctx.globalAlpha = 1;
       }
       const sb = this.sel && city.at(this.sel.c, this.sel.r), mine = this.sel && plant.parcel(this.sel.c, this.sel.r);
@@ -647,12 +669,13 @@
         if (q.same === 'trabajo') busy.forEach((m) => { const l = q.on, to = l[(l.indexOf(m) + 1) % l.length]; flow(m, to, Object.keys(R.MACHINES.find((o) => o.id === m.type).out)[0]); });
         if (q.smoke) for (const h of kind('casa')) flow(kind('trabajo')[0], h, 'humo');
       }
-      const domes = city.list('cupula').filter((b) => b.state === OK).map((b) => ({ z: at(2 * (b.c >> 1)) + at(2 * (b.r >> 1)) + 3.5, dome: [b.c >> 1, b.r >> 1] }));
+      const domes = city.list('cupula').filter((b) => b.state === OK).map((b) => ({ z: Math.max(...plant.tilesOf(b.c >> 1, b.r >> 1).map(([c, r]) => depth({ c, r }))) + 1.5, dome: [b.c >> 1, b.r >> 1] }));
       const items = city.d.buildings.map((b) => ({ z: depth(b) + 1, b }))
-        .concat(city.walkers.map((w) => ({ z: lane(w.c) + lane(w.r), w })))
-        .concat(flows, domes)
+        .concat(city.walkers.map((w) => ({ z: free && w.u !== undefined ? w.u + w.v : this.plan.way(w.c, w.r).reduce((x, y) => x + y), w })))
+        .concat(flows, domes, free ? this.scenery() : [])
         .sort((a, b) => a.z - b.z);
       for (const it of items) {
+        if (it.paint) { it.paint(ctx); continue; }
         if (it.what) {
           const a = this.pos(it.from.c, it.from.r), b = this.pos(it.to.c, it.to.r), k = (this.t * (it.what === 'humo' ? 0.4 : 0.6) + it.z * 0.37) % 1;
           const x = a.x + (b.x - a.x) * k, y = a.y + (b.y - a.y) * k, up = 9 * Math.sin(k * Math.PI);
@@ -664,13 +687,13 @@
           continue;
         }
         if (it.dome) {
-          const p = this.iso(at(2 * it.dome[0]) + 1, at(2 * it.dome[1]) + 1), D = this.domes || (this.domes = R.domeSprites(TW, TH));
+          const p = this.middle(...it.dome), D = this.domes || (this.domes = R.domeSprites(TW * (free ? 1.3 : 1), TH * (free ? 1.3 : 1)));
           ctx.globalAlpha = 0.13; R.blit(ctx, D.glass, p.x - D.dx, R.snap(p.y) - D.dy);
           ctx.globalAlpha = 0.6; R.blit(ctx, D.bars, p.x - D.dx, R.snap(p.y) - D.dy); ctx.globalAlpha = 1;
           continue;
         }
         if (it.w) {
-          const p = this.iso(lane(it.w.c), lane(it.w.r)), step = it.w.wait > 0 ? 0 : Math.floor(this.t * 6) % 2;
+          const p = this.iso(...(free && it.w.u !== undefined ? [it.w.u, it.w.v] : this.plan.way(it.w.c, it.w.r))), step = it.w.wait > 0 ? 0 : Math.floor(this.t * 6) % 2;
           ctx.fillStyle = 'rgba(10,8,20,0.3)';
           ctx.fillRect(R.snap(p.x) - 2, R.snap(p.y) - 0.5, 4, 1);
           R.blit(ctx, R.personSprite(it.w.kind, step), R.snap(p.x) - 4, R.snap(p.y) - 10 - step * 0.5);
@@ -707,7 +730,8 @@
         else if (b.type === 'estufa') puff('#ffb050', p.x, p.y - 17, 0.7);
         else if (on && b.type === 'planta' && city.save.stock.gas > 0) puff('#f0e4ff', p.x - 3.5, p.y - 13, 0.45);
       }
-      for (const q of qs) this.sign(ctx, q);
+      // en el plano libre, el cartel solo sale en el barrio elegido y donde el humo espanta; lo demás lo dice el color del bordillo
+      for (const q of qs) if (!free || q.humans < 0 || (mine && q.a === mine[0] && q.b === mine[1])) this.sign(ctx, q);
       // máquinas: lo que acaba de salir sube, y si le falta material se ve cuál
       for (const b of plant.list) {
         const lack = b !== sb && plant.ok(b) && !b.on && plant.block(b);
@@ -741,7 +765,7 @@
         mark(sb, '#ffd24d', ['#####', '.###.', '..#..']);
       }
       if (this.party) { // se acaba de completar una manzana
-        const k = (this.t - this.party.t) / 1.4, p = this.iso(at(2 * this.party.a) + 1, at(2 * this.party.b) + 1);
+        const k = (this.t - this.party.t) / 1.4, p = this.middle(this.party.a, this.party.b);
         if (k >= 1) this.party = null;
         else for (let i = 0; i < 28; i++) {
           const a = i * 2.4, d = 8 + 40 * Math.sqrt(k) * (0.6 + 0.4 * Math.sin(i * 7)), s = R.snap(2.5 * (1 - k) + 0.5);
@@ -749,6 +773,17 @@
         }
       }
       ctx.restore();
+    }
+    // árboles, plaza, coches y el robot, que espera junto a la fuente
+    scenery() {
+      const P = this.plan, alive = this.look > 0.45, shade = (ctx, p, w) => { ctx.fillStyle = 'rgba(40,48,68,0.25)'; ctx.fillRect(R.snap(p.x - w / 2), R.snap(p.y) - 0.5, w, 1.5); };
+      const put = (u, v, paint, up = 0) => ({ z: u + v + up, paint: (ctx) => paint(ctx, this.iso(u, v)) });
+      const out = P.trees.map((o) => put(o.u, o.v, (ctx, p) => { const green = alive && (o.a < 0 || this.city.owns(2 * o.a, 2 * o.b)); shade(ctx, p, 6); R.blit(ctx, R.treeSprite(o.kind, o.r, green), R.snap(p.x) - 9, R.snap(p.y) - 18.5); }));
+      for (const w of this.cars) if (w.u !== undefined) out.push(put(w.u, w.v, (ctx, p) => { const [x, y] = w.dir || [1, 0]; R.blit(ctx, R.carSprite(w.i, Math.abs(x) > 1.9 * Math.abs(y) ? 'u' : Math.abs(y) > 1.9 * Math.abs(x) ? 'v' : 'x'), R.snap(p.x) - 13, R.snap(p.y) - 17); }));
+      const [u, v] = P.plaza;
+      out.push(put(u, v, (ctx, p) => R.blit(ctx, R.fountainSprite(alive ? 1 : 0, alive ? Math.floor(this.t * 8) % 3 : 0), p.x - 14, R.snap(p.y) - 27)));
+      out.push(put(u + 0.95, v - 0.7, (ctx, p) => { const up = R.snap(2.5 + Math.sin(this.t * 2.6)); shade(ctx, p, 18 - up); R.drawRobot(ctx, R.robot[this.t % 3.4 < 0.12 ? 'blink' : 'idle'][Math.floor(this.t * 12) & 1], p.x, R.snap(p.y) - up); }, 0.2));
+      return out;
     }
     cheer(a, b) { this.party = { a, b, t: this.t }; }
   }

@@ -27,7 +27,7 @@
       c.save(); c.beginPath(); c.rect(0, top, W, BAND); c.clip();
       R.blit(c, bg, 0, gy - 112);
       // robot al doble de tamaño
-      const bob = done ? Math.abs(Math.sin(t * 5)) * 2 : 0, rx = W / 2 - 30, ry = gy - 62 - R.snap(bob);
+      const bob = done ? Math.abs(Math.sin(t * 5)) * 2 : 1 + Math.sin(t * 3), rx = W / 2 - 30, ry = gy - 62 - R.snap(bob);
       const big = (img) => c.drawImage(img, rx, ry, 60, 64);
       big(done && t % 3 < 0.12 ? blink : done ? after : before);
       if (!done && t > strokes[0].t) {
