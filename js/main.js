@@ -12,7 +12,7 @@
   // ---------- guardado ----------
   function freshSave() {
     const stock = {}; for (const m of R.MATS) stock[m] = 0;
-    return { stock, runs: 0, bestChain: 0, history: [], settings: { atm: 0, upgrades: {}, muted: false } };
+    return { stock, runs: 0, records: {}, history: [], settings: { atm: 0, upgrades: {}, muted: false } };
   }
   let save, mine = null; // mine: tu partida, apartada mientras juegas una de prueba
   try { save = Object.assign(freshSave(), JSON.parse(localStorage.getItem(SAVE_KEY) || '{}')); } catch (e) { save = freshSave(); }
@@ -48,6 +48,32 @@
 
   // dificultad: se elige en el menú y se puede cambiar entre lluvias sin perder nada
   const mode = () => (R.MODES[save.settings.mode] ? save.settings.mode : 'normal');
+
+  // ---------- récords (js/score.js) ----------
+  // uno por ciudad y dificultad. Con las ayudas del Laboratorio se juega y se puntúa, pero no cuenta
+  const labHelp = () => save.settings.atm > 0 || Object.keys(R.UPGRADES).some((k) => save.settings.upgrades[k] && !save.robot[k]);
+  const points = (n) => n.toLocaleString('es');
+  function refreshRecord() {
+    const now = R.record(save, city.id, mode()), modes = Object.keys(R.MODES);
+    const rows = Object.keys(R.CITIES).map((id) => [id, modes.map((m) => R.record(save, id, m))]).filter(([, l]) => l.some((r) => r.pts));
+    $('recs').classList.toggle('hidden', !rows.length);
+    $('recs-now').textContent = now.pts ? `Récord: ${points(now.pts)} · combo x${now.combo}` : 'Récords';
+    $('recs-all').innerHTML = `<tr><th></th>${modes.map((m) => `<th>${R.MODES[m].name}</th>`).join('')}</tr>` +
+      rows.map(([id, l]) => `<tr><th>${R.CITIES[id].short}</th>${l.map((r) => `<td>${r.pts ? `${points(r.pts)}<br>x${r.combo}` : '—'}</td>`).join('')}</tr>`).join('');
+  }
+  // los puntos de la lluvia que acaba de terminar; won dice qué récords se han batido
+  function showScore(res, won) {
+    const e = res.score && res.score.total ? res.score : null, where = `${city.def.short}, ${R.MODES[mode()].name}`;
+    $('res-score').classList.toggle('hidden', !e);
+    if (!e) return;
+    const best = won && won.pts && won.was.pts, bestCombo = won && won.combo && won.was.combo;
+    const extra = [[e.full, 'Bodega llena antes de tiempo'], [e.safe, 'Sin recibir golpes'], [e.saved, `Material a salvo (${Math.round(e.kept * 100)}%)`]].filter(([v]) => v);
+    $('res-score').innerHTML = `<div class="pts"><b>${points(e.total)}</b> puntos</div>` +
+      `<div class="${best ? 'rec' : ''}">${!won ? 'Con las ayudas del Laboratorio no cuenta para el récord' : best ? `¡Nuevo récord! Antes: ${points(won.was.pts)}` : won.was.pts ? `Récord en ${where}: ${points(won.was.pts)}` : `Tu primera marca en ${where}`}</div>` +
+      `<div class="${bestCombo ? 'rec' : ''}">Mejor combo x${res.combo}${bestCombo ? ` · ¡Récord! Antes: x${won.was.combo}` : won && won.was.combo ? ` · Récord x${won.was.combo}` : ''}</div>` +
+      `<table><tr><td>Tus tiros${e.air >= 1.05 ? ` (×${e.air.toFixed(1).replace('.', ',')} por la atmósfera)` : ''}</td><td>${points(e.shots)}</td></tr>` +
+      extra.map(([v, t]) => `<tr><td>${t}</td><td>+${points(v)}</td></tr>`).join('') + '</table>';
+  }
 
   // ---------- tamaño ----------
   let H = 320;
@@ -159,7 +185,8 @@
     $('f-travel').classList.toggle('hidden', !next);
     $('f-end').classList.toggle('hidden', !!next);
     if (next) $('f-travel').textContent = 'Viajar: ' + R.CITIES[next].short;
-    $('f-stats').textContent = `${save.story.runs} lluvias · ${city.pop} humanos · ${city.atm}% de atmósfera · mejor cadena x${save.bestChain}`;
+    const combo = Math.max(...Object.keys(R.MODES).map((m) => R.record(save, city.id, m).combo));
+    $('f-stats').textContent = `${save.story.runs} lluvias · ${city.pop} humanos · ${city.atm}% de atmósfera` + (combo ? ` · mejor combo x${combo}` : '');
     R.audio.play('end');
   }
 
@@ -191,6 +218,7 @@
       zoom: z,
       atm: totalAtm(), look, lookFrom, city, lesson: story.firstRain, townMax: city.id === 'piedra' && !story.finished ? 1 : 0,
       upgrades: activeUpgrades(), control: control(), mode: mode(), tips: save.tips || (save.tips = {}), piece: control() === 'tiro' ? fusion.piece : null,
+      record: labHelp() ? null : R.record(save, city.id, mode()),
       onEnd: showResults,
     });
   }
@@ -198,7 +226,7 @@
   function showTitle() {
     state = 'title';
     showOnly('title');
-    refreshStock(); refreshTest(); refreshPiece();
+    refreshStock(); refreshTest(); refreshPiece(); refreshRecord();
     refreshCycles();
     startDemo();
   }
@@ -212,12 +240,12 @@
     state = 'results';
     save.runs++;
     const used = game.piece; fusion.spend(used);
-    save.bestChain = Math.max(save.bestChain, res.bestChain);
+    showScore(res, res.score && !labHelp() ? R.setRecord(save, city.id, mode(), res.score.total, res.combo) : null);
     for (const m of R.MATS) { save.stock[m] += res.cargo[m]; story.add(m, res.cargo[m]); }
     story.add('amigo', res.stats.friends);
     const ups = Object.keys(activeUpgrades());
     const perMin = res.time > 0 ? Math.round((res.load / res.time) * 60) : 0;
-    save.history.unshift({ ctl: control() === 'tiro' ? R.MODES[mode()].name.toLowerCase() : 'escudo', atm: Math.round(res.atm * 100), ups: ups.join(','), load: res.load, perMin, chain: res.bestChain });
+    save.history.unshift({ ctl: control() === 'tiro' ? R.MODES[mode()].name.toLowerCase() : 'escudo', atm: Math.round(res.atm * 100), ups: ups.join(','), load: res.load, perMin, combo: res.combo, pts: res.score ? res.score.total : 0 });
     save.history = save.history.slice(0, 8);
     const popBefore = city.totalPop, wasHappy = city.happy;
     const made = plant.takeProduced(), turn = city.turn();
@@ -245,11 +273,11 @@
     const t = Math.floor(res.time);
     $('res-stats').innerHTML = (used ? `Pieza gastada: <b>${R.PIECES[used].name}</b>${fusion.d.on === used ? ` (te quedan ${fusion.count(used)})` : ''}<br>` : '') +
       `Bodega ${res.load}/${res.capacity} en ${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')} · <b>${perMin} u/min</b><br>` +
-      `Mejor cadena x${res.bestChain} · Meteoritos ${s.meteors} · Roturas ${s.broken}<br>` +
+      (control() === 'tiro' ? '' : `Mejor cadena x${res.combo} · `) + `Meteoritos ${s.meteors} · Roturas ${s.broken}<br>` +
       `Material aplastado ${s.crushed} · Meteoritos sin parar ${s.lostGround}`;
     $('res-history').innerHTML =
-      '<table><tr><th>Modo</th><th>Atm</th><th>Mejoras</th><th>u/min</th><th>Cad.</th></tr>' +
-      save.history.map((h) => `<tr><td>${h.ctl || 'escudo'}</td><td>${h.atm}%</td><td>${h.ups || '—'}</td><td>${h.perMin}</td><td>x${h.chain}</td></tr>`).join('') +
+      '<table><tr><th>Modo</th><th>Atm</th><th>Mejoras</th><th>u/min</th><th>Combo</th><th>Puntos</th></tr>' +
+      save.history.map((h) => `<tr><td>${h.ctl || 'escudo'}</td><td>${h.atm}%</td><td>${h.ups || '—'}</td><td>${h.perMin}</td><td>${h.combo ? 'x' + h.combo : '—'}</td><td>${h.pts ? points(h.pts) : '—'}</td></tr>`).join('') +
       '</table>';
     showOnly('results');
   }
@@ -692,6 +720,7 @@
     $('modes').classList.toggle('hidden', control() !== 'tiro');
     for (const el of $('mode-list').children) el.setAttribute('aria-pressed', el.dataset.mode === mode());
     $('mode-text').textContent = R.MODES[mode()].text;
+    refreshRecord();
   }
   for (const [id, d] of Object.entries(R.MODES)) {
     const el = document.createElement('button');
@@ -758,7 +787,7 @@
     save = s; fixSave(); fusion = new R.Fusion(save); city = new R.City(save); plant = new R.Plant(save, city);
     clearTable(); tab = 'mesa';
     story = new R.Story(save, city); track(); justDone = []; missionKey = ''; cycleT = -1; refreshCycles();
-    buildRobot(); persist(); refreshStock(); refreshTest(); refreshPiece(); startDemo();
+    buildRobot(); persist(); refreshStock(); refreshTest(); refreshPiece(); refreshRecord(); startDemo();
   }
 
   // ---------- pasar la partida: un código de texto que se copia y se pega ----------

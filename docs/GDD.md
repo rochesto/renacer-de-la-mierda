@@ -45,7 +45,7 @@ escudo queda en el Laboratorio para comparar.
 |---|---|
 | Tamaños | Meteoritos grandes (3), medianos (2) y pequeños (1). |
 | Romper | Grande → 3 medianos. Mediano → 2–3 pequeños. Pequeño → 2–3 granos de material. |
-| Cadena | Un trozo recién roto queda "armado" 1,1 s y rompe lo que toque de su tamaño o menor. Cada eslabón suma uno al contador **CADENA xN**. |
+| Cadena | Un trozo recién roto queda "armado" 1,1 s y rompe lo que toque de su tamaño o menor. Todo lo que se rompe así suma al **combo** del tiro que lo empezó (ver «Puntos, combos y récords»). |
 | Aplastar | Al tocar el suelo, el grande destruye el material a 26 px a cada lado; el mediano, a 8 px; el pequeño, nada. Una franja roja en el suelo avisa de dónde caerá un grande. |
 | Suelo | El trozo que cae sin rematar no deja material. Además daña el pueblo según su tamaño (ver §3.4). |
 | Bodega | 120 u (180 con mejora). |
@@ -73,6 +73,44 @@ escudo queda en el Laboratorio para comparar.
 Medición (12 lluvias de un bot por fila, sin mejoras): 55, 46 y 42 u/min con reacción de 0,1, 0,35 y 0,6 s
 sin atmósfera; 55 y 46 u/min con 100% de atmósfera (0,1 y 0,6 s). Cadenas de x5–6. Sin jugar, los choques
 solos dejan unas 7 unidades por lluvia.
+
+#### Puntos, combos y récords ← *jugable en el prototipo*
+
+Reglas en `js/score.js`. Los puntos **no dan material ni compran nada**: son para mejorar jugando, sin tocar los costes.
+
+| Cosa | Regla |
+|---|---|
+| Combo | Los meteoritos y trozos que rompe **un solo tiro** con todo lo que arrastra: trozos armados (1,1 s), explosiones, cristales, perdigones, lo que desvía (1,5 s) y lo que junta un pozo. El propio tiro no cuenta. Cartel **COMBO xN** desde 3. |
+| Qué puntúa | Solo lo que rompen tus tiros. No cuentan los choques solos del cielo, la torre láser, los centinelas amigos ni el Casco. Hacer amigo a un centinela vale como romper uno grande. |
+| Puntos | 10, 20 o 50 según el tamaño, por su puesto en el combo (hasta ×10). Cuatro pequeños de un tiro: 10 + 20 + 30 + 40. |
+| Atmósfera | Multiplica: 1 + 4,5 × atm². Con 25% es ×1,3; con 50%, ×2,1; con 100%, ×5,5. |
+| Bodega llena | Cada oleada que no llegas a jugar da 1,4 veces la media de las jugadas. |
+| Al acabar | +10% sin recibir golpes, y hasta +20% según el material que no te hayan aplastado. |
+| Récords | Uno de puntos y otro de combo por ciudad y dificultad. Van con la partida, también al pasarla a otro sitio. |
+| No cuentan | La primera lección y el escudo no puntúan. Con atmósfera extra o mejoras gratis del Laboratorio se puntúa, pero sin récord. |
+
+**Por qué así.** Con unos puntos sin corregir, el récord se hacía al principio y no se batía nunca: con toda la atmósfera se
+sacaba la sexta parte. Y llenar la bodega, que es jugar bien, quitaba la última oleada.
+
+**Medición** (40 lluvias de un bot por fila, reacción de 0,35 s, sin mejoras ni piezas; 10% peor / mediana / 10% mejor):
+
+| Caso | Puntos | Mejor combo | Acaba antes por la bodega |
+|---|---|---|---|
+| Piedra, Normal, 0% de atmósfera | 6.489 / 8.624 / 12.396 | 9 / 11 / 20 | 5% |
+| 25% | 6.393 / 8.460 / 11.130 | 7 / 11 / 14 | 10% |
+| 50% | 5.796 / 8.782 / 12.179 | 6 / 8 / 12 | 0% |
+| 100% | 5.815 / 8.010 / 11.174 | 3 / 5 / 7 | 5% |
+| Fácil | 5.769 / 10.588 / 18.020 | 9 / 15 / 24 | 48% |
+| Difícil | 5.020 / 7.008 / 10.757 | 8 / 12 / 20 | 0% |
+| Desierto | 8.714 / 10.905 / 14.209 | 10 / 12 / 20 | 73% |
+| Costa | 6.702 / 9.127 / 13.760 | 8 / 11 / 19 | 63% |
+| Capital | 14.708 / 21.782 / 30.428 | 17 / 25 / 35 | 85% |
+| Sin jugar | 0 | 0 | 0% |
+
+Con una bodega infinita, para comprobar el premio, la mediana es de 12.656 en el Desierto, 9.427 en la Costa y 19.744 en la Capital.
+
+**Límites conocidos.** El récord de combo sí es más fácil con poca atmósfera: no se corrige, pero cada ciudad empieza sin ella. Y un
+bot lento (0,8 s) saca solo un 17% menos: entre dos lluvias pesa más la suerte. Hay que ver con personas si el récord premia jugar bien.
 
 **Efectos [prototipo]** (`js/fx.js`; no cambian ninguna regla):
 
@@ -673,6 +711,27 @@ aplasta mucho menos material (§3.1).
 - ¿Cuánto daño es demasiado? (Ver §3.4: evitar que una mala lluvia borre varias sesiones.)
 - ¿Hay fallo o derrota? Ahora mismo no: solo rindes más o menos.
 
+### 8.1 Pendiente de pensar: lluvia de récord
+
+Un modo aparte, solo para puntuar. **No está decidido ni empezado**: es la opción que quedó fuera al hacer los puntos (§3.1).
+
+**La idea:** una lluvia que no acaba, cada vez más fuerte, hasta que recibes 3 golpes. Siempre en las mismas condiciones, así que
+dos partidas se pueden comparar de verdad: sin atmósfera, sin bodega y sin las mejoras compradas.
+
+**Qué arregla:** el récord de combo deja de depender de la atmósfera, y hay una derrota clara, que hoy el juego no tiene (§8).
+
+**Qué hay que pensar antes:**
+- Queda fuera del ciclo lluvia → taller → ciudad. ¿Da algo a la ciudad, o solo gloria? Si no da nada, ¿quién la juega?
+- ¿Encaja con sesiones de 5 minutos? Habría que elegir cómo de rápido aprieta para que dure 2 o 3.
+- Hoy los golpes solo llegan mientras sujetas algo: lanzando enseguida se podría aguantar mucho. ¿Quita vida lo grande que llega al suelo?
+- ¿Se puede dañar la ciudad? Parece que no debería.
+- ¿Con piezas o sin ellas? Sin ellas se compara mejor; con ellas, la mesa de fusiones tiene más sentido.
+- ¿Qué meteoritos caen: los de la ciudad en la que estás o una mezcla fija?
+- ¿Cuándo aparece? Una opción es al terminar Piedra.
+- Si llega a haber clasificación entre jugadores, este sería el modo. Hace falta un servidor, y hoy el juego funciona sin conexión.
+
+**Ya está hecho y serviría:** los puntos, el combo y su cartel (`js/score.js`), y guardar récords por separado.
+
 ## 9. Técnica
 
 - **Sin motor**: Canvas 2D a resolución lógica de 180×(300–420) px, escalado a pantalla con
@@ -704,4 +763,6 @@ aplasta mucho menos material (§3.1).
 10. ✅ Las máquinas son edificios de la ciudad: humo, terreno, trenes, grandes obras y drones.
 11. ✅ Vetas: un material más por ciudad y diez edificios con efectos propios.
 12. ✅ Ciudad por manzanas: cuatro colores, distritos y consejo. Falta probarla con personas.
-13. Empaquetado con Capacitor y pruebas en dispositivos reales.
+13. ✅ Puntos, combos y récords por ciudad y dificultad. Falta probarlos con personas.
+    La lluvia de récord está pendiente de pensar (§8.1).
+14. Empaquetado con Capacitor y pruebas en dispositivos reales.

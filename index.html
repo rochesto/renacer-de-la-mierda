@@ -28,7 +28,7 @@
         <button id="p-fx" class="ghost"></button>
       </div>
       <button id="p-quit" class="ghost"></button>
-      <p class="small">Si sales, pierdes lo recogido en esta lluvia.</p>
+      <p class="small">Si sales, pierdes lo recogido y los puntos de esta lluvia.</p>
     </section>
 
     <section id="title" class="screen">
@@ -46,6 +46,7 @@
         <div id="mode-list"></div>
         <p id="mode-text" class="small"></p>
       </div>
+      <details id="recs" class="hidden"><summary id="recs-now"></summary><table id="recs-all"></table></details>
       <div class="actions">
         <button id="btn-music" class="ghost mini"></button>
         <button id="btn-fx" class="ghost mini"></button>
@@ -59,6 +60,7 @@
         <p><b class="c-shield">Dedo abajo</b> para moverte. Tu imán atrapa el meteorito que te cae encima.</p>
         <p><b class="c-shield">Arrastra hacia atrás</b> para apuntar y <b class="c-shield">suelta</b> para lanzarlo contra los demás. Rebota en los bordes.</p>
         <p>Según lo que atrapes: el metal atraviesa, el gas explota, el hielo congela, el carbón prende, la arena son perdigones, la sal suelta cristales que persiguen y los satélites atraen a los demás.</p>
+        <p><b class="c-basket">Combo:</b> cuantos más rompas con un solo tiro, más vale cada uno. Cada ciudad y dificultad guarda su récord.</p>
         <p><b class="c-basket">El material</b> se queda en el suelo. Cuando deja de llover, el robot lo recoge solo.</p>
         <p class="small">Cuidado: si un meteorito grande llega al suelo, aplasta el material que hay debajo.</p>
       </div>
@@ -96,6 +98,7 @@
 
     <section id="results" class="screen hidden">
       <h2 id="res-reason">FIN DE LA LLUVIA</h2>
+      <div id="res-score" class="hidden"></div>
       <div id="res-list"></div>
       <p id="res-city" class="news hidden"></p>
       <div class="mission"></div>
@@ -210,6 +213,7 @@
   <script src="js/audio.js"></script>
   <script src="js/music.js"></script>
   <script src="js/fx.js"></script>
+  <script src="js/score.js"></script>
   <script src="js/rain.js"></script>
   <script src="js/fusion.js"></script>
   <script src="js/workshop.js"></script>

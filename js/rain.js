@@ -76,6 +76,7 @@
     normal: { name: 'Normal', shots: true, sky: false, tip: 'ROMPE LOS DE CUALQUIER TAMANO', text: 'Tus tiros rompen cualquier tamaño.' },
     dificil: { name: 'Difícil', slow: 0.8, shots: false, sky: false, tip: 'DOS IGUALES SE ROMPEN LAS DOS', text: 'Uno pequeño no rompe a uno más grande: lo desvía. Menos cámara lenta.' },
   };
+  const PUSHED = 1.5, IN_WELL = 0.5; // segundos en los que lo desviado, o lo que ha atraído un pozo, sigue siendo parte del combo
   const TIPS = R.TIPS = {
     rock: ['ROCA', 'DOS IGUALES SE ROMPEN LAS DOS'],
     metal: ['METAL', 'LO ATRAVIESA TODO: BUSCA UNA FILA'],
@@ -86,6 +87,7 @@
     salt: ['SAL', 'SUELTA CRISTALES QUE PERSIGUEN'],
     sat: ['SATELITE', 'ATRAE LO QUE HAY CERCA: TIRA AL MEDIO'],
     veta: ['VETA DE COLOR', 'ROMPELO: SUELTA ADEMAS SUS GEMAS'],
+    combo: ['COMBO', 'CADA ROTURA DEL MISMO TIRO VALE MAS'],
     small: ['ES MAS GRANDE QUE EL TUYO', 'NO SE ROMPE: CAMBIA DE RUMBO'],
     wind: ['VIENTO', 'ARRASTRA TUS MONTONES Y LO QUE CAE'],
     snow: ['VENTISCA', 'EL ROBOT PATINA: FRENA ANTES'],
@@ -188,6 +190,7 @@
       this.lesson = cfg.lesson ? { step: 0, t: 0 } : null;
       this.waves = this.lesson ? 2 : WAVES;
       this.waveLen = this.lesson ? 25 : WAVE_TIME;
+      this.score = this.sling && !this.demo && !this.lesson ? new R.Score(this.atm, cfg.record) : null; // js/score.js
       this.wave = 0; this.waveT = 0;
       this.phase = 'cae'; // 'cae' → 'recoge' → siguiente oleada
       this.ground = [];   // material en el suelo: { mat, c: columna de CW px }
@@ -199,8 +202,8 @@
       this.bodies = []; this.parts = []; this.popups = [];
       this.cargo = emptyCargo(); this.load = 0;
       this.time = 0; this.spawnT = 0.8; this.burstT = rand(16, 22); this.burstLeft = 0; this.burstTick = 0;
-      this.gen = 0; this.bestChain = 0;
-      this.stats = { meteors: 0, broken: 0, lostGround: 0, crushed: 0, burned: 0, spawnedMass: 0, friends: 0 };
+      this.gen = 0; this.bestCombo = 0;
+      this.stats = { meteors: 0, broken: 0, lostGround: 0, grains: 0, crushed: 0, hits: 0, burned: 0, spawnedMass: 0, friends: 0 };
       this.fx = new R.Fx(this.groundY, this.demo);
       this.shake = 0; this.ended = false; this.endT = 0; this.endReason = '';
       this.pointerActive = false; this.hintT = 0; this.everTouched = false;
@@ -331,7 +334,7 @@
       this.popups.push({ x, y, text, color, life: 1, s });
     }
 
-    // las cadenas cercanas comparten cartel, para que no se amontonen y tapen la rotura
+    // el escudo del Laboratorio: las cadenas cercanas comparten cartel, para que no se amontonen y tapen la rotura
     chainPopup(x, y, chain) {
       let p = this.popups.find((q) => q.chain && Math.hypot(q.x - x, q.y - y) < 45 * this.zoom);
       if (!p) { this.popup(x, y, ''); p = this.popups[this.popups.length - 1]; p.chain = 0; }
@@ -340,14 +343,41 @@
       p.s = p.chain >= 4 ? 2 : 1; p.color = p.chain >= 4 ? '#ffd24d' : '#ffffff';
     }
 
+    // ---------- combos ----------
+    // cada tiro lleva su combo, { n, pts }, y lo heredan sus trozos mientras están armados, lo que desvía y lo que atrae
+    comboOf(b) { return b.combo && this.time < b.comboEnd ? b.combo : null; }
+    join(b, combo, secs) { b.combo = combo; b.comboEnd = this.time + secs; }
+    // una rotura más de ese combo. Cada combo tiene un solo cartel, por debajo del marcador
+    comboHit(combo, b) {
+      const n = ++combo.n, sc = this.score;
+      this.bestCombo = Math.max(this.bestCombo, n);
+      if (sc) sc.hit(combo, b.size);
+      if (n >= 3) R.audio.play('chain', Math.min(16, n));
+      if (n < 3 && !sc) return;
+      if (n >= 3 && sc) this.tip('combo');
+      let p = combo.pop;
+      if (!p || p.life <= 0) { this.popup(b.x, Math.max(56 * this.zoom, b.y - 8), ''); p = combo.pop = this.popups[this.popups.length - 1]; }
+      p.life = 1;
+      p.text = n < 3 ? '+' + combo.pts : 'COMBO X' + n;
+      p.s = n >= 5 ? 2 : 1; p.color = n >= 10 ? '#ff8a3c' : n >= 5 ? '#ffd24d' : '#ffffff';
+      if (!sc) return;
+      if (sc.justBeatCombo(n)) R.audio.play('record');
+      p.sub = n < 3 ? '' : (sc.beatCombo && n === this.bestCombo ? 'RECORD! +' : '+') + combo.pts;
+      if (!sc.justBeat()) return;
+      this.popup(this.W / 2, 74 * this.zoom, 'NUEVO RECORD!', '#ffd24d', 2);
+      R.audio.play('record');
+    }
+
     // ---------- reglas ----------
-    breakBody(b, chain, nx, ny, power) {
+    // combo: el del tiro que lo ha roto, si ha sido un tiro
+    breakBody(b, chain, nx, ny, power, combo = null) {
       if (b.dead) return;
       b.dead = true;
       if (b.pellet) { this.particles(b.x, b.y, 5, [PELLET.c, '#ffffff'], 60, 0.25, 0); return; } // no deja material
       this.stats.broken++;
       const g = ++this.gen, rich = b.rich || this.rich; // lo que rompe un cohete deja el doble
       this.fx.shatter(b, chain, nx, ny);
+      if (combo && !b.shot) this.comboHit(combo, b); // el propio tiro no cuenta, pero sus trozos siguen el combo
 
       if (b.type === 'gas') {
         // el gas se condensa en cápsulas
@@ -373,13 +403,14 @@
             x: b.x + Math.cos(ang) * 2, y: b.y + Math.sin(ang) * 2,
             vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, g: GRAV,
             chain, gen: g, rich, armed: this.sling ? SLING_ARMED : ARMED_TIME, spr: Math.floor(Math.random() * 3),
+            combo, comboEnd: this.time + SLING_ARMED,
           });
         }
         this.shake = Math.max(this.shake, b.size === 3 ? 2.5 : 1.2);
       }
 
-      if (chain >= 2) {
-        this.bestChain = Math.max(this.bestChain, chain);
+      if (chain >= 2 && !this.sling) {
+        this.bestCombo = Math.max(this.bestCombo, chain);
         this.chainPopup(b.x, b.y - 8, chain);
         R.audio.play('chain', chain);
       }
@@ -405,7 +436,7 @@
         if (Math.min(l, r) >= p[c] - 1) break;
         c += l < r ? -1 : 1;
       }
-      p[c]++;
+      p[c]++; this.stats.grains++;
       this.ground.push({ mat, c, t: this.time });
       R.audio.play('settle');
     }
@@ -528,15 +559,15 @@
       s.vx = Math.cos(q) * v; s.vy = Math.sin(q) * v;
     }
     launch(a) {
-      const h = this.held, m = this.ammo(h), rocket = m === ROCKET || m === NOVA ? m : null, drill = this.piece === 'broca' && drills(m);
+      const h = this.held, m = this.ammo(h), rocket = m === ROCKET || m === NOVA ? m : null, drill = this.piece === 'broca' && drills(m), combo = { n: 0, pts: 0 };
       for (const q of this.angles(a)) this.bodies.push(Object.assign(this.shotFrom(q), {
-        kind: 'chunk', shot: true, rocket, type: h.type, ore: h.ore, size: m.fan ? 1 : h.size, spr: h.spr, chain: 0, gen: ++this.gen, armed: 0,
+        kind: 'chunk', shot: true, combo, rocket, type: h.type, ore: h.ore, size: m.fan ? 1 : h.size, spr: h.spr, chain: 0, gen: ++this.gen, armed: 0,
         drill, hits: m.hits(h.size) + (drill ? DRILL : 0), power: h.size, // los perdigones pegan como el meteorito del que salen
       }));
       this.particles(this.robot.x, this.heldY + h.r, 8, [R.shieldColor, '#ffffff'], 70, 0.3, 0);
       const pellets = this.piece === 'trabuco' && this.charge > 0;
       if (pellets) for (const q of this.pelletAngles(a)) this.bodies.push(Object.assign(this.shotFrom(q), {
-        kind: 'chunk', shot: true, pellet: true, type: 'sand', size: 1, r: R.RADIUS[1], spr: 0, chain: 0, gen: ++this.gen, armed: 0, hits: 1, power: h.size,
+        kind: 'chunk', shot: true, combo, pellet: true, type: 'sand', size: 1, r: R.RADIUS[1], spr: 0, chain: 0, gen: ++this.gen, armed: 0, hits: 1, power: h.size,
       }));
       if (rocket || pellets) this.charge--;
       this.held = this.anchor = null;
@@ -590,12 +621,13 @@
           const [big, small] = a.size >= o.size ? [a, o] : [o, a];
           if (a.size === o.size || (this.mode.sky && !(big.armed > 0))) {
             this.fx.link(a, o);
-            this.breakBody(o, c, nx, Math.min(ny, 0.2) - 0.5, 140);
-            this.breakBody(a, c, -nx, Math.min(-ny, 0.2) - 0.5, 140);
+            const combo = this.comboOf(a) || this.comboOf(o);
+            this.breakBody(o, c, nx, Math.min(ny, 0.2) - 0.5, 140, combo);
+            this.breakBody(a, c, -nx, Math.min(-ny, 0.2) - 0.5, 140, combo);
           } else if (big.armed > 0) {
             this.fx.link(big, small);
             const q = big === a ? 1 : -1;
-            this.breakBody(small, big.chain + 1, nx * q, Math.min(ny * q, 0.2) - 0.5, 140);
+            this.breakBody(small, big.chain + 1, nx * q, Math.min(ny * q, 0.2) - 0.5, 140, this.comboOf(big));
           } else this.clank(small, big);
         }
       }
@@ -609,7 +641,7 @@
         if (!this.fx.calm) this.parts.push({ x: s.x + rand(-s.r, s.r) * 0.6, y: s.y + rand(-s.r, s.r) * 0.6, vx: 0, vy: 0, life: 0.25, max: 0.25, g: 0, c: shotAmmo(s).c });
         const e = this.sentry;
         if (e && !e.friend && Math.hypot(e.x - s.x, e.y - s.y) < SENTRY_R + s.r + HIT_PAD) {
-          this.befriend();
+          this.befriend(s.combo);
           const v = Math.hypot(s.vx, s.vy) || 1; this.spend(s, s.vx / v, s.vy / v);
           continue;
         }
@@ -621,15 +653,15 @@
           const m = shotAmmo(s);
           if (!this.mode.shots && o.size > s.power && !m.blast) {
             this.shotHits++;
-            this.clank(s, o, HIT_PAD);
+            this.clank(s, o, HIT_PAD); this.join(o, s.combo, PUSHED);
             if (!this.demo) { this.popup(o.x, o.y - o.r - 8, 'DESVIADO!', '#c8d0dc'); this.tip('small'); }
             if (m.freeze || --s.hits <= 0) { this.spend(s, nx, ny); break; }
             continue;
           }
           this.fx.link(s, o);
-          this.breakBody(o, ++s.chain, nx, ny - 0.3, 170);
-          if (m.fire) this.boom(o.x, o.y, m.fire + o.size * 4, s.chain, m.c, s.power);
-          if (this.piece === 'mecha' && !s.lit && !s.seeker) { s.lit = true; this.boom(o.x, o.y, MECHA + o.size * 4, s.chain, AMMO.coal.c, s.power); }
+          this.breakBody(o, ++s.chain, nx, ny - 0.3, 170, s.combo);
+          if (m.fire) this.boom(o.x, o.y, m.fire + o.size * 4, s.chain, m.c, s.power, s.combo);
+          if (this.piece === 'mecha' && !s.lit && !s.seeker) { s.lit = true; this.boom(o.x, o.y, MECHA + o.size * 4, s.chain, AMMO.coal.c, s.power, s.combo); }
           this.shotHits++;
           // contra uno igual (o mayor, si el modo deja romperlo) se rompen los dos; solo el metal sigue
           if (o.size >= s.power && s.type !== 'metal' && !s.drill) s.hits = 0;
@@ -639,28 +671,28 @@
       this.rich = false;
     }
     // rompe todo lo que hay en un radio
-    boom(x, y, rad, chain, color, power) {
+    boom(x, y, rad, chain, color, power, combo) {
       const max = power === 1 && !this.mode.shots ? 1 : 3; // una explosión rompe de todo, salvo la de algo pequeño
       this.fx.blast(x, y, rad, color);
       this.shake = Math.max(this.shake, rad > 60 ? 4 : 2);
       R.audio.play('big');
       for (const o of [...this.bodies]) {
         const dx = o.x - x, dy = o.y - y, d = Math.hypot(dx, dy) || 1;
-        if (!o.dead && !o.shot && o.kind === 'chunk' && !(o.armed > 0) && o.size <= max && d < rad + o.r) this.breakBody(o, chain + 1, dx / d, dy / d - 0.4, 150);
+        if (!o.dead && !o.shot && o.kind === 'chunk' && !(o.armed > 0) && o.size <= max && d < rad + o.r) this.breakBody(o, chain + 1, dx / d, dy / d - 0.4, 150, combo);
       }
     }
     // la munición se gasta: explota, congela o se rompe sin más
     spend(s, nx, ny) {
       const m = shotAmmo(s), c = s.chain;
-      this.breakBody(s, c, -nx * 0.4, -0.8, 120);
-      if (m.blast) this.boom(s.x, s.y, m.blast + s.size * 7, c, m.c, s.power);
+      this.breakBody(s, c, -nx * 0.4, -0.8, 120, s.combo);
+      if (m.blast) this.boom(s.x, s.y, m.blast + s.size * 7, c, m.c, s.power, s.combo);
       // los cristales pegan como el meteorito del que salen; ellos ya no se dividen más
       if (m.seek && !s.seeker) for (const o of this.seekTargets(s.x, s.y, s.power)) {
         const T = Math.hypot(o.x - s.x, o.y - s.y) / 330, q = Math.atan2(o.y + o.vy * T - s.y, o.x + o.vx * T - s.x);
-        this.bodies.push({ kind: 'chunk', shot: true, seeker: true, type: 'salt', size: 1, r: R.RADIUS[1], spr: s.spr, x: s.x, y: s.y, vx: Math.cos(q) * 330, vy: Math.sin(q) * 330, g: 20, chain: c, gen: ++this.gen, armed: 0, hits: 1, power: s.power });
+        this.bodies.push({ kind: 'chunk', shot: true, combo: s.combo, seeker: true, type: 'salt', size: 1, r: R.RADIUS[1], spr: s.spr, x: s.x, y: s.y, vx: Math.cos(q) * 330, vy: Math.sin(q) * 330, g: 20, chain: c, gen: ++this.gen, armed: 0, hits: 1, power: s.power });
       }
       if (m.pull) {
-        this.wells.push({ x: s.x, y: s.y, r: m.pull + s.size * 9, t: PULL_TIME });
+        this.wells.push({ x: s.x, y: s.y, r: m.pull + s.size * 9, t: PULL_TIME, combo: s.combo });
         R.audio.play('pull');
       }
       if (!m.freeze) return;
@@ -800,7 +832,7 @@
         this.shake = 2;
         return;
       }
-      this.robot.stun = 0.8 * this.heal;
+      this.robot.stun = 0.8 * this.heal; this.stats.hits++;
       this.dropHeld();
       if (this.sling) { this.robot.safe = 0.8 * this.heal + SAFE_TIME; }
       this.breakBody(b, 0, 0, -1, 70);
@@ -867,13 +899,15 @@
       if (this.ended) return;
       this.ended = true; this.endReason = reason; this.endT = 0;
       this.robot.shield = false; this.pointerActive = false; this.held = this.anchor = null;
+      const s = this.stats, played = Math.min(this.waves, this.wave + 1); // con la bodega llena, wave es la que se acaba de jugar
+      if (this.score) this.score.finish({ played, left: this.waves - played, hits: s.hits, kept: s.grains ? 1 - s.crushed / s.grains : 0 });
       R.audio.play('end');
     }
 
     result() {
       return {
         cargo: Object.assign({}, this.cargo), load: this.load, capacity: this.capacity,
-        time: this.time, reason: this.endReason, bestChain: this.bestChain,
+        time: this.time, reason: this.endReason, combo: this.bestCombo, score: this.score && this.score.end,
         stats: Object.assign({}, this.stats), atm: this.atm, town: this.townRun,
       };
     }
@@ -901,6 +935,7 @@
         dt *= SLOW + (1 - SLOW) * k * k;
       }
       this.updateFx(dt);
+      if (this.score) this.score.tick(dt);
       if (this.ended) {
         this.endT += dt;
         if (this.endT > 1.6 && !this.reported) { this.reported = true; this.onEnd(this.result()); }
@@ -996,6 +1031,7 @@
           const f = 1 - 2.2 * dt; // frena un poco, para que no dé vueltas sin chocar
           b.gx = 0; b.vx = b.vx * f + (dx / d) * PULL_ACC * dt; b.vy = b.vy * f + (dy / d) * PULL_ACC * dt;
           b.g = Math.max(b.g, KNOCK_G);
+          this.join(b, q.combo, IN_WELL);
         }
         if (b.gx) b.vx += b.gx * dt;
         b.x += b.vx * dt; b.y += b.vy * dt;
@@ -1155,8 +1191,9 @@
       this.sentry = { x: this.W * (Math.random() < 0.5 ? 0.25 : 0.75), y: -18, home: this.groundY * 0.3, t: 0, friend: true, ally: true, zapT: 1.5, left: ALLY.left, away: false };
       R.audio.play('friend');
     }
-    befriend() {
+    befriend(combo) {
       const e = this.sentry;
+      this.comboHit(combo, { x: e.x, y: e.y + 30, size: 3 }); // puntúa como romper uno grande
       e.friend = true; e.t = 0; this.stats.friends++;
       this.popup(e.x, e.y - 16, 'AMIGO!', '#7fff9c', 2);
       this.fx.blast(e.x, e.y, 26, '#7fff9c');
@@ -1464,6 +1501,7 @@
         ctx.globalAlpha = Math.min(1, p.life * 4);
         const half = (R.textWidth(p.text, p.s) / 2 + 3) * this.zoom; // que no se corte en los bordes
         this.text(ctx, p.text, Math.max(half, Math.min(W - half, p.x)), p.y, p.color, 'center', p.s);
+        if (p.sub) this.text(ctx, p.sub, Math.max(half, Math.min(W - half, p.x)), p.y + (6 * p.s + 2) * this.zoom, '#ffffff', 'center');
       }
       ctx.globalAlpha = 1;
       // cuenta en directo de lo recogido
@@ -1508,6 +1546,12 @@
       ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.fillRect(bx, by, x - bx, 1);
       ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.fillRect(bx, by + 5, x - bx, 1);
       R.drawText(ctx, 'BODEGA ' + (this.load - this.fx.inAir()) + '/' + this.capacity, W - 5, by + 10, '#ffffff', 'right');
+      if (this.score) {
+        const sc = this.score, rec = sc.record && sc.record.pts;
+        R.drawText(ctx, String(Math.round(sc.shown)), W - 5, 25, '#ffd24d', 'right', 2);
+        if (sc.beat) R.drawText(ctx, 'NUEVO RECORD', W - 5, 38, Math.floor(this.time * 3) % 2 ? '#ffffff' : '#ffd24d', 'right');
+        else if (rec) R.drawText(ctx, 'RECORD ' + rec, W - 5, 38, '#d8ecff', 'right');
+      }
       R.drawText(ctx, 'ATM ' + Math.round(this.atm * 100) + '%', 5, 19, '#d8ecff');
 
       if (this.lesson && !this.ended) this.drawLesson(ctx, W);

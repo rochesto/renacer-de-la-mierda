@@ -12,6 +12,7 @@ Prototipo jugable de las fases de **Lluvia**, **Taller** y **Ciudad**, sin motor
 - **Tirachinas**: mueves el robot con el dedo abajo y su imán atrapa un meteorito; arrastras hacia atrás para apuntar y al soltar lo lanzas contra los demás. Los trozos rompen en cadena.
 - **Municiones**: cada material hace algo distinto (atraviesa, explota, congela, prende o sale en perdigones), y el tamaño importa según la dificultad.
 - **Tres dificultades**: Fácil (todo lo que choca se rompe), Normal (tus tiros rompen cualquier tamaño) y Difícil (uno pequeño desvía a uno grande, no lo rompe).
+- **Puntos y combos**: cuantos más rompe un solo tiro, más vale cada uno. Hay un récord de puntos y otro de combo por ciudad y dificultad.
 - El material roto se queda en el suelo; entre oleadas, el robot lo recoge solo.
 - Si un meteorito grande llega al suelo, aplasta el material que hay debajo.
 - Materiales: grava, hierro, níquel, hielo y gas. Algunos meteoritos llevan **vetas** de color que sueltan otro más: cobre, arcilla, diamantes, yodo o uranio, según la ciudad.
@@ -97,6 +98,7 @@ js/fusion.js    la mesa de fusiones: el árbol de elementos, qué se ha descubie
 js/audio.js     efectos sintetizados con WebAudio
 js/music.js     la música: un tema por ciudad, por capas
 js/fx.js        efectos de romper y recoger (solo dibujo y sonido)
+js/score.js     puntos, combos y récords de la lluvia
 js/rain.js      la fase de Lluvia (reglas, física, dibujo)
 js/workshop.js  las recetas de las máquinas y las reglas de los gestos
 js/plant.js     las máquinas de la ciudad: trabajo, niveles y mover edificios

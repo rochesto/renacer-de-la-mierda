@@ -75,6 +75,7 @@
         case 'steam': this.noise(0.25, 0.04, 3200); break;
         case 'stun': this.tone(160, 0.3, 'sawtooth', 0.07, -110); break;
         case 'chain': this.tone(440 + n * 70, 0.09, 'square', 0.05, 120); break;
+        case 'record': [784, 988, 1175, 1568].forEach((f, i) => this.tone(f, 0.12, 'square', 0.05, 0, i * 0.08)); break;
         case 'shield': this.tone(240, 0.05, 'triangle', 0.03, 120); break;
         case 'grab': this.tone(620 - n * 120, 0.09, 'sine', 0.08, -200); this.tone(180, 0.08, 'square', 0.03, 60, 0.05); break;
         case 'freeze': for (let i = 0; i < 6; i++) this.tone(2400 - i * 260, 0.16, 'sine', 0.04, -120, i * 0.045); this.noise(0.35, 0.04, 6000); break;

@@ -52,6 +52,17 @@ summary { cursor: pointer; color: #ffd24d; }
 .row input[type=range] { flex: 1; }
 #upgrades label { display: flex; gap: 8px; align-items: center; margin: 4px 0; }
 #upgrades .d { color: #7d879c; font-size: 11px; }
+#res-score { width: 100%; max-width: 300px; font-size: 13px; color: #c8d0dc; line-height: 1.5; }
+#res-score .pts { font-size: 16px; color: #ffd24d; }
+#res-score .pts b { font-size: 34px; line-height: 1.1; text-shadow: 2px 2px 0 #14161f; }
+#res-score .rec { color: #ffd24d; font-weight: bold; }
+#res-score table { width: 100%; margin-top: 6px; border-collapse: collapse; font-size: 12px; color: #9aa4ba; }
+#res-score td { padding: 1px 0; text-align: left; }
+#res-score td + td { text-align: right; color: #e8ecf5; }
+#recs-all { width: 100%; margin-top: 8px; border-collapse: collapse; }
+#recs-all th { color: #9aa4ba; font-weight: normal; }
+#recs-all td, #recs-all th { padding: 4px 2px; border-bottom: 1px solid #262a38; text-align: right; }
+#recs-all tr > :first-child { text-align: left; }
 #res-list { width: 100%; max-width: 300px; }
 .mat { display: grid; grid-template-columns: 22px 1fr auto; gap: 8px; align-items: center; margin: 4px 0; font-size: 14px; text-align: left; }
 .mat .bar { grid-column: 2 / 4; height: 4px; background: #262a38; }
