@@ -126,15 +126,15 @@
       justDone = got; persist(); R.audio.play('end');
       if (story.finished && !save.story.seen) save.story.runs = save.runs;
     }
-    const m = story.mission, later = story.later, skip = story.canSkip();
+    const m = story.mission, later = story.later, skip = story.canSkip(), why = story.why;
     const where = m && WHERE[m.el && !fusion.has(m.el) ? 'taller' : m.where]; // lo primero es descubrirlo en la mesa
-    const key = [story.d.step, justDone.map((g) => g.id), m && m.val ? m.val(story) : '', where, skip, save.story.later].join('|');
+    const key = [story.d.step, justDone.map((g) => g.id), m && m.val ? m.val(story) : '', where, skip, why, save.story.later].join('|');
     if (key === missionKey) return;
     missionKey = key;
     const html = !m && !later.length ? '' :
       justDone.map((g) => `<div class="ok">✓ ${g.text}</div>`).join('') +
       (!m ? '' : `<div class="k"><span>MISIÓN ${story.d.step + 1}/${story.missions.length} · ${where}</span>` +
-      (m.val ? `<span>${Math.min(m.max, m.val(story))}/${m.max}</span>` : '') + `</div>${m.text}` + (inLesson() ? '<button class="mini teach">Enséñame cómo</button>' : '') + (skip ? '<button class="mini ghost skip">Dejar para luego</button>' : '')) +
+      (m.val ? `<span>${Math.min(m.max, m.val(story))}/${m.max}</span>` : '') + `</div>${m.text}` + (why ? `<div class="why">${why}</div>` : '') + (inLesson() ? '<button class="mini teach">Enséñame cómo</button>' : '') + (skip ? '<button class="mini ghost skip">Dejar para luego</button>' : '')) +
       (later.length ? `<details class="later"><summary>Para luego: ${later.length}</summary>${later.map((q) => `<div>${q.text}</div>`).join('')}</details>` : '');
     for (const el of document.querySelectorAll('.mission')) el.innerHTML = html;
   }

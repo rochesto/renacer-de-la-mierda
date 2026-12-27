@@ -391,6 +391,7 @@ atmósfera el daño sigue siendo alto; hay que probar con personas si molesta.
 - **Dejar para luego:** si una misión pide algo que aún no se ha descubierto, se puede dejar y seguir con la siguiente. Queda en «Para
   luego» y se cumple sola en cuanto se hace. No impide terminar la ciudad ni viajar. No se pueden dejar las que ya dan la receta
   (hasta el primer humano) ni el monumento, que es el final del juego.
+- **Qué falta:** si lo que pide la misión está hecho a medias (en otra manzana, averiado, helado), la tarjeta lo dice debajo.
 - **21 misiones, una cada vez**, visibles en todas las pantallas: 25 grava → descubrir bloques → descubrir acero →
   vivienda → prensa → horno → descubrir agua → fusor → descubrir oxígeno → primer humano → huerto →
   una manzana con los 4 colores → planta → una pieza dorada → 2 manzanas con los 4 colores → comprar terreno → 2 de armado → generador en la manzana de una máquina → una máquina de

@@ -6,7 +6,43 @@
   const has = (type) => (s) => s.city.list(type).length >= 1;
   const all = (type) => (s) => R.countAll(s.save, type) >= 1; // en cualquier ciudad
 
-  // where: pantalla donde se hace. val/max: progreso que se enseña (opcional). el: lo que hay que descubrir
+  // ---------- qué le falta a una misión que parece hecha ----------
+  // Devuelven una frase corta, o '' si no hay nada que explicar. Solo se miran cuando ya se ha descubierto lo que piden.
+  const STREET = 'Con una calle en medio ya es otra manzana.';
+  const ok = (b) => b.state === 'ok';
+  function noPower({ city }) {
+    const gens = city.list('generador'), plant = city.plant;
+    if (!gens.length) return 'Falta construirlo, en una casilla de la manzana de una máquina.';
+    if (!plant.list.length) return 'No tienes ninguna máquina: construye una en la manzana del generador.';
+    if (gens.some((g) => !ok(g) && plant.quarterOf(g).list.some((b) => R.BUILDINGS[b.type].machine))) return 'El generador está averiado: tócalo y repáralo.';
+    return `El generador está en una manzana sin máquinas: tócalo y muévelo a la de una prensa, un horno u otra máquina. Es gratis. ${STREET}`;
+  }
+  // el edificio que tiene que compartir manzana con dos viviendas
+  const besides = (type, name, a) => ({ city }) => {
+    const l = city.list(type), homes = city.houses;
+    if (!l.length) return `Falta construir ${name}.`;
+    if (!l.some(ok)) return `${name[0].toUpperCase() + name.slice(1)} está averiad${a}: hay que repararl${a}.`;
+    if (homes.length < 2) return `Te falta${homes.length ? ' una vivienda' : 'n 2 viviendas'}.`;
+    if (homes.some((b) => !ok(b) && l.some((o) => ok(o) && city.together(o, b)))) return 'Hay una vivienda averiada: hay que repararla.';
+    return `Las viviendas tienen que estar en la misma manzana que ${name}. Puedes moverlas gratis. ${STREET}`;
+  };
+  function noFour({ city }) {
+    const q = city.plant.quarters.filter((o) => !o.full).sort((a, b) => b.kinds.length - a.kinds.length)[0];
+    if (!q) return '';
+    if (new Set(q.list.map((b) => R.BUILDINGS[b.type].kind)).size === 4) return 'En una manzana están los 4 colores, pero hay algo averiado: hay que repararlo.';
+    const lack = q.lack.map((k) => R.KINDS[k].lack), last = lack.pop();
+    return `A tu manzana más completa le falta ${lack.length ? lack.join(', ') + ' y ' : ''}${last}.${q.list.length === 4 ? ' Está llena: mueve algo a otra.' : ''}`;
+  }
+  const noPier = ({ city }) => (city.houses.length < 2 ? `Te falta${city.houses.length ? ' una vivienda' : 'n 2 viviendas'}.` : 'Las viviendas tienen que ir encima de un muelle. Puedes moverlas gratis.');
+  function noService({ city }) {
+    const l = city.d.buildings.filter((b) => R.BUILDINGS[b.type].service);
+    if (l.some((b) => city.frozen(b))) return `Tienes servicios helados: ponlos en la manzana de una estufa. ${STREET}`;
+    return l.some((b) => !ok(b)) ? 'Tienes servicios averiados: hay que repararlos.' : '';
+  }
+  // cuentan en cualquier ciudad, pero solo si funcionan
+  const broken = (...types) => ({ save }) => (types.some((t) => R.listAll(save, t).some((b) => !ok(b))) ? 'Ya lo tienes, pero está averiado: hay que repararlo.' : '');
+
+  // why: si se ha hecho a medias, qué falta. where: pantalla donde se hace. val/max: progreso que se enseña (opcional). el: lo que hay que descubrir
   // en la mesa: hasta entonces, la misión lleva al taller. El texto dice qué buscar, no con qué se hace
   // (salvo hasta el primer humano: la casa, el agua y el oxígeno, para que nadie se atasque al empezar).
   // Si falta por descubrir lo que pide, se puede dejar para luego y seguir con la siguiente. needs: lo que hace falta sin que sea
@@ -24,13 +60,13 @@
     { id: 'f-aire', told: true, where: 'taller', el: 'oxigeno', text: 'Haz oxígeno en la mesa: junta agua y níquel para sacar una batería, y luego la batería con más agua', done: (s) => s.knows('oxigeno') },
     { id: 'humano', where: 'lluvia', text: 'Acaba una lluvia con casa, 2 agua y 1 oxígeno: llegará el primer humano', done: (s) => s.city.pop >= 1 },
     { id: 'huerto', where: 'ciudad', el: 'huerto', text: 'Descubre el huerto y constrúyelo: da agua y aire en cada lluvia', done: has('huerto') },
-    { id: 'm-home', where: 'ciudad', el: 'mural', text: 'Junta los 4 colores en una manzana. El morado que te falta es el mural: descúbrelo', done: (s) => s.city.plant.fullCount >= 1 },
+    { id: 'm-home', why: noFour, where: 'ciudad', el: 'mural', text: 'Junta los 4 colores en una manzana. El morado que te falta es el mural: descúbrelo', done: (s) => s.city.plant.fullCount >= 1 },
     { id: 'planta', where: 'ciudad', el: 'planta', text: 'Descubre la planta de atmósfera y constrúyela', done: has('planta') },
     { id: 'f-pieza', where: 'taller', el: 'cohete', text: 'Descubre un final dorado: es una pieza para el robot', done: (s) => Object.keys(R.PIECES).some((id) => s.knows(id)) },
-    { id: 'm-links', needs: ['mural', 'farolas', 'mercado'], where: 'ciudad', text: 'Ten 2 manzanas con los 4 colores: cada una atrae a un humano más', max: 2, val: (s) => s.city.plant.fullCount },
+    { id: 'm-links', why: noFour, needs: ['mural', 'farolas', 'mercado'], where: 'ciudad', text: 'Ten 2 manzanas con los 4 colores: cada una atrae a un humano más', max: 2, val: (s) => s.city.plant.fullCount },
     { id: 'm-land', where: 'ciudad', text: 'Amplía la ciudad: toca el terreno de fuera y cómpralo', done: (s) => s.city.d.land.length > R.landStart(s.city.id).length },
     { id: 'm-alloy', where: 'taller', el: 'armado', text: 'Descubre el hormigón armado en la mesa y haz 2', max: 2, val: (s) => s.made('armado') },
-    { id: 'm-cable', where: 'ciudad', el: 'generador', text: 'Las rocas con vetas sueltan cobre. Descubre el generador y ponlo en la manzana de una máquina', done: (s) => s.city.plant.list.some((b) => s.city.plant.quarterOf(b).power) },
+    { id: 'm-cable', why: noPower, where: 'ciudad', el: 'generador', text: 'Las rocas con vetas sueltan cobre. Descubre el generador y ponlo en la manzana de una máquina', done: (s) => s.city.plant.list.some((b) => s.city.plant.quarterOf(b).power) },
     { id: 'm-level', where: 'ciudad', text: 'Mejora una máquina a nivel 3: será una fábrica y dará mucho más', done: (s) => s.city.plant.list.some((b) => b.lvl >= 3) },
     { id: 'atm', where: 'lluvia', text: 'Sube la atmósfera al 15%', max: 15, val: (s) => s.city.atm },
     { id: 'pop', where: 'lluvia', text: 'Que vivan 12 humanos en la ciudad', max: 12, val: (s) => s.city.pop },
@@ -38,21 +74,21 @@
     { id: 'arena', where: 'lluvia', text: 'Recoge 40 de arena. Ojo: el viento arrastra los montones', max: 40, val: (s) => s.made('arena') },
     { id: 'vidrio', where: 'ciudad', el: 'vidrio', text: 'Descubre el vidrio, construye su horno y haz 4', max: 4, val: (s) => s.made('vidrio') },
     { id: 'cupula', where: 'ciudad', el: 'cupula', text: 'Descubre la cúpula y constrúyela: protege toda su manzana', done: has('cupula') },
-    { id: 'abrigo', needs: ['cupula'], where: 'ciudad', text: 'Ten 2 viviendas en manzanas con cúpula', max: 2, val: (s) => s.city.houses.filter((b) => s.city.covered(b)).length },
+    { id: 'abrigo', why: besides('cupula', 'la cúpula', 'a'), needs: ['cupula'], where: 'ciudad', text: 'Ten 2 viviendas en manzanas con cúpula', max: 2, val: (s) => s.city.houses.filter((b) => s.city.covered(b)).length },
     { id: 'huertos', where: 'ciudad', text: 'Haz un distrito: 4 edificios del mismo color en una manzana. Con 4 verdes, un pulmón que da agua y aire', done: (s) => s.city.plant.districts.length >= 1 },
     { id: 'm-pisos', where: 'ciudad', el: 'pisos', text: 'La arenisca con vetas suelta arcilla. Descubre los pisos y constrúyelos: caben 8 humanos', done: has('pisos') },
-    { id: 'm-back', where: 'ciudad', el: 'estacion', text: 'Descubre la estación, vuelve a Piedra y constrúyela allí: te mandará bloques', done: (s) => !!(s.save.trains || {}).piedra || all('estacion')(s) },
+    { id: 'm-back', why: broken('estacion'), where: 'ciudad', el: 'estacion', text: 'Descubre la estación, vuelve a Piedra y constrúyela allí: te mandará bloques', done: (s) => !!(s.save.trains || {}).piedra || all('estacion')(s) },
     { id: 'atm', where: 'lluvia', text: 'Sube la atmósfera del desierto al 25%', max: 25, val: (s) => s.city.atm },
     { id: 'pop', needs: ['vidrio'], where: 'lluvia', text: 'Que vivan 12 humanos en el desierto', max: 12, val: (s) => s.city.pop },
   ], helada: [
     { id: 'carbon', where: 'lluvia', text: 'Recoge 40 de carbón. Ojo: con la ventisca el robot patina', max: 40, val: (s) => s.made('carbon') },
     { id: 'calor', where: 'ciudad', el: 'calor', text: 'Descubre las pilas de calor, construye una caldera y haz 4', max: 4, val: (s) => s.made('calor') },
     { id: 'estufa', where: 'ciudad', el: 'estufa', text: 'Descubre la estufa y ponla en la manzana de lo que esté helado, que así no funciona', done: has('estufa') },
-    { id: 'caliente', needs: ['estufa'], where: 'ciudad', text: 'Ten 2 viviendas calientes, con una estufa en su manzana', max: 2, val: (s) => s.city.houses.filter((b) => s.city.works(b)).length },
-    { id: 'servicio', needs: ['estufa'], where: 'ciudad', text: 'Los humanos piden servicios: ten 2 en manzanas con estufa', max: 2, val: (s) => s.city.services },
-    { id: 'm-drone', where: 'ciudad', el: 'drones', text: 'Descubre los drones, construye su centro y dale una tarea', done: all('drones') },
+    { id: 'caliente', why: besides('estufa', 'la estufa', 'a'), needs: ['estufa'], where: 'ciudad', text: 'Ten 2 viviendas calientes, con una estufa en su manzana', max: 2, val: (s) => s.city.houses.filter((b) => s.city.works(b)).length },
+    { id: 'servicio', why: noService, needs: ['estufa'], where: 'ciudad', text: 'Los humanos piden servicios: ten 2 en manzanas con estufa', max: 2, val: (s) => s.city.services },
+    { id: 'm-drone', why: broken('drones'), where: 'ciudad', el: 'drones', text: 'Descubre los drones, construye su centro y dale una tarea', done: all('drones') },
     { id: 'm-laser', where: 'ciudad', el: 'laser', text: 'En el carbón hay diamantes. Descubre la torre láser y constrúyela: te ayudará en la lluvia', done: has('laser') },
-    { id: 'm-work1', where: 'ciudad', el: 'reloj', text: 'Descubre la torre del reloj, vuelve a Piedra y levántala allí', done: all('reloj') },
+    { id: 'm-work1', why: broken('reloj'), where: 'ciudad', el: 'reloj', text: 'Descubre la torre del reloj, vuelve a Piedra y levántala allí', done: all('reloj') },
     { id: 'atm', where: 'lluvia', text: 'Sube la atmósfera helada al 30%', max: 30, val: (s) => s.city.atm },
     { id: 'pop', needs: ['estufa'], where: 'lluvia', text: 'Que vivan 16 humanos en la ciudad helada', max: 16, val: (s) => s.city.pop },
   ], costa: [
@@ -61,8 +97,8 @@
     { id: 'muelle', where: 'ciudad', el: 'muelle', text: 'Descubre el muelle y construye 2 tocando el mar', max: 2, val: (s) => s.city.d.piers.length },
     { id: 'faro', where: 'ciudad', el: 'faro', text: 'Descubre el faro y constrúyelo: la marea ya no te frenará', done: has('faro') },
     { id: 'm-barco', where: 'ciudad', el: 'barco', text: 'Descubre el barco y ponlo en el mar, junto a la orilla: traerá coral', done: has('barco') },
-    { id: 'puerto', needs: ['muelle'], where: 'ciudad', text: 'Ten 2 viviendas sobre muelles', max: 2, val: (s) => s.city.houses.filter((b) => s.city.pier(b.c, b.r)).length },
-    { id: 'm-trains', where: 'ciudad', el: 'estacion', text: 'Ten 2 estaciones de tren en otras ciudades', max: 2, val: (s) => R.countAll(s.save, 'estacion') },
+    { id: 'puerto', why: noPier, needs: ['muelle'], where: 'ciudad', text: 'Ten 2 viviendas sobre muelles', max: 2, val: (s) => s.city.houses.filter((b) => s.city.pier(b.c, b.r)).length },
+    { id: 'm-trains', why: broken('estacion'), where: 'ciudad', el: 'estacion', text: 'Ten 2 estaciones de tren en otras ciudades', max: 2, val: (s) => R.countAll(s.save, 'estacion') },
     { id: 'atm', where: 'lluvia', text: 'Sube la atmósfera de la costa al 35%', max: 35, val: (s) => s.city.atm },
     { id: 'pop', needs: ['coral'], where: 'lluvia', text: 'Que vivan 20 humanos en la costa', max: 20, val: (s) => s.city.pop },
   ], capital: [
@@ -70,9 +106,9 @@
     { id: 'nucleo', where: 'ciudad', el: 'nucleo', text: 'Descubre el núcleo, construye una ensambladora y haz 4', max: 4, val: (s) => s.made('nucleo') },
     { id: 'nave', where: 'ciudad', el: 'nave', text: 'Descubre la nave y constrúyela: las máquinas también necesitan casa', done: has('nave') },
     { id: 'amigo', where: 'lluvia', text: 'Convence a 3 centinelas de la guerra: dales con un tiro', max: 3, val: (s) => s.made('amigo') },
-    { id: 'vecinos', needs: ['nave'], where: 'ciudad', text: 'Ten 2 viviendas en la manzana de una nave: que se conozcan', max: 2, val: (s) => s.city.houses.filter((b) => s.city.mixed(b)).length },
+    { id: 'vecinos', why: besides('nave', 'la nave', 'a'), needs: ['nave'], where: 'ciudad', text: 'Ten 2 viviendas en la manzana de una nave: que se conozcan', max: 2, val: (s) => s.city.houses.filter((b) => s.city.mixed(b)).length },
     { id: 'm-mixta', where: 'ciudad', el: 'mixta', text: 'Descubre la torre mixta y constrúyela: humanos y máquinas en la misma casa', done: has('mixta') },
-    { id: 'm-works', needs: ['reloj', 'acueducto', 'observatorio', 'puerto'], min: 2, where: 'ciudad', text: 'Levanta 2 grandes obras en las ciudades anteriores', max: 2, val: (s) => R.WORKS.reduce((n, w) => n + R.countAll(s.save, w), 0) },
+    { id: 'm-works', why: (s) => broken(...R.WORKS)(s), needs: ['reloj', 'acueducto', 'observatorio', 'puerto'], min: 2, where: 'ciudad', text: 'Levanta 2 grandes obras en las ciudades anteriores', max: 2, val: (s) => R.WORKS.reduce((n, w) => n + R.countAll(s.save, w), 0) },
     { id: 'atm', where: 'lluvia', text: 'Sube la atmósfera de la capital al 40%', max: 40, val: (s) => s.city.atm },
     { id: 'pop', needs: ['nave', 'mixta'], where: 'lluvia', text: 'Que vivan 16 humanos y 16 máquinas', max: 16, val: (s) => s.city.peace },
     { id: 'paz', last: true, where: 'ciudad', el: 'monumento', text: 'Descubre el monumento a la paz y constrúyelo', done: has('monumento') },
@@ -104,6 +140,8 @@
       if (!m || m.told || m.last || this.isDone(m)) return false;
       return (!!m.el && !this.knows(m.el)) || (!!m.needs && m.needs.filter((id) => this.knows(id)).length < (m.min || 1));
     }
+    // lo que le falta a la misión en curso, si hace falta explicarlo
+    get why() { const m = this.mission; return m && m.why && !(m.el && !this.knows(m.el)) && !this.isDone(m) ? m.why(this) : ''; }
     skip() { if (!this.canSkip()) return false; this.d.later.push(this.mission.id); this.d.step++; return true; }
     // las que se dejaron para luego: siguen pendientes y se cumplen solas en cuanto se hace lo que piden
     get later() { return this.d.later.map((id) => this.missions.find((m) => m.id === id)); }
