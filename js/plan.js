@@ -189,12 +189,12 @@
     }
     // el borde de un barrio entero: { img, x, y } en píxeles lógicos desde la esquina del suelo
     edge(a, b, col) {
-      const id = (a + 1) * 7 + b + 1; this._edge = this._edge || {}; if (this._edge[id]) return this._edge[id];
+      const id = (a + 1) * 7 + b + 1, key = id + col; this._edge = this._edge || {}; if (this._edge[key]) return this._edge[key];
       const g = this.geo, on = (k) => g.c[k] === id && !(g.ring[k] && g.r[k] < this.ringR) && g.d[k] > -0.05 && g.d[k] < 0.1; let x0 = 1e9, x1 = 0, y0 = 1e9, y1 = 0;
       for (let j = 0, k = 0; j < g.H; j++) for (let i = 0; i < g.W; i++, k++) if (on(k)) { x0 = Math.min(x0, i); x1 = Math.max(x1, i); y0 = Math.min(y0, j); y1 = Math.max(y1, j); }
       const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = x1 - x0 + 1; c.height = y1 - y0 + 1; x.fillStyle = col;
       for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) if (on(j * g.W + i)) x.fillRect(i - x0, j - y0, 1, 1);
-      return (this._edge[id] = { img: c, x: x0 / R.PX, y: y0 / R.PX });
+      return (this._edge[key] = { img: c, x: x0 / R.PX, y: y0 / R.PX });
     }
   }
 

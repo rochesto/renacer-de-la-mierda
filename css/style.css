@@ -242,7 +242,7 @@ button:disabled { background: transparent; color: var(--soft); border: 2px dashe
 .mission .ok { color: var(--ok); font-size: 12px; }
 #f-canvas { width: min(100%, 340px); image-rendering: pixelated; border: 2px solid var(--edge); }
 .c-panel .mission .ok { display: none; }
-#ciudad.sel .mission { display: none; }
+#ciudad.sel .mission, #ciudad.lente .mission { display: none; }
 
 @supports not (height: 100dvh) { #app { --h: 100vh; width: min(100vw, calc(100vh * 9 / 16)); } } /* navegadores antiguos */
 
@@ -290,8 +290,22 @@ h3 { margin: 0; font-size: 17px; color: var(--title); }
 #pass .small { margin: 6px 0; }
 
 /* mapa: acercar, alejar y almacén apretado */
-.c-zoom { display: flex; flex-direction: column; gap: 6px; position: absolute; right: 8px; bottom: calc(44% + 10px); pointer-events: auto; }
+.c-zoom { display: flex; flex-direction: column; gap: 6px; position: absolute; right: 8px; bottom: calc(44% + 46px); pointer-events: auto; }
+#ciudad.sel .c-zoom { bottom: calc(44% + 10px); }
 .c-zoom button { width: 40px; height: 40px; padding: 0; font-size: 22px; background: var(--card); border: 2px solid var(--edge); box-shadow: inset 0 -3px 0 var(--hi); }
+/* pestañas: qué se ve en el mapa y en el panel */
+.c-tabs { position: absolute; left: 0; right: 0; bottom: calc(44% + 1px); display: flex; gap: 3px; padding: 0 6px; pointer-events: auto; }
+.c-tabs:empty, #ciudad.sel .c-tabs, .guided .c-tabs { display: none; }
+.c-tabs button { flex: 1 1 auto; min-height: 34px; padding: 4px 3px; font-size: 11.5px; letter-spacing: 0; background: var(--hi); color: var(--ink); border: 2px solid var(--edge); border-bottom: 0; box-shadow: none; }
+.c-tabs button[aria-selected="true"] { background: var(--card); box-shadow: inset 0 4px 0 var(--k, var(--title)); font-weight: 700; }
+.lens { display: flex; align-items: center; gap: 8px; }
+.lens > i { flex: none; min-width: 46px; text-align: center; font: 700 15px inherit; font-style: normal; padding: 4px; background: var(--well); border-left: 5px solid var(--k); }
+.lens > span { flex: 1; }
+.pr { display: grid; grid-template-columns: 30px 1fr auto; gap: 2px 8px; align-items: center; border-top: 2px solid var(--hi); padding-top: 6px; }
+.pr > .ic { width: 28px; height: 28px; grid-row: span 2; }
+#c-info .pr em { font-style: normal; font-size: 17px; font-weight: 700; color: var(--title); white-space: nowrap; }
+.pr .small { grid-column: 2 / 4; }
+#c-info .no { color: var(--no); } #c-info .yes { color: var(--ok); }
 #ciudad #c-stock { grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); }
 #ciudad #c-stock span:not(.ic) { display: none; }
 #ciudad #c-stock div { justify-content: space-between; }

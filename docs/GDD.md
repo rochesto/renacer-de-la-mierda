@@ -315,15 +315,19 @@ en azul. Las reglas tiran en sentidos contrarios: la cadena junta las fábricas,
 | Regla | Qué pasa | Cómo se ve |
 |---|---|---|
 | **Trabajos** | Cada máquina hace 5 por lluvia y luego descansa: para hacer más, hacen falta más máquinas | Los que quedan, en su ficha |
-| **Cadena** | Cada máquina igual conectada suma +10% de producto a todas, hasta +50% | Una cadena naranja con el porcentaje |
-| **Corriente** | Un generador llega a 4 máquinas de su manzana o de las de al lado | Cables azules |
-| **Manos** | Una vivienda con gente llega a 2 máquinas | Gente que va y viene |
-| **Sin corriente o sin manos** | La máquina hace 3 trabajos en vez de 5. El robot atiende él solo hasta 3 máquinas | Un aviso rojo encima con lo que falta |
-| **Humo** | Una máquina de trabajo ensucia 2 en su manzana y 1 en cada una de al lado. Huerto, planta, molino y acueducto limpian 3 y 1; jardín, invernadero y depuradora, el doble | Nubes, y un cartel con humo y limpieza |
+| **Cadena** | Cada máquina igual conectada suma +10% de producto a todas, hasta +50% | Pestaña Cadenas: una cadena naranja con el porcentaje |
+| **Energía** | Un generador llega a 4 máquinas de su manzana o de las de al lado | Pestaña Energía: borde azul, cables y cuántas atiende |
+| **Manos** | Una vivienda con gente llega a 2 máquinas | Pestaña Energía: cables amarillos y cuántas atiende |
+| **Sin energía o sin manos** | La máquina hace 3 trabajos en vez de 5. El robot atiende él solo hasta 3 máquinas | Un aviso rojo encima con lo que falta |
+| **Humo** | Una máquina de trabajo ensucia 2 en su manzana y 1 en cada una de al lado. Huerto, planta, molino y acueducto limpian 3 y 1; jardín, invernadero y depuradora, el doble | Nubes; en la pestaña Humo, bordes rojos o verdes y un cartel con humo y limpieza |
 | **Casas con más humo que limpieza** | −1 humano por lluvia. Nadie se marcha | Bordillo rojo |
 | **Aire limpio** | 2 casas en una manzana sin humo y con algo verde cerca: +1 humano por lluvia | Bordillo dorado |
 | **Fundir** | 3 máquinas iguales de una manzana, más 6 bloques y 3 acero, se convierten en una grande. Trabaja por tres y da +50% de producto, pero gasta corriente y manos, y ensucia, por cuatro. No se puede mover; se puede separar en las tres | Un edificio del tamaño de los tres |
 
+- **Pestañas** sobre el panel: *Ciudad*, *Producción* (en las cinco ciudades), *Energía*, *Cadenas* y *Humo*. Cada una deja en el mapa solo lo suyo, apaga lo demás
+  y lo explica debajo, con lo que va mal y un «Ver» que lleva allí. Al principio todo se dibujaba a la vez y no se entendía. Sin pestaña elegida, el mapa
+  solo enseña avisos; las conexiones de un edificio salen al tocarlo.
+- *Producción:* cuánto ha hecho cada tipo de máquina desde la última lluvia, cuánto puede hacer y por qué está parada.
 - El generador no echa humo. Una grande cuenta como tres en la cadena.
 - *Generadores y casas se reparten solos* entre las máquinas a su alcance, para que lleguen al mayor número posible.
 - *Al construir*, cada edificio avisa de lo que cambiaría en esa casilla. El consejo y «Ordénala por mí» siguen estas reglas.

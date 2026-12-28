@@ -58,9 +58,9 @@
   // lo nuevo de cada ciudad, que se explica al llegar: [dibujo, título, texto]
   R.NEWS = {
     piedra: [
-      ['bld:prensa', 'Máquinas', 'Descubre su producto en la mesa del taller. Se construyen aquí y trabajan solas con lo que recoges.'],
+      ['bld:prensa', 'Máquinas', 'Descubre su producto en la mesa del taller. Se construyen aquí y trabajan solas con lo que recoges. Sobre el panel hay pestañas: «Producción» dice cuánto llevan hecho, y «Energía», «Cadenas» y «Humo» enseñan cada cosa en el mapa.'],
       ['manz:trabajo,trabajo,trabajo,trabajo', 'Cadenas', 'Cada manzana se conecta con las que tiene al otro lado de la calle. Las máquinas iguales conectadas forman una cadena: cada una de más les da un 10% a todas, hasta un 50%.'],
-      ['bld:generador', 'Corriente y manos', 'Una máquina hace 5 trabajos por lluvia. Necesita cerca un generador (llega a 4 máquinas) y una casa con gente (llega a 2). Si le falta algo, solo hace 3. El robot atiende él solo hasta 3.'],
+      ['bld:generador', 'Energía y manos', 'Una máquina hace 5 trabajos por lluvia. Necesita cerca un generador (llega a 4 máquinas) y una casa con gente (llega a 2). Si le falta algo, solo hace 3. El robot atiende él solo hasta 3.'],
       ['bld:horno', 'Humo', 'Lo naranja ensucia su manzana y algo las de al lado; huertos, plantas y jardines limpian. Si llega humo a unas casas, viene un humano menos.'],
       ['manz:casa,casa,vida,casa', 'Aire limpio', 'Con 2 casas en una manzana sin humo y algo verde cerca, viene un humano más en cada lluvia.'],
       ['big:prensa', 'Fábricas grandes', 'Tres máquinas iguales en la misma manzana se pueden fundir en una. Da un 50% más, pero gasta y ensucia por cuatro. Se puede volver a separar.'],
@@ -617,8 +617,10 @@
       R.blit(ctx, stamp(key, w + 1, 8, (c) => this.signArt(c, q, kinds, n, w)), X - 0.5, Y - 0.5);
     }
     // en las manzanas conectadas: el humo que le llega, lo que limpia lo verde y la gente que gana o pierde
-    airSign(ctx, q) {
-      const n = q.humans, num = (v) => String(v), a = num(q.dirt), b = num(q.clean), wa = 8 + 4 * a.length, w = wa + 8 + 4 * b.length + (n ? 15 : 0), p = this.iso(...this.plan.front(q.a, q.b)), X = R.snap(p.x - w / 2), Y = R.snap(p.y - 1.5);
+    airSign(ctx, q, full = true) {
+      const n = q.humans;
+      if (!full) { if (n) { const p = this.iso(...this.plan.front(q.a, q.b)); this.tag(ctx, p.x, p.y + 2, (n > 0 ? '+' : '-') + Math.abs(n), n > 0 ? '#ffe58a' : '#ff9a8c', 'gente'); } return; }
+      const num = (v) => String(v), a = num(q.dirt), b = num(q.clean), wa = 8 + 4 * a.length, w = wa + 8 + 4 * b.length + (n ? 15 : 0), p = this.iso(...this.plan.front(q.a, q.b)), X = R.snap(p.x - w / 2), Y = R.snap(p.y - 1.5);
       R.blit(ctx, stamp(['aire', a, b, n].join(), w + 1, 8, (c) => {
         c.fillStyle = n > 0 ? '#ffd24d' : n < 0 ? '#ff6a5c' : '#5a5670'; c.fillRect(0, 0.5, w + 1, 7); c.fillRect(0.5, 0, w, 8);
         c.fillStyle = '#181220'; c.fillRect(0.5, 0.5, w, 7);
@@ -631,8 +633,19 @@
         R.drawText(c, (n > 0 ? '+' : '-') + Math.abs(n), x, 1.5, col); c.fillStyle = col; c.fillRect(x + 10, 1.5, 2, 2); c.fillRect(x + 9, 4, 4, 2.5);
       }), X - 0.5, Y - 0.5);
     }
-    // cadenas y corriente, de tejado a tejado. sb: el edificio elegido, que las resalta
+    // un letrero pequeño, con su icono, centrado en x
+    tag(ctx, x, y, text, col, icon) {
+      const ic = icon ? 7 : 0, w = R.textWidth(text) + 4 + ic;
+      R.blit(ctx, stamp(['letrero', text, col, icon].join(), w + 1, 9, (c) => {
+        c.fillStyle = col; c.fillRect(0, 0, w + 1, 9); c.fillStyle = '#181220'; c.fillRect(0.5, 0.5, w, 8); c.fillStyle = col;
+        const art = { rayo: ['..##', '.##.', '####', '.##.', '##..', '#...'], gente: ['.##.', '.##.', '....', '####', '####', '####'], robot: ['####', '#..#', '####', '.##.', '####', '#..#'], hoja: ['..##', '.###', '####', '###.', '#...', '....'] }[icon];
+        if (art) art.forEach((l, j) => [...l].forEach((ch, i) => { if (ch === '#') c.fillRect(2 + i, 1.5 + j, 1, 1); }));
+        R.drawText(c, text, 2.5 + ic, 2, col, 'left', 1, 'rgba(0,0,0,0)');
+      }), R.snap(x - w / 2) - 0.5, R.snap(y) - 4.5);
+    }
+    // cadenas, energía y manos, de tejado a tejado: las del edificio elegido (sb) o, sin elegir nada, las de la vista en curso
     wires(ctx, sb) {
+      const luz = this.lens === 'energia', cad = this.lens === 'cadenas';
       const plant = this.city.plant, w = plant.web, top = (b, h) => { const p = this.spot(b); return { x: p.x, y: p.y - h - p.up }; };
       // el dibujo de un cable de a hasta b se guarda: solo se repinta lo que se mueve. at: el punto k de 0 a 1
       const at = (a, b, sag, k) => [R.snap(a.x + (b.x - a.x) * k), R.snap(a.y + (b.y - a.y) * k + sag * 4 * k * (1 - k))];
@@ -649,20 +662,27 @@
         }
         ctx.drawImage(this.lines.get(k), x0, y0, wide, high);
       };
+      for (const [m, l] of w.hands) for (const h of l) {
+        if (sb ? sb !== m && sb !== h : !luz) continue;
+        const a = top(h, 12), b = top(m, 7), sag = 2 + Math.abs(b.x - a.x) * 0.04;
+        line('manos', a, b, sag, [['#4a3410', 1.5], ['#ffd24d', 0.5]]);
+        ctx.fillStyle = '#fff0b0'; const [x, y] = at(a, b, sag, (this.t * 0.4) % 1); ctx.fillRect(x - 1, y - 1, 2, 2);
+      }
       for (const [m, l] of w.power) for (const g of l) {
-        const a = top(g, 18), b = top(m, 11), sag = 3 + Math.abs(b.x - a.x) * 0.06, on = !sb || sb === m || sb === g;
-        ctx.globalAlpha = on ? 0.9 : 0.3; line('cable', a, b, sag, [['#1c2438', 1.5], ['#5cc8ff', 0.5]]);
-        if (on) { ctx.fillStyle = '#ffffff'; for (const o of [0, 0.5]) { const [x, y] = at(a, b, sag, (this.t * 0.7) % 0.5 + o); ctx.fillRect(x - 1, y - 0.75, 2, 1.5); } }
+        if (sb ? sb !== m && sb !== g : !luz) continue;
+        const a = top(g, 18), b = top(m, 11), sag = 3 + Math.abs(b.x - a.x) * 0.06;
+        line('cable', a, b, sag, [['#1c2438', 1.5], ['#5cc8ff', 0.5]]);
+        { ctx.fillStyle = '#ffffff'; for (const o of [0, 0.5]) { const [x, y] = at(a, b, sag, (this.t * 0.7) % 0.5 + o); ctx.fillRect(x - 1, y - 0.75, 2, 1.5); } }
       }
       for (const l of w.chains) {
-        const on = !sb || l.includes(sb), links = [], inn = [l[0]], out = l.slice(1);
+        if (sb ? !l.includes(sb) : !cad) continue;
+        const links = [], inn = [l[0]], out = l.slice(1);
         // cada una se une con la más cercana de las ya unidas
         while (out.length) {
           let best = null;
           for (const a of inn) for (const b of out) { const p = top(a, 4), q = top(b, 4), d = Math.hypot(p.x - q.x, 2 * (p.y - q.y)); if (!best || d < best[0]) best = [d, a, b]; }
           links.push(best); inn.push(best[2]); out.splice(out.indexOf(best[2]), 1);
         }
-        ctx.globalAlpha = on ? 1 : 0.35;
         for (const [, a, b] of links) { const p = top(a, 3), q = top(b, 3), n = long(p, q); line('cadena', p, q, 0, [['#3c2018', 3], ['#ff9a4c', 2]]); ctx.fillStyle = '#ffe0b0'; for (let i = Math.floor(this.t * 6) % 8; i <= n; i += 8) { const [x, y] = at(p, q, 0, i / n); ctx.fillRect(x - 0.75, y - 0.5, 1.5, 1); } }
         // lo que gana cada una
         const [, a, b] = links.sort((x, y) => y[0] - x[0])[0], p = top(a, 3), q = top(b, 3), t = '+' + Math.round(Math.min(R.NET.CHAIN_MAX, R.NET.CHAIN * (plant.chainOf(l[0]) - 1)) * 100) + '%', wide = R.textWidth(t) + 4, x = R.snap((p.x + q.x) / 2 - wide / 2), y = R.snap((p.y + q.y) / 2 - 4);
@@ -709,6 +729,7 @@
       if (this.plan.shore) R.drawSea(ctx, this.plan, this.W / 2 - (this.size * TW) / 2, this.oy, [x0, y0, x1, y1], this.look, this.t);
       const net = plant.net, web = net && plant.web, qs = plant.quarters, qOf = (b) => qs.find((q) => q.a === b.c >> 1 && q.b === b.r >> 1);
       // el suelo solo se rehace cuando cambia algo que se ve en él
+      const lens = this.lens, sbNow = this.sel && city.at(this.sel.c, this.sel.r), D0 = R.BUILDINGS;
       const key = [city.d.buildings.map((b) => b.type + b.c + b.r + b.state + (b.big ? 'g' : '')), city.d.land.length, city.d.piers.length, Math.round(this.atm * 20)].join('|');
       if (this.floorKey !== key) {
         this.floorKey = key;
@@ -757,8 +778,8 @@
       const flows = [], flow = (from, to, what) => flows.push({ z: Math.max(depth(from), depth(to)) + 1.2, from, to, what });
       if (net) {
         const D = R.BUILDINGS, dirty = plant.list.filter((o) => city.works(o) && D[o.type].kind === 'trabajo');
-        for (const m of plant.list.filter((o) => o.on)) { for (const g of web.power.get(m) || []) flow(g, m, 'chispa'); for (const h of web.hands.get(m) || []) flow(h, m, 'manos'); }
-        for (const q of qs) if (q.smoke) { const near = plant.beside(q.a, q.b).map((o) => o.join()).concat(q.a + ',' + q.b), from = dirty.filter((o) => near.includes(plant.parcel(o.c, o.r).join())); if (from.length) q.on.filter((o) => D[o.type].beds).forEach((h, i) => flow(from[i % from.length], h, 'humo')); }
+        for (const m of plant.list.filter((o) => o.on && sbNow && lens !== 'humo')) { for (const g of web.power.get(m) || []) if (sbNow === g || sbNow === m) flow(g, m, 'chispa'); for (const h of web.hands.get(m) || []) if (sbNow === h || sbNow === m) flow(h, m, 'manos'); }
+        for (const q of qs) if (q.smoke && (lens === 'humo' || (mine && q.a === mine[0] && q.b === mine[1]))) { const near = plant.beside(q.a, q.b).map((o) => o.join()).concat(q.a + ',' + q.b), from = dirty.filter((o) => near.includes(plant.parcel(o.c, o.r).join())); if (from.length) q.on.filter((o) => D[o.type].beds).forEach((h, i) => flow(from[i % from.length], h, 'humo')); }
       } else for (const q of qs) {
         const busy = q.on.filter((o) => o.on && R.BUILDINGS[o.type].machine), kind = (k) => q.on.filter((o) => R.BUILDINGS[o.type].kind === k);
         const home = q.on.find((o) => city.occupied(o)) || kind('casa')[0], gen = q.on.find((o) => o.type === 'generador');
@@ -772,8 +793,15 @@
         .concat(city.walkers.map((w) => ({ z: w.u !== undefined ? w.u + w.v : this.plan.way(w.c, w.r).reduce((x, y) => x + y), w })))
         .concat(flows, domes, this.scenery())
         .sort((a, b) => a.z - b.z);
+      // en una vista, lo que no cuenta se apaga
+      const veil = !!lens && !this.sel, tells = { energia: (b) => D0[b.type].machine || b.type === 'generador' || D0[b.type].beds, cadenas: (b) => D0[b.type].machine, humo: (b) => D0[b.type].beds || (D0[b.type].machine && D0[b.type].kind === 'trabajo') || D0[b.type].kind === 'vida', produccion: (b) => D0[b.type].machine }[lens] || (() => true);
+      if (veil) {
+        ctx.fillStyle = 'rgba(28,24,44,0.42)'; ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+        if (lens === 'energia') { const seen = new Set(); for (const g of city.list('generador').filter((o) => city.works(o))) { const [a, b] = plant.parcel(g.c, g.r); for (const [x, y] of [[a, b], ...plant.beside(a, b)]) if (city.owns(2 * x, 2 * y)) seen.add(x + ',' + y); } for (const q of seen) this.ring(ctx, ...q.split(',').map(Number), '#7cd4ff'); }
+        if (lens === 'humo') for (let a = 0; a < 5; a++) for (let b = 0; b < 5; b++) if (city.owns(2 * a, 2 * b)) { const n = web.smoke[a * 5 + b] - web.clean[a * 5 + b]; this.ring(ctx, a, b, n > 0 ? '#ff6a5c' : '#5cd890'); }
+      }
       for (const it of items) {
-        if (it.paint) { it.paint(ctx); continue; }
+        if (it.paint) { ctx.globalAlpha = veil ? 0.35 : 1; it.paint(ctx); ctx.globalAlpha = 1; continue; }
         if (it.what) {
           const a = this.spot(it.from), b = this.spot(it.to), k = (this.t * (it.what === 'humo' ? 0.4 : 0.6) + it.z * 0.37) % 1;
           const x = a.x + (b.x - a.x) * k, y = a.y + (b.y - a.y) * k, up = 9 * Math.sin(k * Math.PI);
@@ -791,6 +819,7 @@
           continue;
         }
         if (it.w) {
+          if (veil) continue;
           const p = this.iso(...(it.w.u !== undefined ? [it.w.u, it.w.v] : this.plan.way(it.w.c, it.w.r))), step = it.w.wait > 0 ? 0 : Math.floor(this.t * 6) % 2;
           ctx.fillStyle = 'rgba(10,8,20,0.3)';
           ctx.fillRect(R.snap(p.x) - 2, R.snap(p.y) - 0.5, 4, 1);
@@ -801,9 +830,11 @@
         const on = city.works(b), bob = b.type === 'barco' ? R.snap(Math.sin(this.t * 1.6 + b.c) * 0.8) : 0;
         // las aspas del molino giran, más deprisa donde sopla el viento
         const skin = b.type === 'molino' ? (on ? Math.floor(this.t * (city.def.wind ? 9 : 5)) % 4 : 0) : city.skin(b);
+        const faint = veil && !tells(b); if (faint) ctx.globalAlpha = 0.35;
         R.blit(ctx, R.buildingSprite(b.type, b.state, skin, this.look, city.frozen(b), !!b.big), p.x - (b.big ? R.BIG_W : SW) / 2, p.y + TH - (b.big ? R.BIG_H : SH) + 1 + bob);
         // al pie, el color de su función; apagado si no funciona
         if (!bob && !b.big) R.blit(ctx, foot(on ? R.KINDS[kind].color : '#6a6470'), p.x - TW / 2, p.y + TH / 2 - 0.5);
+        ctx.globalAlpha = 1; if (faint) continue;
         const puff = (col, px, py, sp, rise = 14) => {
           for (let i = 0; i < 4; i++) {
             const k = (this.t * sp + i / 4) % 1, q = R.snap(1 + k * 1.6);
@@ -830,13 +861,26 @@
         else if (on && b.type === 'planta' && city.save.stock.gas > 0) puff('#f0e4ff', p.x - 3.5, p.y - 13, 0.45);
       }
       // en el plano libre, el cartel solo sale en el barrio elegido y donde el humo espanta; lo demás lo dice el color del bordillo
-      if (net) for (let a = 0; a < 5; a++) for (let b = 0; b < 5; b++) { const n = web.smoke[a * 5 + b] - web.clean[a * 5 + b]; if (n > 0 && city.owns(2 * a, 2 * b)) this.haze(ctx, a, b, n); }
+      if (net && (!veil || lens === 'humo')) for (let a = 0; a < 5; a++) for (let b = 0; b < 5; b++) { const n = web.smoke[a * 5 + b] - web.clean[a * 5 + b]; if (n > 0 && city.owns(2 * a, 2 * b)) this.haze(ctx, a, b, n); }
       if (net && mine && city.owns(this.sel.c, this.sel.r) && !qs.some((q) => q.a === mine[0] && q.b === mine[1])) this.sign(ctx, plant.quarter(...mine));
-      for (const q of qs) if (q.humans < 0 || (mine && q.a === mine[0] && q.b === mine[1])) this.sign(ctx, q);
+      if (net && lens === 'humo' && veil) { for (const q of qs) this.airSign(ctx, q); }
+      else if (!veil) for (const q of qs) if (net && !(mine && q.a === mine[0] && q.b === mine[1])) { if (q.humans < 0) this.airSign(ctx, q, false); } else if (q.humans < 0 || (mine && q.a === mine[0] && q.b === mine[1])) this.sign(ctx, q);
       if (net) this.wires(ctx, sb);
       // máquinas: lo que acaba de salir sube, y si le falta material se ve cuál
+      if (net && (lens === 'energia' && veil)) {
+        const src = (l, icon, col) => { for (const q of l) { const p = this.spot(q.b); this.tag(ctx, p.x, p.y - 24, `${q.to.length}/${q.cap}`, col, icon); } };
+        src(web.power.src, 'rayo', '#7cd4ff'); src(web.hands.src, 'gente', '#ffd24d');
+        for (const b of web.robot) { const p = this.spot(b); this.tag(ctx, p.x, p.y - 21 - p.up, 'ROBOT', '#c8d4e8', ''); }
+        for (const b of plant.list) if (plant.ok(b) && plant.served(b) && !web.robot.has(b)) { const p = this.spot(b); this.tag(ctx, p.x, p.y - 21 - p.up, 'OK', '#5cff9c', ''); }
+      }
+      if (lens === 'produccion' && veil) for (const b of plant.list) if (plant.ok(b)) {
+        const p = this.spot(b), k = Object.keys(R.MACHINES.find((o) => o.id === b.type).out)[0], t = '+' + (b.n || 0), w = R.textWidth(t) + 13, x = R.snap(p.x - w / 2), y = R.snap(p.y - 20 - p.up), stuck = !b.on && R.MAT_INFO[plant.block(b)];
+        ctx.fillStyle = stuck ? '#ff6a5c' : '#5cff9c'; ctx.fillRect(x - 0.5, y - 5.5, w + 1, 11); ctx.fillStyle = '#181220'; ctx.fillRect(x, y - 5, w, 10);
+        ctx.drawImage(R.matImage(k), x + 1, y - 4, 8, 8); R.drawText(ctx, t, x + 10.5, y - 2.5, '#ffffff', 'left', 1, 'rgba(0,0,0,0)');
+      }
       for (const b of plant.list) {
-        const poor = net && b !== sb && plant.ok(b) && !plant.served(b) && (web.power.has(b) ? 'manos' : 'corriente'), lack = poor || (b !== sb && plant.ok(b) && !b.on && plant.block(b));
+        if (veil && lens !== 'energia') break; // las otras vistas ya dicen lo suyo
+        const poor = net && b !== sb && plant.ok(b) && !plant.served(b) && (web.power.has(b) ? 'manos' : 'corriente'), lack = poor || (!veil && b !== sb && plant.ok(b) && !b.on && plant.block(b));
         if (!poor && !R.MAT_INFO[lack]) continue;
         const p = this.spot(b), x = R.snap(p.x), y = R.snap(p.y - 21 - p.up);
         ctx.fillStyle = '#ff6a5c'; ctx.fillRect(x - 5.5, y - 5.5, 11, 11); ctx.fillRect(x - 1, y + 5.5, 2, 1.5);
@@ -847,7 +891,7 @@
         ctx.globalAlpha = 1;
       }
       for (const o of plant.pops) {
-        if (o.t < 0) continue;
+        if (o.t < 0 || veil) continue;
         const p = this.spot(o.b), k = o.t / POP, x = R.snap(p.x), y = R.snap(p.y - p.up - (o.b === sb ? 28 : 16) - 12 * Math.sqrt(k)); // elegida, por encima de la flecha
         ctx.globalAlpha = Math.min(1, 3 * (1 - k));
         ctx.drawImage(R.matImage(o.k), x - 9, y - 4, 8, 8);

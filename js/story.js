@@ -73,7 +73,7 @@
     { id: 'm-mural', where: 'ciudad', el: 'mural', text: 'Descubre el mural y constrúyelo: también atrae a un humano más en cada lluvia', done: has('mural') },
     { id: 'planta', where: 'ciudad', el: 'planta', text: 'Descubre la planta de atmósfera y constrúyela', done: has('planta') },
     { id: 'f-pieza', where: 'taller', el: 'cohete', text: 'Descubre un final dorado: es una pieza para el robot', done: (s) => Object.keys(R.PIECES).some((id) => s.knows(id)) },
-    { id: 'm-cable', why: noCurrent, where: 'ciudad', el: 'generador', text: 'Las rocas con vetas sueltan cobre. Descubre el generador y constrúyelo: da corriente a 4 máquinas de su manzana o de las de al lado', done: (s) => s.city.plant.web.power.size >= 1 },
+    { id: 'm-cable', why: noCurrent, where: 'ciudad', el: 'generador', text: 'Las rocas con vetas sueltan cobre. Descubre el generador y constrúyelo: da energía a 4 máquinas de su manzana o de las de al lado', done: (s) => s.city.plant.web.power.size >= 1 },
     { id: 'm-chain', why: noChain, where: 'ciudad', text: 'Haz una cadena: 3 máquinas iguales en manzanas conectadas. Cada una de más les da un 10% a todas', max: 3, val: (s) => s.city.plant.longest },
     { id: 'm-land', where: 'ciudad', text: 'Amplía la ciudad: toca el terreno de fuera y cómpralo', done: (s) => s.city.d.land.length > R.landStart(s.city.id).length },
     { id: 'm-alloy', where: 'taller', el: 'armado', text: 'Descubre el hormigón armado en la mesa y haz 2', max: 2, val: (s) => s.made('armado') },

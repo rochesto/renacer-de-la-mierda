@@ -27,7 +27,7 @@
   // lo que cambia de los textos en estas ciudades
   R.NET_KINDS = { casa: 'Donde se duerme. Con gente dentro, dan manos a las máquinas de su manzana y de las de al lado.', trabajo: 'Hace material con lo que recoges. Echa humo en su manzana y algo en las de al lado.', vida: 'Agua y aire. Lo verde que no es una máquina limpia el humo.', barrio: 'Lo que hace que la gente quiera venir.' };
   R.NET_TEXT = {
-    generador: [`Corriente para ${WATTS} máquinas`, `Da corriente a ${WATTS} máquinas de su manzana o de las de al lado. Una grande gasta por ${BIG.need}. No echa humo.`],
+    generador: [`Energía para ${WATTS} máquinas`, `Da energía a ${WATTS} máquinas de su manzana o de las de al lado. Una grande gasta por ${BIG.need}. No echa humo.`],
     huerto: ['+2{aguaL} y +1{oxigeno} por lluvia. Limpia', 'Cada lluvia da 2 agua y 1 oxígeno, y limpia el humo de su manzana y algo el de las de al lado.'],
     planta: ['+1% de aire, y otro por cada 2{gas}. Limpia', 'Cada lluvia da +1% de atmósfera, y +1% más por cada 2 gas (gasta hasta 6). También limpia el humo de alrededor.'],
     jardin: ['+2{oxigeno} y +1% de aire. Limpia el doble', 'Cada lluvia da 2 de oxígeno y +1% de atmósfera, sin gastar nada. Limpia el doble de humo que un huerto.'],
@@ -130,7 +130,7 @@
     recipe(b) { const r = old('recipe').call(this, b); if (b.big) r.time /= BIG.work; return r; },
     block(b) { return this.net && this.ok(b) && this.limit(b.type) && !this.left(b) ? 'descanso' : old('block').call(this, b); },
     // una lluvia nueva: todas pueden volver a trabajar
-    rest() { for (const b of this.list) b.did = 0; },
+    rest() { for (const b of this.list) { b.did = 0; b.n = 0; } },
 
     // ---------- fábricas grandes ----------
     levels(b) { return [b.lvl || 1].concat((b.big || []).map((o) => o.lvl || 1)); },
@@ -151,6 +151,7 @@
       this.city.pay(BIG.cost);
       for (const o of l) { this.stop(o); all.splice(all.indexOf(o), 1); }
       b.did = l.reduce((n, o) => n + (o.did || 0), b.did || 0);
+      b.n = l.reduce((n, o) => n + (o.n || 0), b.n || 0);
       b.big = l.map((o) => ({ c: o.c, r: o.r, lvl: o.lvl || 1 }));
       this.city.version++;
       return true;
@@ -179,13 +180,13 @@
       l.pop();
       if (n > 1) good.push(`Cadena de ${n}: +${pct(Math.min(CHAIN_MAX, CHAIN * (n - 1)))} cada una`);
       if (mates >= BIG.work) good.push('Ya se podrán fundir en una grande');
-      if (d.machine && ok) good.push(w.robot.has(b) ? 'La atiende el robot' : 'Le llegan corriente y manos');
-      if (!ok) bad.push(`Irá a medias: sin ${[!w.power.has(b) && 'corriente', !w.hands.has(b) && 'manos'].filter(Boolean).join(' ni ')}`);
-      if (type === 'generador') { const k = [...w.power.keys()].length - [...before.w.power.keys()].length; good.push(k > 0 ? `Corriente para ${k} máquina${s(k)}` : 'Aún no hay máquinas a su alcance'); if (k <= 0) bad.push(good.pop()); }
+      if (d.machine && ok) good.push(w.robot.has(b) ? 'La atiende el robot' : 'Le llegan energía y manos');
+      if (!ok) bad.push(`Irá a medias: sin ${[!w.power.has(b) && 'energía', !w.hands.has(b) && 'manos'].filter(Boolean).join(' ni ')}`);
+      if (type === 'generador') { const k = [...w.power.keys()].length - [...before.w.power.keys()].length; good.push(k > 0 ? `Energía para ${k} máquina${s(k)}` : 'Aún no hay máquinas a su alcance'); if (k <= 0) bad.push(good.pop()); }
       if (d.beds) { const N = nearOf(this.city.id), i = this.at25(b), k = this.list.filter((o) => this.ok(o) && !before.w.hands.has(o) && (this.at25(o) === i || N[i].includes(this.at25(o)))).length, m = Math.min(k, (HANDS * d.beds) / 4); if (m) good.push(`Manos para ${m} máquina${s(m)} cuando viva alguien`); }
       if (before.idle > after.idle) good.push(`${before.idle - after.idle} deja${before.idle - after.idle > 1 ? 'n' : ''} de ir a medias`);
       const lost = after.idle - before.idle - (ok ? 0 : 1); // no hay para todas: otra se queda sin lo suyo
-      if (d.machine && lost > 0) bad.push('Otra irá a medias: no hay corriente y manos para todas');
+      if (d.machine && lost > 0) bad.push('Otra irá a medias: no hay energía y manos para todas');
       const more = after.appeal - before.appeal;
       if (more > 0) good.push(after.q.full && !before.q.full ? `Casas con aire limpio: +${more} humano${s(more)}` : `Quita humo: +${more} humano${s(more)}`);
       if (more < 0) bad.push(`Humo en las casas: −${-more} humano${s(-more)}`);
@@ -206,7 +207,7 @@
       const poor = this.list.filter((b) => this.ok(b) && !this.served(b));
       for (const b of poor) {
         const i = this.at25(b), name = D()[b.type].short.toLowerCase(), l = [i, ...N[i]];
-        if (!w.power.has(b) && can('generador')) { const t = tip(l, `Una máquina va a medias (${name}): aquí un generador le daría corriente`, 'trabajo'); if (t) return t; }
+        if (!w.power.has(b) && can('generador')) { const t = tip(l, `Una máquina va a medias (${name}): aquí un generador le daría energía`, 'trabajo'); if (t) return t; }
         if (!w.hands.has(b) && w.power.has(b)) { const t = tip(l.slice().sort((x, y) => w.smoke[x] - w.clean[x] - w.smoke[y] + w.clean[y]), `Una máquina va a medias (${name}): una casa cerca, con gente, le daría manos`, 'casa'); if (t) return t; }
       }
       for (const b of this.list) { const m = this.mates(b); if (m.length >= BIG.work && city.canPay(BIG.cost)) return { text: `Aquí hay 3 iguales (${D()[b.type].short.toLowerCase()}): se pueden fundir en una fábrica grande`, c: b.c, r: b.r, kind: 'trabajo' }; }

@@ -63,6 +63,7 @@
         const more = Math.floor(b.acc); b.acc -= more;
         Object.entries(this.recipe(b).out).forEach(([k, v], i) => {
           const n = v + (i ? 0 : more + (b.plus || 0));
+          if (!i) b.n = (b.n || 0) + n; // lo hecho desde la última lluvia
           this.add(k, n); this.pops.push({ b, k, n, t: -0.35 * i });
         });
         if (this.pops.length > 16) this.pops.splice(0, 4);
