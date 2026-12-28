@@ -529,7 +529,8 @@ azul pizarra en vez de negro (marrón al principio), esquinas redondas y sin tra
 | Edificios, 1ª tanda: vivienda, pisos, nave y torre mixta. Colores planos, contorno pizarra, ventanas tapiadas que se vuelven cristal. Viviendas y pisos salen en cuatro colores según su solar, y los artistas pintan un mural en vez de cambiar el color | ✅ falta probarlo con gente |
 | Edificios, 2ª tanda: huerto, mercado, planta, mural, escuela, prensa, horno, fusor, hormigonera y electrolizador, las máquinas con sus tres niveles. Cada uno lleva el color de su función en franjas, aros, toldo o tejado | ✅ falta probarlo con gente |
 | Edificios, 3ª tanda, los propios de cada ciudad: cúpula, estufa, faro, muelle, barco, monumento, vidrio, caldera, vivero y ensambladora | ✅ falta probarlo con gente |
-| Edificios, resto de tandas (21) | Pendiente |
+| Edificios, 4ª tanda, barrio y vida: bomberos, plaza, hospital, invernadero, molino, jardín, farolas, termas, teatro, acuario y depuradora | ✅ falta probarlo con gente |
+| Edificios, última tanda (10): estación, reloj, acueducto, observatorio, puerto, drones, generador, reactor, torre láser y placas solares; y las ruinas | Pendiente |
 | Lluvia: marcador, colores y ciudad del fondo. El cielo y la vista de lado se quedan | Pendiente |
 
 - **El plano (`js/plan.js`) solo dice dónde se dibuja cada casilla.** Las reglas, las misiones y las partidas siguen contando
