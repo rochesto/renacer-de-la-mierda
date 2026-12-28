@@ -19,7 +19,7 @@ Prototipo jugable de las fases de **Lluvia**, **Taller** y **Ciudad**, sin motor
 - **Taller**: una mesa de fusiones en la que juntas dos elementos y sale otro, que también reacciona.
   Se empieza con los materiales de la lluvia y hay 82 descubrimientos, sin pistas: piezas para el robot (en dorado) y
   edificios (en azul).
-- **Ciudad**: cuadrícula isométrica con máquinas, planta de atmósfera, vivienda, huerto y mural.
+- **Ciudad**: barrios isométricos con calles curvas, máquinas, planta de atmósfera, vivienda, huerto y mural.
   Va por manzanas: lo que comparte manzana trabaja junto. Los cuatro colores (casas, trabajo, vida y barrio) atraen gente; cuatro iguales hacen un distrito.
   Avanza un turno al acabar cada lluvia: produce, sube la atmósfera y llegan humanos.
   Lo que cae al suelo durante la lluvia avería o destruye edificios, que se reparan aquí.

@@ -20,7 +20,7 @@ material para volver a hacer habitable el mundo y convencer a los humanos de que
 
 1. **Lluvia** (acción, 2–3 min). ← *jugable en el prototipo*
 2. **Taller**: una mesa donde se descubren elementos juntando dos, y las piezas y mejoras del robot. ← *jugable en el prototipo*
-3. **Ciudad**: cuadrícula isométrica donde construyes máquinas y edificios, y llegan humanos. ← *jugable en el prototipo*
+3. **Ciudad**: mapa isométrico de barrios donde construyes máquinas y edificios, y llegan humanos. ← *jugable en el prototipo*
 
 ### 3.1 Lluvia
 
@@ -523,8 +523,8 @@ azul pizarra en vez de negro (marrón al principio), esquinas redondas y sin tra
 | Paso | Estado |
 |---|---|
 | Robot: el mismo, flotando sobre tres propulsores y con la antena de metal. Con un golpe se apagan y cae al suelo | ✅ |
-| Plano sin cuadrícula: Ciudad de piedra | ✅ falta probarlo con personas |
-| Plano de las otras cuatro ciudades | Pendiente de lo que se vea en Piedra |
+| Plano sin cuadrícula en las cinco ciudades, cada una con sus calles, su plaza, su suelo y sus árboles: hierba en Piedra, arena con palmeras y cactus en el Desierto, nieve con pinos en la Helada, playa y mar en la Costa, césped turquesa y calles con luz cian en la Capital | ✅ falta probarlo con personas |
+| Costa: el agua empieza en una orilla con olas, los muelles son tarimas y se unen con pasarelas. Las casillas de mar son las mismas de antes | ✅ |
 | Menús claros, con el retrato del robot en la cabecera de la ciudad. El título sigue sobre el cielo. Lo principal de cada pantalla va en ámbar; el resto, en crema | ✅ falta probarlo con personas |
 | Redibujar los 45 edificios, por tandas, empezando por las casas | Pendiente |
 | Lluvia: marcador, colores y ciudad del fondo. El cielo y la vista de lado se quedan | Pendiente |
