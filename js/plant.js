@@ -34,7 +34,10 @@
     recipe(b) { const m = machine(b.type); return { in: m.in, out: R.machineOut(m, this.save), time: m.time }; }
     limit(type) { return this.save.limits[type]; }
     changeLimit(type, step) { const i = R.LIMITS.indexOf(this.limit(type)) + step; if (i < 0 || i >= R.LIMITS.length) return false; this.save.limits[type] = R.LIMITS[i]; return true; }
-    spare(k) { return k === 'aguaL' ? (this.save.stock.oxigeno > 0 ? SPARE_WATER : SPARE) : k === 'niquel' && this.save.runs > 2 ? SPARE_NICKEL : SPARE; }
+    // lo que pide la misión en curso se guarda además de lo de siempre: si no, la prensa se come la grava del horno
+    wanted(k) { const st = this.city.story; return (st && st.wants[k]) || 0; }
+    spare(k) { return this.wanted(k) + this.basic(k); }
+    basic(k) { return k === 'aguaL' ? (this.save.stock.oxigeno > 0 ? SPARE_WATER : SPARE) : k === 'niquel' && this.save.runs > 2 ? SPARE_NICKEL : SPARE; }
     // por qué no trabaja: '' si puede, 'parada', 'tope' si ya hay bastante, 'avería' o el material que falta
     block(b) {
       if (!this.ok(b)) return 'avería';

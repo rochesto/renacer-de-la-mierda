@@ -332,7 +332,7 @@ en azul. Las reglas tiran en sentidos contrarios: la cadena junta las fábricas,
 | | Lluvias, de media | De menos a más |
 |---|---|---|
 | Reglas de antes | 7,4 (una partida no terminó) | 6–9 |
-| Manzanas conectadas | 8,7 | 8–10 |
+| Manzanas conectadas | 9 | 8–11 |
 
 - Con 23 edificios al azar en 28 solares (60 repartos), las máquinas dan 53 de producto por lluvia y las casas espantan gente (−1,4). Los mismos
   edificios ordenados por el juego dan 65 y atraen a 2.
@@ -463,6 +463,8 @@ atmósfera el daño sigue siendo alto; hay que probar con personas si molesta.
   luego» y se cumple sola en cuanto se hace. No impide terminar la ciudad ni viajar. No se pueden dejar las que ya dan la receta
   (hasta el primer humano) ni el monumento, que es el final del juego.
 - **Qué falta:** si lo que pide la misión está hecho a medias (en otra manzana, averiado, helado), la tarjeta lo dice debajo.
+  Si pide construir un edificio, dice el material que falta, y las máquinas no gastan lo que cuesta. Antes la prensa se comía la grava del horno
+  y, recogiendo unas 25 por lluvia, se podía pasar cuatro lluvias sin poder construirlo.
 - **23 misiones, una cada vez**, visibles en todas las pantallas: 25 grava → descubrir bloques → descubrir acero →
   vivienda → prensa → horno → descubrir agua → fusor → descubrir oxígeno → primer humano → huerto →
   2 casas con aire limpio → mural → planta → una pieza dorada → generador que llegue a una máquina → cadena de 3 → comprar terreno → 2 de armado →

@@ -3,7 +3,7 @@
 (function () {
   const R = (window.R = window.R || {});
 
-  const has = (type) => (s) => s.city.list(type).length >= 1;
+  const has = (type) => Object.assign((s) => s.city.list(type).length >= 1, { type }); // type: lo que pide construir
   const all = (type) => (s) => R.countAll(s.save, type) >= 1; // en cualquier ciudad
 
   // ---------- qué le falta a una misión que parece hecha ----------
@@ -127,7 +127,7 @@
 
   class Story {
     constructor(save, city) {
-      this.save = save; this.city = city;
+      this.save = save; this.city = city; city.story = this;
       const d = save.story && typeof save.story === 'object' ? save.story : (save.story = {});
       if (typeof d.step !== 'number') d.step = 0;
       if (!Array.isArray(d.later)) d.later = [];
@@ -152,7 +152,13 @@
       return (!!m.el && !this.knows(m.el)) || (!!m.needs && m.needs.filter((id) => this.knows(id)).length < (m.min || 1));
     }
     // lo que le falta a la misión en curso, si hace falta explicarlo
-    get why() { const m = this.mission; return m && m.why && !(m.el && !this.knows(m.el)) && !this.isDone(m) ? m.why(this) : ''; }
+    get why() { const m = this.mission; return m && !(m.el && !this.knows(m.el)) && !this.isDone(m) ? (m.why ? m.why(this) : this.short) : ''; }
+    // lo que cuesta el edificio que pide la misión: las máquinas no lo gastan (js/plant.js)
+    get wants() { const m = this.mission, t = m && m.done && m.done.type; return t && this.city.known(t) && !this.isDone(m) ? this.city.cost(t) : {}; }
+    get short() {
+      const l = Object.entries(this.wants).map(([k, v]) => [k, v - (this.save.stock[k] || 0)]).filter(([, v]) => v > 0).map(([k, v]) => `${v}\u00a0${(R.MAT_INFO[k] || R.ALLOYS[k]).name.toLowerCase()}`);
+      return l.length ? `Falta: ${l.join(', ')}.${this.city.plant.list.length ? ' Tus máquinas no gastarán lo que pide.' : ''}` : '';
+    }
     skip() { if (!this.canSkip()) return false; this.d.later.push(this.mission.id); this.d.step++; return true; }
     // las que se dejaron para luego: siguen pendientes y se cumplen solas en cuanto se hace lo que piden
     get later() { return this.d.later.map((id) => this.missions.find((m) => m.id === id)); }

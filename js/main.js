@@ -625,7 +625,7 @@
     const m = machineOf(b), w = b.on ? '' : plant.block(b), k = b.on ? Math.min(1, b.t / plant.recipe(b).time) : 0, left = plant.net ? plant.left(b) : 0, pop = plant.pops.find((o) => o.b === b && o.t >= 0);
     R.drawMachine(card.querySelector('canvas').getContext('2d'), b.type, t, !!b.on, pop ? Math.max(0, 0.6 - pop.t) : 0, false, lookNow(), k);
     card.querySelector('.m-bar s').style.width = k * 100 + '%';
-    put(card.querySelector('.m-why'), b.on ? 'Trabajando.' + (plant.net ? ` ${left ? `Le queda${left > 1 ? 'n' : ''} ${left} más` : 'Es el último'} hasta la próxima lluvia.` : '') : w === 'descanso' ? 'Ha hecho todo su trabajo: seguirá tras la próxima lluvia.' : w === 'parada' ? 'Parada.' : w === 'avería' ? 'Averiada.' : w === 'tope' ? `En pausa: ya tienes ${plant.limit(b.type)}.` : w ? `Espera más ${matLabel(w, 2)}${save.stock[w] ? `: guarda ${plant.spare(w)} para otras cosas` : ''}.` : '');
+    put(card.querySelector('.m-why'), b.on ? 'Trabajando.' + (plant.net ? ` ${left ? `Le queda${left > 1 ? 'n' : ''} ${left} más` : 'Es el último'} hasta la próxima lluvia.` : '') : w === 'descanso' ? 'Ha hecho todo su trabajo: seguirá tras la próxima lluvia.' : w === 'parada' ? 'Parada.' : w === 'avería' ? 'Averiada.' : w === 'tope' ? `En pausa: ya tienes ${plant.limit(b.type)}.` : w ? `Espera más ${matLabel(w, 2)}${save.stock[w] ? `: guarda ${plant.spare(w)} ${plant.wanted(w) ? 'para la misión' : 'para otras cosas'}` : ''}.` : '');
     const g = card.querySelector('.gest'); if (g) g.disabled = !plant.canGesture(b);
   }
 
