@@ -810,8 +810,7 @@
       ctx.fillStyle = m.c;
       for (let i = 0; i < 10; i++) { const q = (i / 10) * Math.PI * 2 + this.time * 4; ctx.fillRect(R.snap(hx + Math.cos(q) * (h.r + 3)), R.snap(hy + Math.sin(q) * (h.r + 3)), 1.5, 1.5); }
       if (!this.demo) {
-        const half = (R.textWidth(m.text) / 2 + 3) * this.zoom;
-        this.text(ctx, m.text, Math.max(half, Math.min(this.W - half, rx)), gy + 11 * this.zoom, m.c, 'center');
+        this.tag(ctx, m.text, rx, gy + 9 * this.zoom, m.c);
       }
       // lo que queda de cámara lenta
       if (aiming && this.slowT < this.slowMax && !this.demo) {
@@ -1264,10 +1263,7 @@
     drawTip(ctx, W) {
       const [a, b] = this.tipNow === 'rock' ? [TIPS.rock[0], this.mode.tip] : TIPS[this.tipNow], k = Math.min(1, (TIP_TIME - this.tipT) * 6, this.tipT * 4);
       ctx.globalAlpha = Math.max(0, k);
-      ctx.fillStyle = 'rgba(5,6,12,0.82)'; ctx.fillRect(0, 39, W, 26);
-      ctx.fillStyle = '#ffd24d'; ctx.fillRect(0, 39, W, 1); ctx.fillRect(0, 64, W, 1);
-      R.drawText(ctx, a, W / 2, 44, '#ffd24d', 'center');
-      R.drawText(ctx, b, W / 2, 54, '#ffffff', 'center');
+      this.say(ctx, W, a, b);
       ctx.globalAlpha = 1;
     }
 
@@ -1287,10 +1283,7 @@
         ['OTRA OLEADA!', 'PROTEGE TUS MONTONES'],
       ][this.lesson.step];
       if (!text) return;
-      ctx.fillStyle = 'rgba(5,6,12,0.7)';
-      ctx.fillRect(0, 34, W, 25);
-      R.drawText(ctx, text[0], W / 2, 39, this.lesson.step === 2 ? '#f2c14e' : '#5ff4ff', 'center');
-      R.drawText(ctx, text[1], W / 2, 49, '#ffffff', 'center');
+      this.say(ctx, W, text[0], text[1]);
     }
 
     updateFx(dt) {
@@ -1332,7 +1325,9 @@
       if (!this.demo) {
         const pulse = 0.5 + 0.5 * Math.sin(this.time * 4);
         if (!this.everTouched || this.hintT > 0) {
-          this.text(ctx, this.sling ? 'MUEVETE CON EL DEDO AQUI' : 'MANTEN EL DEDO AQUI', W / 2, gy + 22 * this.zoom, this.hintT > 0 ? '#ffd24d' : `rgba(255,255,255,${0.35 + 0.5 * pulse})`, 'center');
+          ctx.globalAlpha = this.hintT > 0 ? 1 : 0.55 + 0.45 * pulse;
+          this.tag(ctx, this.sling ? 'MUEVETE CON EL DEDO AQUI' : 'MANTEN EL DEDO AQUI', W / 2, gy + 24 * this.zoom, this.hintT > 0 ? '#ffb02c' : '');
+          ctx.globalAlpha = 1;
         }
         ctx.fillStyle = this.driving ? 'rgba(255,255,255,0.10)' : 'rgba(0,0,0,0.12)';
         ctx.fillRect(0, gy + 2, W, this.H - gy - 2);
@@ -1520,49 +1515,81 @@
       ctx.restore();
     }
 
+    // MARCADOR: paneles claros, con los mismos colores que los menús
+    panel(ctx, x, y, w, h) {
+      const U = R.uiColors(R.look);
+      ctx.fillStyle = 'rgba(20,24,40,0.22)'; ctx.fillRect(x + 1, y + h, w - 2, 1);
+      ctx.fillStyle = U.edge; ctx.fillRect(x + 1, y, w - 2, h); ctx.fillRect(x, y + 1, w, h - 2);
+      ctx.fillStyle = U.hi; ctx.fillRect(x + 1, y + 1, w - 2, h - 2);
+      ctx.fillStyle = U.card; ctx.fillRect(x + 1.5, y + 1.5, w - 3, h - 3);
+      return U;
+    }
+    // cartel sobre el suelo: con una muestra de color si dice qué munición es
+    tag(ctx, str, x, y, color) {
+      const z = this.zoom, w = R.textWidth(str) + 9 + (color ? 6 : 0), W = this.W / z, x0 = Math.round(Math.max(3, Math.min(W - w - 3, x / z - w / 2))), y0 = Math.round(y / z);
+      ctx.save(); ctx.scale(z, z);
+      const U = this.panel(ctx, x0, y0, w, 13);
+      if (color) { ctx.fillStyle = U.ink; ctx.fillRect(x0 + 4, y0 + 4, 5, 5); ctx.fillStyle = color; ctx.fillRect(x0 + 4.5, y0 + 4.5, 4, 4); }
+      R.drawText(ctx, str, x0 + (color ? 11 : 5), y0 + 4, U.ink, 'left', 1, null);
+      ctx.restore();
+    }
+    // rótulo de dos líneas, debajo del marcador
+    say(ctx, W, a, b) {
+      const w = Math.min(W - 6, Math.max(R.textWidth(a), R.textWidth(b)) + 14), U = this.panel(ctx, Math.round((W - w) / 2), 42, w, 24);
+      R.drawText(ctx, a, W / 2, 47, U.title, 'center', 1, null);
+      R.drawText(ctx, b, W / 2, 56, U.ink, 'center', 1, null);
+    }
     drawHud(ctx, W, H) {
-      const left = Math.max(0, this.waveLen - this.waveT);
-      const m = Math.floor(left / 60), s = Math.floor(left % 60);
-      R.drawText(ctx, m + ':' + String(s).padStart(2, '0'), 5, 5, left < 6 ? '#ff6b6b' : '#ffffff', 'left', 2);
-
-      if (!this.lesson && !this.ended) {
-        const t = this.phase === 'recoge' ? 'RECOGIENDO...' : `OLEADA ${this.wave + 1}/${this.waves}`;
-        R.drawText(ctx, t, 5, 28, this.phase === 'recoge' ? '#f2c14e' : '#ffffff');
+      const left = Math.max(0, this.waveLen - this.waveT), m = Math.floor(left / 60), s = Math.floor(left % 60);
+      const LW = 52, RW = 76, U = this.panel(ctx, 3, 3, LW, this.lesson && this.phase !== 'recoge' ? 26 : 35), put = (t, x, y, c, al, z) => R.drawText(ctx, t, x, y, c, al, z, null);
+      put(m + ':' + String(s).padStart(2, '0'), 7, 7, left < 6 ? U.no : U.ink, 'left', 2);
+      put('ATM ' + Math.round(this.atm * 100) + '%', 7, 20, U.azul);
+      // oleadas: un cuadro por cada una
+      if (this.phase === 'recoge') put('RECOGIENDO', 7, 29, U.title);
+      else if (!this.lesson) {
+        put('OLA', 7, 29, U.soft);
+        for (let i = 0; i < this.waves; i++) {
+          ctx.fillStyle = U.edge; ctx.fillRect(21 + i * 8, 28.5, 6, 6);
+          ctx.fillStyle = i < this.wave ? U.gold : i === this.wave ? (Math.floor(this.time * 2) % 2 ? U.accentl : U.accent) : U.well; ctx.fillRect(21.5 + i * 8, 29, 5, 5);
+        }
       }
 
-      if (this.piece && !this.ended) {
-        const p = R.PIECES[this.piece], fixed = !USES[this.piece];
-        const t = p.hud + (!fixed ? ' ' + this.charge : this.piece === 'baliza' ? ': ' + R.MAT_INFO[this.bait].name.toUpperCase().normalize('NFD').replace(/[^A-Z ]/g, '') : '');
-        R.drawText(ctx, t, 5, this.lesson ? 28 : 37, fixed || this.charge > 0 ? '#ffd24d' : '#8a8478');
-      }
-
-      // bodega segmentada por material
-      const bw = 70, bx = W - bw - 5, by = 5;
-      ctx.fillStyle = this.fx.gulp > 0 ? '#ffffff' : '#14101c'; ctx.fillRect(bx - 1, by - 1, bw + 2, 8);
-      ctx.fillStyle = '#3a3444'; ctx.fillRect(bx, by, bw, 6);
+      // bodega segmentada por material, y debajo los puntos
+      const px = W - RW - 3, bx = px + 4, bw = RW - 8, by = 7;
+      this.panel(ctx, px, 3, RW, this.score ? 35 : 20);
+      ctx.fillStyle = this.fx.gulp > 0 ? U.accent : U.edge; ctx.fillRect(bx - 0.5, by - 0.5, bw + 1, 6);
+      ctx.fillStyle = U.well; ctx.fillRect(bx, by, bw, 5);
       let x = bx;
       for (const mt of R.MATS) {
         const w = Math.round(((this.cargo[mt] - this.fx.inAir(mt)) / this.capacity) * bw);
-        if (w > 0) { ctx.fillStyle = R.MAT_INFO[mt].color; ctx.fillRect(x, by, w, 6); x += w; }
+        if (w > 0) { ctx.fillStyle = R.MAT_INFO[mt].color; ctx.fillRect(x, by, w, 5); x += w; }
       }
       ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.fillRect(bx, by, x - bx, 1);
-      ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.fillRect(bx, by + 5, x - bx, 1);
-      R.drawText(ctx, 'BODEGA ' + (this.load - this.fx.inAir()) + '/' + this.capacity, W - 5, by + 10, '#ffffff', 'right');
+      ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.fillRect(bx, by + 4, x - bx, 1);
+      const has = this.load - this.fx.inAir(), full = has >= this.capacity;
+      put('BODEGA', bx, by + 8, full ? U.no : U.soft); put(has + '/' + this.capacity, bx + bw, by + 8, full ? U.no : U.ink, 'right');
       if (this.score) {
-        const sc = this.score, rec = sc.record && sc.record.pts;
-        R.drawText(ctx, String(Math.round(sc.shown)), W - 5, 25, '#ffd24d', 'right', 2);
-        if (sc.beat) R.drawText(ctx, 'NUEVO RECORD', W - 5, 38, Math.floor(this.time * 3) % 2 ? '#ffffff' : '#ffd24d', 'right');
-        else if (rec) R.drawText(ctx, 'RECORD ' + rec, W - 5, 38, '#d8ecff', 'right');
+        const sc = this.score, rec = sc.record && sc.record.pts, blink = sc.beat && Math.floor(this.time * 3) % 2;
+        put(String(Math.round(sc.shown)), bx + bw, 24, blink ? U.title : U.ink, 'right', 2);
+        if (sc.beat) { put('NUEVO', bx, 22, blink ? U.ink : U.title); put('RECORD', bx, 29, blink ? U.ink : U.title); }
+        else if (rec) { put('RECORD', bx, 22, U.soft); put(String(rec), bx, 29, U.soft); }
+        else put('PUNTOS', bx, 26, U.soft);
       }
-      R.drawText(ctx, 'ATM ' + Math.round(this.atm * 100) + '%', 5, 19, '#d8ecff');
+
+      if (this.piece && !this.ended) {
+        const p = R.PIECES[this.piece], fixed = !USES[this.piece], on = fixed || this.charge > 0;
+        const t = p.hud + (!fixed ? ' ' + this.charge : this.piece === 'baliza' ? ': ' + R.MAT_INFO[this.bait].name.toUpperCase().normalize('NFD').replace(/[^A-Z ]/g, '') : '');
+        const y = this.lesson || this.tipT > 0 ? 69 : 42; // debajo del rótulo, si lo hay
+        this.panel(ctx, 3, y, R.textWidth(t) + 9, 13); put(t, 8, y + 4, on ? U.title : U.soft);
+      }
 
       if (this.lesson && !this.ended) this.drawLesson(ctx, W);
       if (this.tipT > 0 && !this.ended) this.drawTip(ctx, W);
       if (this.ended && !this.reported) {
-        ctx.fillStyle = 'rgba(5,6,12,0.75)';
-        ctx.fillRect(0, H / 2 - 20, W, 34);
-        R.drawText(ctx, this.endReason, W / 2, H / 2 - 12, '#ffd24d', 'center', 2);
-        R.drawText(ctx, 'CARGANDO LA BODEGA...', W / 2, H / 2 + 4, '#ffffff', 'center');
+        const w = Math.min(W - 6, Math.max(R.textWidth(this.endReason, 2), 90) + 20);
+        this.panel(ctx, Math.round((W - w) / 2), Math.round(H / 2) - 20, w, 34);
+        put(this.endReason, W / 2, H / 2 - 12, U.title, 'center', 2);
+        put('CARGANDO LA BODEGA...', W / 2, H / 2 + 4, U.ink, 'center');
       }
     }
   }

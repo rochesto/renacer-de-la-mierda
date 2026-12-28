@@ -90,7 +90,8 @@ Android solo acepta actualizar la app si va firmada con la misma clave, así que
 index.html      pantallas y carga de scripts
 css/style.css   estilos de menús
 js/pixel.js     azar con semilla y fuente 3x5
-js/style.js     el aspecto: fondo, meteoritos, robot e imán, del óxido al mundo limpio
+js/style.js     el aspecto: meteoritos, robot e imán, del óxido al mundo limpio
+js/paisaje.js   el fondo de la lluvia: cielo, ciudad lejana y suelo
 js/buildings.js dibujo de edificios, suelo de la ciudad y habitantes
 js/machines.js  dibujo de las máquinas y del Taller, iconos de materiales, gestos y colores de los menús
 js/ending.js    la escena del final de cada ciudad

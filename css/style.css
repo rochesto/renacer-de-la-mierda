@@ -78,7 +78,7 @@ summary { cursor: pointer; color: var(--title); font-weight: 700; }
 
 /* ---------- pausa ---------- */
 #btn-pause { position: absolute; top: 0; left: 50%; width: 48px; height: 48px; margin-left: -24px; padding: 0; background: none; box-shadow: none; border: 0; display: flex; gap: 5px; align-items: center; justify-content: center; opacity: 0.85; }
-#btn-pause i { width: 6px; height: 18px; background: #fff; box-shadow: 0 0 0 2px #14161f; }
+#btn-pause i { width: 6px; height: 18px; background: var(--card); box-shadow: 0 0 0 2px var(--edge), 0 3px 0 2px rgba(20,24,40,0.25); }
 #pausa { background: var(--veil); justify-content: center; }
 
 /* ---------- taller ---------- */

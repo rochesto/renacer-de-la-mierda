@@ -494,17 +494,16 @@ La Baliza puede pedir también el material de una veta: salen el triple de meteo
 ## 5. Estilo ← *jugable en el prototipo*
 
 Pixel art de 16 bits con píxel fino: el mundo mide 180 px lógicos de ancho y cada uno se
-dibuja con 2×2 píxeles reales, escalado sin suavizado. Está en `js/style.js`, `js/buildings.js` y `js/machines.js`.
+dibuja con 2×2 píxeles reales, escalado sin suavizado. Está en `js/style.js`, `js/paisaje.js`, `js/buildings.js` y `js/machines.js`.
 
 **El mundo cambia con la partida.** Un solo valor, el *aspecto*, va de 0 a 1 y mueve todo a la vez:
 
 | | Óxido (0) | A mitad | Limpio (1) |
 |---|---|---|---|
-| Cielo | Marrón, con polvo y humo | Atardecer dorado | Azul |
-| Dibujo | Tramado | Menos tramado | Colores planos |
+| Cielo | Marrón, con polvo y humo; más oscuro arriba, para que se vean los meteoritos | Atardecer dorado | Azul |
 | Sol | Bajo y velado | Sube | Alto |
-| Ciudad del fondo | En ruinas, con una grúa | Cada edificio se levanta en su momento | Entera, con colinas verdes |
-| Suelo | Escombro y chapas | Losas sueltas y manchas de hierba | Losas y hierba con flores |
+| Ciudad del fondo | En ruinas, con una grúa | Cada edificio se levanta en su momento | Entera, con los colores de cada ciudad y árboles |
+| Suelo | Tierra polvorienta con vigas enterradas | Acera a trozos y manchas de hierba | Acera, hierba con flores y una tubería enterrada |
 | Robot | Con óxido, llama naranja | Menos óxido | Reluciente, llama azul |
 | Edificios | Cubiertos de polvo, con ventanas tapiadas y agujeros | Pintura apagada, primeras plantas | Colores vivos, cristal, plantas y placas solares |
 | Menús | Papel arena, marco marrón, botones ámbar apagado | Se aclaran y el marco se vuelve verde agua | Papel crema, marco celeste, botones ámbar |
@@ -531,7 +530,7 @@ azul pizarra en vez de negro (marrón al principio), esquinas redondas y sin tra
 | Edificios, 3ª tanda, los propios de cada ciudad: cúpula, estufa, faro, muelle, barco, monumento, vidrio, caldera, vivero y ensambladora | ✅ falta probarlo con gente |
 | Edificios, 4ª tanda, barrio y vida: bomberos, plaza, hospital, invernadero, molino, jardín, farolas, termas, teatro, acuario y depuradora | ✅ falta probarlo con gente |
 | Edificios, última tanda: estación, reloj, acueducto, observatorio, puerto, drones, generador, reactor, torre láser y placas solares. Las ruinas son muros claros a medias, con una viga del color de su función, y les crece hierba cuando el mundo mejora | ✅ falta probarlo con gente |
-| Lluvia: marcador, colores y ciudad del fondo. El cielo y la vista de lado se quedan | Pendiente |
+| Lluvia: marcador y rótulos en paneles claros, cielo sin tramado, ciudad del fondo y suelo nuevos. También cambia lo que se ve por la ventana del Taller, en el menú y en los finales | ✅ falta probarlo con gente |
 
 - **El plano (`js/plan.js`) solo dice dónde se dibuja cada casilla.** Las reglas, las misiones y las partidas siguen contando
   casillas y manzanas de 2 × 2: en Piedra, cada manzana es un barrio con 4 solares, entre calles curvas y con una plaza en medio.

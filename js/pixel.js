@@ -49,7 +49,7 @@
     return clean(str).length * 4 * s - s;
   };
 
-  R.drawText = function (ctx, str, x, y, color, align = 'left', s = 1, shadow = '#0a0b10') {
+  R.drawText = function (ctx, str, x, y, color, align = 'left', s = 1, shadow = '#242a3c') {
     str = clean(str);
     const w = str.length * 4 * s - s;
     if (align === 'center') x -= Math.floor(w / 2);

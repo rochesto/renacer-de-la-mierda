@@ -449,14 +449,13 @@
     cv.width = W * R.PX; cv.height = R.TOWN_H * R.PX;
     x.scale(R.PX, R.PX); x.imageSmoothingEnabled = false;
     if (!city.d.buildings.length) return cv;
-    x.fillStyle = R.soil[city.id]; x.fillRect(0, R.TOWN_H - 5, W, 5);
     for (const b of [...city.d.buildings].sort(byDepth)) {
       const rise = Math.floor((2 * city.n - 2 - b.c - b.r) / 2);
       R.blit(x, R.buildingSprite(b.type, b.state, city.skin(b), R.look, city.frozen(b)), W / 2 + (b.c - b.r) * (TW / 2) - SW / 2, R.TOWN_H - SH - rise + 1);
     }
     // algo fundido con el aire, para que los meteoritos y el robot se lean bien
     x.globalCompositeOperation = 'source-atop';
-    x.globalAlpha = 0.35;
+    x.globalAlpha = 0.22;
     x.fillStyle = R.haze; x.fillRect(0, 0, W, R.TOWN_H);
     return cv;
   };

@@ -60,7 +60,12 @@
           if (c >= 0) this.put(j * this.w + i, c, al);
         }
     }
-    rect(x, y, w, h, col, al) { this.draw(x, y, x + w, y + h, (a, b) => a >= x && a < x + w && b >= y && b < y + h, col, al); }
+    rect(x, y, w, h, col, al = 1) {
+      if (typeof col === 'function') { this.draw(x, y, x + w, y + h, (a, b) => a >= x && a < x + w && b >= y && b < y + h, col, al); return; }
+      if (!(col >= 0)) return;
+      const lo = (v, o) => Math.max(0, Math.ceil((v + o) * K - 0.5)), i1 = Math.min(this.w, Math.ceil((x + w + this.ox) * K - 0.5)), j1 = Math.min(this.h, Math.ceil((y + h + this.oy) * K - 0.5));
+      for (let j = lo(y, this.oy); j < j1; j++) for (let i = lo(x, this.ox); i < i1; i++) this.put(j * this.w + i, col, al);
+    }
     // forma con contorno de un píxel real
     shape(x0, y0, x1, y1, on, col, out) {
       const e = 1 / K;
@@ -134,7 +139,7 @@
 
   function makeMeteor(type, r, seed, t, ramps = RAMPS[type], ore) {
     const rnd = R.rng(seed), p = new Px(2 * r + 4, 2 * r + 4, r + 2, r + 2);
-    const C = rampAt(t, ramps), out = C[0], ramp = C.slice(1), k = 0.6 * smooth(t);
+    const C = rampAt(t, ramps), out = C[0], ramp = C.slice(1), k = 0; // colores lisos
     const all = (on, light) => p.shape(-r - 1, -r - 1, r + 1, r + 1, on, (x, y, b) => step(light(x, y), ramp, k, b), out);
     if (type === 'rock' || type === 'sand' || type === 'coal') {
       const a = rnd() * 6.3, c = rnd() * 6.3, holes = [];
@@ -328,207 +333,6 @@
     return p.canvas();
   }
 
-  // ---------- fondo ----------
-  const SKY = {
-    piedra: ['1c0f12 38181a 5e2a20 8c4526 bb6a30 e09a48 f3c87c', '2f6a86 4f8c94 86ac94 c4c88a f0d98a ffd27a ffb765', '1d49c8 2f78ea 4298f8 62b8ff 8cd4ff b8eaff e4faff'],
-    desierto: ['1a1014 38201c 684024 98642c c88c3c e8b458 f8d88c', '3c5c94 6c84a0 a49ca0 dcb48c fcc878 ffb860 ff9c58', '1c62c4 2c8ce4 50b4f0 88d4f4 c4eee8 fcecb8 ffdc88'],
-    costa: ['141418 2c2a2c 4a403a 78604c a8845c d0ac78 ecd4a0', '2c4c84 4c74a0 7c9cb0 b4bcb0 f0cc98 ffb488 ff9c84', '1454c4 2478e4 3ca0f4 64c4fc 98e0ff ccf4ff f4fff8'],
-    capital: ['0c0a12 1c1420 38202c 5c2c30 8c4034 c06840 eca860', '1c2848 34406c 5c5c8c 9c7c94 e0a48c ffc484 ffdca0', '1044b8 1c6ce4 389cf8 68c4ff a0e4ff d4f8ff f8fffc'],
-    helada: ['12121a 242430 3c3840 5c4c50 84685c b08c74 d8b898', '1c2c64 34509c 5c78bc 8c9ccc c0b4d4 e8c4cc ffd8c0', '143cac 2464dc 3c90f0 68b8fc 9cd8ff ccf0ff f4fdff'],
-  };
-  function cloud(p, x, y, s, ramp, k) {
-    const B = [[-20, 3, 6], [-12, -2, 9], [-2, -8, 12], [9, -3, 10], [19, 2, 7], [4, 2, 8]];
-    const inB = (a, b, [dx, dy, r]) => Math.hypot(a - x - dx * s, b - y - dy * s) <= r * s;
-    p.draw(x - 27 * s, y - 21 * s, x + 27 * s, y + 6 * s, (a, b) => b < y + 5 * s && B.some((q) => inB(a, b, q)), (a, b, d) => {
-      let L = -9;
-      for (const q of B) if (inB(a, b, q)) L = Math.max(L, 0.68 - ((a - x - q[0] * s) * 0.3 + (b - y - q[1] * s) * 0.42) / (q[2] * s) - (b - y) / (60 * s));
-      return step(L, ramp, k, d);
-    });
-  }
-
-  R.makeBackground = function (W, H, gy, t, theme) {
-    t = clamp(t);
-    const p = new Px(W, H), desert = theme === 'desierto', ice = theme === 'helada', coast = theme === 'costa', S = smooth(t), rnd = R.rng(4);
-    // el decorado está pensado para 180 px de ancho; en un mundo más ancho se reparte
-    const wide = W / 180, at = (x) => Math.round(x * wide), ox = Math.round((W - 180) / 2);
-    const all = (y0, y1, on, col, al) => p.draw(0, y0, W, y1, on, col, al);
-
-    // cielo
-    const sky = rampAt(t, SKY[theme] || SKY.piedra);
-    all(0, gy, null, (x, y, b) => step(y / gy + (noise(x, y, 26, 3) - 0.5) * 0.12 * S + (0.02 * Math.sin(x / 16) + 0.01 * Math.sin(x / 5)) * t, sky, S, b));
-    if (t < 0.45) for (let i = 0; i < 60; i++) p.rect(R.snap(rnd() * W), R.snap(rnd() * gy * 0.45), 0.5, 0.5, i % 3 ? 0xb88870 : 0xffe8c8, (0.45 - t) * 2);
-
-    // aurora: aparece cuando el cielo de la ciudad helada se abre
-    if (ice && t > 0.2) for (const [y0, col, ph] of [[58, 0x5cffb0, 0], [82, 0x8c9cff, 2]]) {
-      const mid = (x) => y0 + 13 * Math.sin(x / 27 + ph) + 5 * Math.sin(x / 11 + ph * 2);
-      p.draw(0, y0 - 45, W, y0 + 20, (x, y) => { const d = mid(x) - y; return d > 0 && d < 16 + 16 * noise(x, 3, 3, 40 + ph) && noise(x, 7, 2, 44 + ph) > d / 40; }, col, 0.34 * clamp((t - 0.2) * 2.5));
-      p.draw(0, y0 - 20, W, y0 + 20, (x, y) => Math.abs(y - mid(x)) < 0.6, mix(col, 0xffffff, 0.5), 0.5 * clamp((t - 0.2) * 2.5));
-    }
-
-    // sol: bajo y velado entre el polvo, alto y limpio al final
-    const sx = at(128) + 18 * t, sy = gy - 66 - (gy - 66 - 58) * t * t, sr = 21 - 7 * t, sun = key(t, '#f8d890', '#fff0b8', '#ffe03c');
-    p.ball(sx, sy, sr + 3, sr + 3, mix(sun, 0xffffff, 0.35), 0);
-    p.ball(sx, sy, sr, sr, sun, 0);
-    p.draw(sx - sr, sy, sx + sr, sy + sr, (x, y) => Math.hypot(x - sx, y - sy) < sr, (x, y, b) => (b < (S * (y - sy)) / sr * 0.7 ? sky[5] : -1));
-
-    const CL = key(t, pal('4a221e 6e3422 9a502a'), pal('d98a5c f3bb7c ffe6b0'), pal('8cc4f4 c8e8ff ffffff'));
-    if (!desert || t < 0.4) for (const [x, y, s] of [[26, 0.42, 1.3], [150, 0.33, 1.1], [80, 0.6, 0.8], [8, 0.2, 0.8]]) cloud(p, at(x), gy * y, s, CL, S);
-    else cloud(p, 30, gy * 0.3, 0.7, CL, S);
-
-    // columnas de humo que se apagan
-    if (t < 0.5 && !desert) for (const [x0, h] of [[30, 44], [156, 50]]) for (let i = 0; i < 26; i++) {
-      const q = i / 26, x = at(x0) + q * 34 + Math.sin(i) * 3, y = gy - h - i * 4, r = 4 + q * 9, a = (0.75 - q * 0.7) * (1 - 2 * t);
-      p.draw(x - r, y - r, x + r, y + r, (u, v) => Math.hypot(u - x, v - y) < r, (u, v, b) => (b < a ? (Math.hypot(u - x + 2, v - y + 2) < 2 + q * 6 ? 0x6e3422 : 0x2c1614) : -1));
-    }
-
-    const dune = (base, amp, k, ph, col, hi) => {
-      const top = (x) => gy - base - amp * Math.sin(x * k + ph) - amp * 0.35 * Math.sin(x * k * 2.3 + ph * 2);
-      all(gy - base - amp * 1.4, gy, (x, y) => y > top(x), (x, y, b) => { const d = y - top(x); return d < 1.5 || b < S * (0.6 - d / 14) ? hi : col; });
-    };
-    if (ice) for (const [x0, h, w] of [[at(20), 74, 52 * wide], [at(96), 58, 44 * wide], [at(160), 84, 58 * wide]]) p.draw(x0 - w, gy - h, x0 + w, gy, (x, y) => y > gy - h + (Math.abs(x - x0) * h) / w + (noise(x, y, 5, 71) - 0.5) * 7, (x, y, b) => { const d = y - (gy - h), snow = d < h * (0.35 + 0.3 * t) + (noise(x, y, 4, 72) - 0.5) * 22; const lit = x < x0 + (noise(x, y, 6, 73) - 0.5) * 10; return snow ? key(t, lit ? '#a89c98' : '#746c70', lit ? '#e8e4f0' : '#a8b4d8', lit ? '#ffffff' : '#b0d4fc') : key(t, lit ? '#544848' : '#3c3438', lit ? '#7484b0' : '#5c6898', lit ? '#74a4e4' : '#5484cc'); });
-    if (desert) dune(30, 8, 0.035, 1, key(t, '#7c4028', '#d09860', '#f0b860'), key(t, '#a05a34', '#e8b878', '#ffdc90'));
-
-    // La torre central de las máquinas. Su ojo vigila en rojo hasta que se fía de los humanos.
-    if (theme === 'capital') {
-      const cx = at(64), h = Math.min(118, gy - 34), C = rampAt(t, ['140e14 241820 382630 54383c', '3c4460 5c6484 8088a4 b0b4c4', '4c74b8 78a4e4 acd0fc e4f4ff']), top = gy - h;
-      const half = (y) => { const v = (gy - y) / h; return v > 0.72 ? 13 + (v - 0.72) * 22 : 11 + (0.72 - v) * 16; };
-      p.draw(cx - 26, top, cx + 26, gy, (x, y) => Math.abs(x - cx) < half(y), (x, y, b) => { const e = (x - cx) / half(y); return (y - top) % 11 < 0.6 || Math.abs(Math.abs(e) - 0.55) < 0.03 ? C[0] : step(0.6 - e * 0.45 + (noise(x, y, 5, 61) - 0.5) * 0.3 * S, C, S * 0.6, b); });
-      p.rect(cx - 0.5, top - 20, 1, 20, C[1]); p.rect(cx - 8, top - 9, 0.5, 9, C[1]); p.rect(cx + 7, top - 12, 0.5, 12, C[1]);
-      const eye = key(t, '#ff3c28', '#ffb84c', '#4cf0d0'), ey = top + 19;
-      p.draw(cx - 34, ey - 34, cx + 34, ey + 34, (x, y) => Math.hypot(x - cx, y - ey) < 34, (x, y, b) => (b < 0.55 * (1 - Math.hypot(x - cx, y - ey) / 34) ** 1.6 ? eye : -1), 0.6);
-      p.ball(cx, ey, 11, 11, C[0], 0); p.ball(cx, ey, 9, 9, eye, 0); p.ball(cx, ey, 5.5, 5.5, mix(eye, 0xffffff, 0.45), 0); p.ball(cx, ey, 2.6, 2.6, 0x14101c, 0); p.rect(cx - 4, ey - 5, 2, 2, 0xffffff);
-      for (let y = top + 44; y < gy - 4; y += 11) for (const d of [-7, -2, 3]) p.rect(cx + d, y, 3, 3, (y + d) % 3 < 1.4 ? eye : C[0]);
-      // cables hacia los lados
-      for (const d of [-1, 1]) p.draw(0, top + 30, W, gy, (x, y) => (x - cx) * d > 12 && Math.abs(y - (top + 34 + Math.abs(x - cx) * 0.25 + 9 * Math.sin((Math.abs(x - cx) / 46) * Math.PI % Math.PI))) < 0.4, C[0]);
-    }
-
-    // Edificios: cada uno está en ruinas hasta que la partida llega a su momento.
-    const city = (seed, C, mn, mx, near) => {
-      const r = R.rng(seed), [col, hi, lo, win] = C;
-      for (let x = -6; x < W;) {
-        const w = 13 + Math.floor(r() * 13), tall = r(), h = Math.round((mn + tall * (mx - mn)) * (x + w / 2 > ox + 62 && x + w / 2 < ox + 118 ? 0.7 : 1));
-        const when = 0.12 + r() * 0.7, ok = t >= when, top = gy - h, x0 = x, gone = (desert && r() < 0.5) || (near && ok), sd = Math.floor(x + 40), lit = R.rng(sd * 31 + seed);
-        x += w + Math.floor(r() * 8) - 2;
-        if (gone) continue; // lo ruinoso de delante se retira
-        const on = (a, b) => a >= x0 && a < x0 + w && (ok ? b >= top || (b >= top - 3 && a > x0 + 3 && a < x0 + w - 3) || (b >= top - 9 && a >= x0 + (w >> 1) - 0.5 && a < x0 + (w >> 1) + 0.5) : b > top + noise(a, b, 4, sd) * 18);
-        p.draw(x0, top - 9, x0 + w, gy, on, (a, b) => (a < x0 + 1.5 || !on(a, b - 0.5) ? hi : a > x0 + w * 0.7 ? lo : col));
-        if (ice) p.draw(x0, top - 3, x0 + w, gy, (a, b) => on(a, b) && !on(a, b - 1.5 - noise(a, 2, 2, 8) * 2.5), key(t, '#988c8c', '#e4e4f4', '#ffffff')); // nieve en los tejados
-        // hierros retorcidos en lo roto
-        if (!ok && h > 24) for (let i = 0; i < 3; i++) { const a = x0 + 3 + i * (w / 3), s = lit() - 0.5; for (let q = 0; q < 9; q += 0.5) p.rect(R.snap(a + s * q * 0.7), top + 3 + q, 0.5, 0.5, hi); }
-        for (let yy = top + 7; yy < gy - 4; yy += 6)
-          for (let xx = x0 + 3; xx < x0 + w - 3; xx += 4) {
-            const l = lit() < (ok ? 0.5 : 0.07);
-            p.draw(xx, yy, xx + 2, yy + 3, (a, b) => a >= xx && a < xx + 2 && b >= yy && b < yy + 3 && on(a, b), l ? win : hi);
-          }
-      }
-    };
-    city(5, [key(t, '#7c4028', '#a8988c', '#5c9fe0'), key(t, '#a05a34', '#d0bc9c', '#8cc8f4'), key(t, '#663020', '#8c8080', '#4684c8'), key(t, '#f3b45c', '#fff0b8', '#fff6b0')], 40, 92);
-
-    // la grúa trabaja mientras queda ciudad por levantar
-    if (t < 0.85 && !desert) {
-      const c = key(t, '#40201a', '#6a5a50', '#4870b0'), l = key(t, '#5e2a20', '#8a7a68', '#80b0e0');
-      p.rect(ox + 118, gy - 96, 4, 96, c); p.rect(ox + 84, gy - 96, 58, 3, c); p.rect(ox + 136, gy - 93, 6, 6, c); p.rect(ox + 119, gy - 106, 2, 10, c);
-      p.draw(ox + 84, gy - 107, ox + 142, gy - 95, (x, y) => Math.abs(y - (gy - 106 + Math.abs(x - ox - 120) * (x < ox + 120 ? 0.29 : 0.5))) < 0.5 && y < gy - 95, c);
-      p.draw(ox + 118, gy - 93, ox + 122, gy, (x, y) => Math.abs(((y - x * 1.7) % 7 + 7) % 7) < 0.6, l);
-      p.rect(ox + 90, gy - 93, 0.5, 18, c); p.rect(ox + 87, gy - 75, 7, 4, c); p.rect(ox + 87, gy - 75, 7, 0.5, l);
-    }
-    if (t < 0.85) city(9, [key(t, '#34191a', '#6e6a58', '#5c9fe0'), key(t, '#54281f', '#98906e', '#8cc8f4'), key(t, '#281214', '#565648', '#4684c8'), key(t, '#ff8c3c', '#ffd27a', '#fff6b0')], 14, 40, true);
-
-    // colinas que reverdecen
-    if (coast) {
-      // el mar llega hasta los edificios; agua turbia al principio y turquesa al final
-      const sh = gy - 27, SEA = rampAt(t, ['1c2424 2c3834 445044 5c6c58 8c8c6c', '1c4468 2c6888 4490a4 78b8b8 f4d8a8', '0c58b0 1484d4 24b4e4 68e0ec f0ffff']);
-      all(sh, gy, null, (x, y, b) => { const d = (y - sh) / 27; return Math.sin(x / (3 + d * 7) + y * 1.9 + noise(x, y * 3, 9, 51) * 7) > 0.93 - d * 0.1 ? SEA[4] : step(0.2 + d * 0.55 + (noise(x, y * 2.5, 6, 52) - 0.5) * 0.3, SEA.slice(0, 4), 0.5, b); });
-      p.rect(0, sh, W, 0.5, SEA[4], 0.7);
-      if (t < 0.5) { // barco hundido
-        const bx = at(38), by = gy - 10, rust = key(t, '#6e3422', '#9c5c40', '#9c5c40');
-        p.draw(bx - 16, by - 16, bx + 18, by, (x, y) => y < by - Math.sin(x) * 0.4 && y > by - 5 - (x - bx + 16) * 0.32 && x > bx - 14 && x < bx + 14 - (by - y) * 0.4, (x, y) => (y < by - 4 - (x - bx + 16) * 0.32 ? key(t, '#a05a34', '#d08c64', '#d08c64') : noise(x, y, 2.4, 53) > 0.6 ? 0x3c2018 : rust));
-        p.rect(bx + 1, by - 19, 5, 8, rust); p.rect(bx + 1, by - 19, 5, 1, 0xa87858);
-      } else for (const [x0, q, sc] of [[34, 15, 1], [150, 19, 0.7], [96, 21, 0.5]]) { // veleros
-        const x = at(x0), y = gy - q;
-        p.draw(x - 8 * sc, y - 2 * sc, x + 8 * sc, y + 2 * sc, (a, b) => Math.abs(a - x) < (7 - (b - y) / sc) * sc && b >= y - 1 * sc && b < y + 1.5 * sc, 0xd84848);
-        p.draw(x - 8 * sc, y - 16 * sc, x + 8 * sc, y, (a, b) => b < y - 1.5 * sc && (a > x + 0.5 ? (a - x) / sc < (b - y + 15 * sc) / sc * 0.45 : a < x - 0.5 && (x - a) / sc < (b - y + 12 * sc) / sc * 0.4), (a) => (a > x ? 0xffffff : 0xffe4b8));
-      }
-      dune(4, 2.5, 0.05, 2, key(t, '#5c4a38', '#d0b080', '#ffe4a8'), key(t, '#7c6448', '#f0d4a0', '#fff4d0'));
-      if (t > 0.4) for (const x0 of [12, 170]) { // palmeras
-        const x = at(x0), y = gy, h = 26 * clamp((t - 0.4) * 3);
-        p.draw(x - 5, y - h, x + 5, y, (a, b) => Math.abs(a - x - Math.sin((y - b) / 16) * 3) < 0.9, (a, b) => (Math.floor(b) % 3 ? 0xa8703c : 0x7c4c28));
-        const cx = x + Math.sin(h / 16) * 3, cy = y - h;
-        for (let i = 0; i < 7; i++) { const an = -2.9 + i * 0.44; for (let q = 0; q < 10; q += 0.4) p.rect(R.snap(cx + Math.cos(an) * q), R.snap(cy + Math.sin(an) * q * 0.7 + q * q * 0.06), 1, 1, i % 2 ? 0x2c9c4c : 0x58d058); }
-      }
-    } else if (desert) dune(13, 6, 0.05, 4, key(t, '#5e3020', '#c08848', '#f0a848'), key(t, '#8c5030', '#e0b068', '#ffd078'));
-    else if (ice) {
-      dune(14, 7, 0.06, 1, key(t, '#544a4c', '#b4bcdc', '#c4e4ff'), key(t, '#847678', '#e8e8f8', '#ffffff'));
-      dune(5, 5, 0.1, 3, key(t, '#40383c', '#94a4cc', '#98ccfc'), key(t, '#6c6064', '#d4dcf0', '#f0faff'));
-      for (let i = 0; i < Math.floor(11 * wide); i++) { // abetos
-        const x = 4 + i * 17 + rnd() * 9, h = 11 + rnd() * 9, y = gy - 3;
-        if (x > ox + 60 && x < ox + 122) continue;
-        p.draw(x - 6, y - h, x + 6, y + 3, (a, b) => { const v = (b - y + h) / h; return v >= 0 && v < 1 && Math.abs(a - x) < (((v * 3) % 1) * 0.55 + 0.25 + v * 0.7) * 3; }, (a, b) => { const v = ((b - y + h) / h * 3) % 1; return v < 0.32 && a < x + 1 ? key(t, '#a49894', '#e8ecf8', '#ffffff') : key(t, '#2c2826', '#2c5c5c', '#1c8c74'); });
-        p.rect(x - 0.5, y, 1, 3, key(t, '#241c1a', '#4c3430', '#7c4c34'));
-      }
-    } else if (t > 0.25) {
-      const g = clamp((t - 0.25) / 0.5);
-      dune(20 * g - 6, 7, 0.07, 1, key(t, '#54281f', '#8c9850', '#3aa85a'), key(t, '#54281f', '#b4b860', '#7fdc5a'));
-      dune(10 * g - 5, 5, 0.11, 3, key(t, '#34191a', '#6c7c40', '#1f7f58'), key(t, '#34191a', '#98a450', '#3fb868'));
-    }
-
-    // Suelo: escombro que se va cubriendo de bloques nuevos (aquí va el dedo)
-    const D = ice ? key(t, pal('141216 262228 3c343a 584a4c 80706c'), pal('1c2444 34406c 54649c 7c90c4 b4c4e4'), pal('143478 2454a8 3c80d4 68b0f4 b0e0ff')) : key(t, pal('1f1210 3c211a 613825 8c5730 b88246'), pal('2a1c14 4c3420 76552c a07c3c c8a656'), pal('4a2418 6e3820 96562c c07c3c e0a050'));
-    all(gy, H, null, (x, y, b) => step(0.9 - ((y - gy) / Math.max(58, (H - gy) * 0.8)) * 0.9 + (noise(x, y, 7, 2) - 0.5) * 0.35 + (noise(x, y, 2, 6) - 0.5) * 0.28, D, 0.8, b));
-    for (let i = 0; i < 34 * wide * wide; i++) {
-      const x = Math.floor(rnd() * W), y = gy + 5 + Math.floor(rnd() * (H - gy - 8)), w = 2 + rnd() * 5, c = D[3 + (i % 2)];
-      p.plate(x, y, w, Math.max(1.5, w * 0.45), [mix(c, 0, 0.35), c, mix(c, 0xffffff, 0.3)], 0.3, D[0], 0.5);
-    }
-    if (t < 0.6) for (const [x, w] of [[at(20), 30], [at(120), 36]]) {
-      p.plate(x, gy + 35, w, 8, 0x7a5a48, 0, D[0], 0.5);
-      p.draw(x, gy + 35, x + w, gy + 43, (a, b) => a > x + 0.5 && a < x + w - 0.5 && noise(a, b, 2.5, 31) > 0.6, 0xb0522a);
-      p.rect(x + 1, gy + 35, w - 2, 0.5, 0xb89070);
-      for (let q = x + 3; q < x + w - 2; q += 6) p.rect(q, gy + 38.5, 1, 1, 0x2a1814);
-    }
-    const T = ice ? pal('3468b8 68a8ec a4d8ff f0fcff').map(hex) : theme === 'capital' ? pal('3c4c78 6c80b4 a4bce4 f0f8ff').map(hex) : coast ? pal('1c6c94 38a4bc 8cdcd8 f0fff4').map(hex) : desert ? pal('8a5424 d89848 f4c070 ffe4a0').map(hex) : pal('5a2c1c a0582c d98a3c ffc46a').map(hex);
-    const B = T.map((c, i) => key(t, css(mix(D[Math.min(4, i + 1)], c, 0.4)), css(mix(D[Math.min(4, i + 1)], c, 0.7)), css(c)));
-    for (let j = 0; gy + j * 13 < H; j++)
-      for (let i = -1; i < Math.ceil(W / 16) + 1; i++) {
-        if (rnd() > (t - 0.3) * 1.55) continue; // cada losa se coloca en su momento
-        const x = i * 16 + (j % 2) * 8, y = gy + j * 13;
-        p.rect(x, y, 16, 13, B[0]); p.rect(x, y, 15.5, 12, B[1]); p.rect(x + 0.5, y, 14.5, 11, j < 3 ? B[2] : mix(B[1], B[2], 0.4));
-        p.rect(x + 0.5, y, 14.5, 1, j < 3 ? B[3] : B[2]); p.rect(x + 0.5, y, 0.5, 11, j < 3 ? B[3] : B[2]);
-        p.rect(x + 10, y + 6, 2, 1.5, B[1]); p.rect(x + 3, y + 4, 2.5, 0.5, j < 3 ? B[3] : B[2]); p.rect(x + 6, y + 8.5, 1, 1, B[1]);
-      }
-    p.rect(0, gy, W, 0.5, key(t, '#e8b468', '#dcd070', '#ffe4a0'));
-
-    // la hierba (o los brotes, en el desierto) avanza a manchas
-    const cover = ice ? 0.55 + t * 0.6 : clamp((t - 0.12) * 1.5), G = ice ? pal('88bcf0 b8dcfc e8f6ff ffffff') : desert ? pal('a07838 d8b058 f0d880') : pal('1f6a38 2fa83c 7fe83c d0ff7a');
-    const gc = ice ? G.map((c, i) => key(t, ['#5c5254', '#80746f', '#a49890', '#c8bcb0'][i], ['#7c90c0', '#a8b8dc', '#d4dcf0', '#f4f4fc'][i], c)) : G.map((c, i) => key(t, ['#4c5c28', '#6c7c30', '#94a83c', '#c8c860'][i], ['#4c6c30', '#6c9038', '#9cc048', '#dcdc70'][i], c));
-    if (!desert && !coast && cover > 0) {
-      const has = (x) => noise(x, 9, 9, 14) < cover * 1.05;
-      all(gy, gy + 9, (x, y) => has(x) && y < gy + 5 + noise(x, 1, 1.4, 3) * 3.4, (x, y) => { const d = y - gy; return d < 0.5 ? gc[3] : d < 2.5 ? gc[2] : d < 4 + noise(x, 4, 1.2, 5) * 2 ? gc[1] : gc[0]; });
-      for (let x = 0; x < W; x += 0.5) if (!ice && has(x) && rnd() < 0.7) { const h = R.snap(rnd() * 2.4); p.rect(x, gy - h, 0.5, h, gc[1 + Math.floor(rnd() * 3)]); }
-      if (t > 0.55 && !ice) for (let i = 0; i < 26 * (t - 0.4); i++) {
-        const x = Math.floor(rnd() * W), y = gy + 1.5 + Math.floor(rnd() * 3), c = [0xffffff, 0xffd03c, 0xff6a8c][i % 3];
-        p.rect(x - 0.5, y, 1.5, 0.5, c); p.rect(x, y - 0.5, 0.5, 1.5, c); p.rect(x, y, 0.5, 0.5, 0xfff0a0);
-      }
-    } else if (desert || coast) for (let i = 0; i < 9 * cover; i++) {
-      const x = 6 + Math.floor(rnd() * (W - 12)), h = 3 + rnd() * 3;
-      for (const [d, q] of [[-1.5, 0.6], [0, 1], [1.5, 0.7]]) for (let v = 0; v < h * q; v += 0.5) p.rect(R.snap(x + (d * v) / h), R.snap(gy - v), 0.5, 0.5, v > h * q - 1 ? 0xb8e05c : 0x4c9848);
-    }
-    return p.canvas();
-  };
-
-  // cráter que se queda marcado en el suelo
-  R.stampCrater = function (bg, x, gy, r) {
-    const c = bg.getContext('2d');
-    c.setTransform(K, 0, 0, K, 0, 0);
-    x = Math.round(x);
-    for (let d = 0; d < 3; d += 0.5) {
-      const w = R.snap((r * 2 + 1) * Math.sqrt(1 - (d / 3) ** 2));
-      c.fillStyle = d < 1 ? '#1a100e' : '#3a2218';
-      c.fillRect(x - w, gy + d, w * 2, 0.5);
-    }
-    c.fillStyle = '#c89058';
-    c.fillRect(x - r * 2 - 2, gy - 0.5, 1.5, 0.5); c.fillRect(x + r * 2 + 1, gy - 0.5, 1.5, 0.5);
-  };
-
   // herramientas para los demás dibujos (edificios, máquinas, iconos)
   R.art = { Px, key, pal, step, noise, mix, hex, css, clamp, smooth, rampAt, makeMeteor };
 
@@ -564,8 +368,7 @@
     };
     R.shieldSprites = {};
     // lo que está lejos se funde con el aire de cada momento
-    R.haze = css(key(t, '#5e2a20', '#d8b078', '#9cd0f4'));
-    R.soil = { piedra: css(key(t, '#3c211a', '#76702c', '#2f9a4c')), desierto: css(key(t, '#54301c', '#c08848', '#f0a848')), helada: css(key(t, '#80746f', '#d4dcf0', '#f0faff')), costa: css(key(t, '#5c4a38', '#d0b080', '#ffe4a8')), capital: css(key(t, '#38303c', '#7c8068', '#4cac64')) };
+    R.haze = css(key(t, '#c09470', '#e4cc9c', '#c8ecfc'));
     R.shieldColor = css(key(t, '#ffd860', '#9cf0c0', '#3cf0ff'));
   };
   R.shieldSprite = (r) => R.shieldSprites[r] || (R.shieldSprites[r] = makeShield(r, current));

@@ -486,18 +486,21 @@
 
   // ---------- colores de los menús ----------
   let themed = -1;
+  const UI = {
+    bg: ['#d8c09c', '#d8dcc8', '#cfe6ee'], card: ['#f0e2c8', '#f6ecd2', '#fbf2dc'], well: ['#faf0dc', '#fdf6e6', '#fffaf0'],
+    edge: ['#7c5640', '#54727e', '#4c88a4'], hi: ['#b48860', '#98bcb4', '#8cc8dc'], shine: ['#e0c094', '#d0e6dc', '#d0f0f8'],
+    ink: ['#3a2a22', '#322e34', '#2a3142'], soft: ['#5a4434', '#565260', '#4a566c'], title: ['#8a3010', '#a0401a', '#a8441c'],
+    accent: ['#e4a860', '#f0b860', '#f8c860'], accentd: ['#8c5428', '#a86c2c', '#c08430'], accentl: ['#f8d4a0', '#fce0a4', '#ffe8a4'],
+    gold: ['#c88428', '#d4922a', '#e0a02c'], ok: ['#2c6838', '#246e3e', '#1c7444'], no: ['#a42c24', '#ac2e28', '#b4302c'],
+    oro: ['#6c4004', '#744806', '#7c5006'], azul: ['#1c4c6c', '#225e86', '#1c6494'],
+  };
+  let uiK = -1, uiC;
+  R.uiColors = (look) => { const t = quant(look); if (t !== uiK) { uiK = t; uiC = {}; for (const k in UI) uiC[k] = css(key(t, ...UI[k])); } return uiC; };
   R.applyTheme = function (el, look) {
     const t = quant(look);
     if (t === themed) return;
     themed = t;
-    const v = {
-      bg: ['#d8c09c', '#d8dcc8', '#cfe6ee'], card: ['#f0e2c8', '#f6ecd2', '#fbf2dc'], well: ['#faf0dc', '#fdf6e6', '#fffaf0'],
-      edge: ['#7c5640', '#54727e', '#4c88a4'], hi: ['#b48860', '#98bcb4', '#8cc8dc'], shine: ['#e0c094', '#d0e6dc', '#d0f0f8'],
-      ink: ['#3a2a22', '#322e34', '#2a3142'], soft: ['#5a4434', '#565260', '#4a566c'], title: ['#8a3010', '#a0401a', '#a8441c'],
-      accent: ['#e4a860', '#f0b860', '#f8c860'], accentd: ['#8c5428', '#a86c2c', '#c08430'], accentl: ['#f8d4a0', '#fce0a4', '#ffe8a4'],
-      gold: ['#c88428', '#d4922a', '#e0a02c'], ok: ['#2c6838', '#246e3e', '#1c7444'], no: ['#a42c24', '#ac2e28', '#b4302c'],
-      oro: ['#6c4004', '#744806', '#7c5006'], azul: ['#1c4c6c', '#225e86', '#1c6494'],
-    };
+    const v = UI;
     for (const k in v) el.style.setProperty('--' + k, css(key(t, ...v[k])));
     const g = key(t, ...v.bg); el.style.setProperty('--veil', `rgba(${g >> 16},${(g >> 8) & 255},${g & 255},0.9)`);
     // pared para el fondo de los paneles: placas grandes, con la junta marcada
