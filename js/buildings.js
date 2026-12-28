@@ -101,6 +101,22 @@
   // placas solares echadas sobre la azotea
   const solar = (p, by, h, a, b, A, B, t) => { const [x, y] = on(by, h, a, b), C = tones([0x34589c, 0x5c8cd0, 0xa8c8ec, 0xffffff], t); plane(p, x, y - 0.8, A, B, (u, v) => (u < 0.4 || v < 0.4 ? C[3] : u % 2.2 < 0.4 || v % 2.2 < 0.4 ? C[2] : (u + v) % 5 < 1.4 ? C[1] : C[0])); };
 
+  // metal limpio, de sombra a luz, y nave de máquinas: zócalo, franja del color de su función y muro liso
+  const METAL = [0x8494a8, 0xb4c0cc, 0xdce4ea, 0xfafcfd];
+  const hull = (p, t, by, s, h, skin, kind, parts = [], partsR = []) => {
+    const W = tones(SKIN[skin], t), K = dust(HUE[kind], t), L = plain(W[0], t), D = plain(W[1], t, 4);
+    const f = (wall, c, dark) => (u, v, b) => (v < 0.7 ? mix(c, INK, 0.25) : v > h - 0.7 ? (dark ? W[0] : W[2]) : v > h - 2.4 && v < h - 1.2 ? (dark ? mix(K, INK, 0.2) : K) : wall(u, v, b));
+    prism(p, CX, by, s, s, h, over(f(L, W[0], false), ...parts), over(f(D, W[1], true), ...partsR), (a, b) => (a < 0.8 || b < 0.8 || a > s - 0.8 || b > s - 0.8 ? W[2] : a < 1.6 || b < 1.6 ? mix(W[1], INK, 0.2) : mix(W[0], 0x9aa4ac, 0.35)));
+    return W;
+  };
+  // aro alrededor de un cilindro con centro de base en (x, y)
+  const hoop = (p, x, y, r, v, w, col) => p.draw(x - r - 1, y - v - 2, x + r + 1, y - v + r, (a, b) => { const e = (a - x) / (r + 0.3); return Math.abs(e) <= 1 && Math.abs(b - (y - v + (r / 2) * Math.sqrt(1 - e * e))) < w; }, col);
+  // chimenea corta, con boca oscura y aro del color de la función
+  const stack = (p, x, y, r, h, t, kind) => { tube(p, x, y, r, h, tones(METAL, t), 0, () => 1, dust(0x3c4458, t)); hoop(p, x, y, r, h - 1.6, 0.6, dust(HUE[kind], t)); };
+  // depósito de cristal con líquido y tapa de metal
+  const tank = (p, x, y, r, h, C, t) => { const M = tones(METAL, t), L = tones(C, t); tube(p, x, y, r, h, L, 0, () => 1, M[3]); p.draw(x - r, y - h, x + r, y, (a, b) => Math.abs(a - x + r * 0.5) < 0.5 && b > y - h + 1.5 + r / 3 && b < y - 1, mix(L[L.length - 1], 0xffffff, 0.6)); hoop(p, x, y, r, 0.4, 0.6, M[2]); hoop(p, x, y, r, h, 0.6, M[2]); };
+  const WATER = [0x2c78a8, 0x44a4d0, 0x74cce8, 0xc4f0fa];
+
   // ---------- edificios ----------
   const DRAW = {
     // skin: de 0 a 3, los colores de la casa; con 10 más, los artistas le han pintado un mural
@@ -141,135 +157,122 @@
     },
 
     planta(p, t) {
-      const S = smooth(t), k = 0.4 + S * 0.4;
-      const M = ramp(t, '34302e 54504a 7c7466 a4987e ccbc98', '343c50 566478 8090a0 acbcc4 dce8e4', '3c5490 6c8cc8 a4c4ec d4e8fc ffffff');
-      const G = ramp(t, '4c1c54 7c3078 b04c94 d880ac', '541c74 8c34a4 c454cc f090e4', '6420a4 a040e0 d874ff f8b8ff'), Y = key(t, '#c8902c', '#f0b838', '#ffd03c');
-      slab(p, t, 12.5);
-      const by = BY - 1.5;
-      const hazard = (u, v) => (v > 1 && v < 2 ? (Math.floor((u + v) / 1.2) % 2 ? 0x201820 : Y) : -1);
-      prism(p, CX, by - 0.5, 11.5, 11.5, 3, over((u, v, b) => step(0.6, M, k, b), hazard), over((u, v, b) => step(0.35, M, k, b), hazard), (a, b, d) => (a % 3 < 0.5 || b % 3 < 0.5 ? M[1] : step(0.6 + (noise(a, b, 2, 8) - 0.5) * 0.3 * S, M, k, d)));
-      // torre de refrigeración
-      tube(p, CX - 3.5, by - 10.5, 5.4, 14.5, M, k, (v) => 1 - 0.75 * v + 0.62 * v * v, 0x2a2030);
-      p.ball(CX - 3.5, by - 25.2, 3.7, 1.5, G[1], 0); p.ball(CX - 3.2, by - 24.9, 2.8, 1, G[2], 0);
-      for (const v of [4, 9]) p.draw(CX - 9, by - 24, CX + 2, by - 8, (x, y) => { const r = 5.4 * (1 - 0.75 * v / 14.5 + 0.62 * (v / 14.5) ** 2), e = (x - CX + 3.5) / r; return Math.abs(e) <= 1 && Math.abs(y - (by - 10.5 - v + (r / 2) * Math.sqrt(1 - e * e))) < 0.4; }, v === 4 ? Y : M[1]);
-      // depósito de gas con su nivel
-      tube(p, CX + 5.5, by - 6.5, 3, 7, G, k);
-      p.ball(CX + 5.5, by - 13.5, 3, 2.4, G, k);
-      p.rect(CX + 3.6, by - 13, 0.5, 5, 0xffffff, 0.7);
-      p.rect(CX + 3, by - 8.4, 5, 0.5, M[1]);
-      // tubería y luces
-      p.rect(CX - 0.5, by - 8.5, 4, 1.5, M[3]); p.rect(CX - 0.5, by - 7.5, 4, 0.5, M[1]);
-      for (const [x, y] of [[-6, -3.6], [-4, -2.6], [4, -2.6]]) p.rect(CX + x, by + y - 1.4, 1, 1, 0x5ff4ff);
+      const by = BY - 2, M = tones(METAL, t), K = dust(HUE.vida, t), glow = key(t, '#a8745c', '#90d8b0', '#7cf0c0'), leaf = t > 0.45;
+      base(p, t, 12.5, false);
+      hull(p, t, by, 11.5, 5, 'gris', 'vida', [(u, v) => (v < 2.4 ? glass(u, v, 6.6, 0.9, 3.4, 1.4, M[3], 1, t) : -1)], [(u, v) => (v < 2.4 ? glass(u, v, 2, 0.9, 3.4, 1.4, M[3], 2, t, true) : -1)]);
+      // torre de aire: cintura estrecha, dos aros y la boca encendida
+      const x = CX - 3.6, y = by - 11, wide = (v) => 1 - 0.8 * v + 0.66 * v * v;
+      tube(p, x, y, 5.4, 15, M, 0, wide, M[1]);
+      p.ball(x, y - 15, 3.9, 1.7, dust(0x3c4c60, t), 0); p.ball(x, y - 15, 2.9, 1.1, glow, 0);
+      for (const [v, c] of [[3, K], [12.6, K]]) { const r = 5.4 * wide(v / 15); hoop(p, x, y, r, v, 0.75, c); }
+      // depósito de cristal donde se junta el aire bueno
+      tank(p, CX + 5.6, by - 6.6, 3.1, 8, [0x3c9c7c, 0x5cc49c, 0x94e4c0, 0xd4f8e8], t);
+      p.ball(CX + 5.6, by - 15, 1.2, 0.9, K, 0);
+      p.rect(CX - 0.5, by - 9, 3.5, 1, M[3]); p.rect(CX - 0.5, by - 8, 3.5, 0.5, M[0]);
+      bush(p, ...on(by, 5, 2, 9.6), 1.4, t, leaf ? 0xff8cb0 : 0); bush(p, ...on(by, 5, 2, 2), 1.3, t);
     },
 
     // máquinas de la fábrica: el nivel (1 a 3) les suma cuerpo y chimeneas
     prensa(p, t, lv) {
-      const k = 0.4, by = BY - 1.5, n = lv || 1, M = STEEL(t), Y = ramp(t, '6c3414 a0541c c87428 e09a48', 'a87418 d89c28 f4c040 ffe07c', 'c88c10 f0b01c ffd03c fff090');
-      slab(p, t, 12.5);
-      prism(p, CX, by, 11, 11, 3 + n, (u, v, b) => (v > 1 && v < 2 ? (Math.floor((u + v) / 1.2) % 2 ? 0x201820 : Y[2]) : step(0.6, M, k, b)), (u, v, b) => (v > 1 && v < 2 ? (Math.floor((u + v) / 1.2) % 2 ? 0x201820 : Y[1]) : step(0.35, M, k, b)), M[3]);
-      const y = by - 3 - n;
-      for (const [x, d] of [[-8, 5.5], [0, 9.5], [8, 5.5], [0, 1.5]]) prism(p, CX + x, y - d + 1, 1, 1, 12, M[3], M[1], M[4]);
-      // bloques hechos y pistón
-      prism(p, CX, y - 3, 3.5, 3.5, 2.5, 0xa89880, 0x74685c, 0xc8b8a0);
-      prism(p, CX, y - 8, 3, 3, 3.5, M[4], M[2], M[4]);
-      prism(p, CX, y - 11.5 + 2, 9.5, 9.5, 3, Y[2], Y[1], (a, b, d) => (a % 4 < 0.6 ? Y[1] : step(0.75, Y, k, d)));
-      if (n > 1) prism(p, CX - 4, y - 16, 3, 3, 3, M[3], M[1], M[4]);
-      if (n > 2) { prism(p, CX + 5, y - 15.5, 3, 3, 5, 0xc43044, 0x8c1c34, 0xff8478); p.rect(CX + 3.5, y - 18, 3, 0.5, 0xffffff); }
+      const n = lv || 1, by = BY - 2, h = 4 + n, M = tones(METAL, t), K = tones([0xc86830, 0xff8a4c, 0xffb488], t), y = by - h, stone = tones([0x988c80, 0xb8aca0, 0xdcd4c8], t);
+      base(p, t, 12.5, false);
+      hull(p, t, by, 11, h, 'arena', 'trabajo', [(u, v) => (v < h - 2.6 ? glass(u, v, 1.6, 1, 2.6, h - 4.2, M[3], 3, t) : -1)], [(u, v) => (v < h - 2.6 && u > 5 && u < 9 ? (u < 5.5 || u > 8.5 ? M[3] : Math.floor(v * 2) % 2 ? stone[0] : stone[1]) : -1)]);
+      // cuatro guías, el bloque recién hecho y la maza
+      for (const [x, d] of [[0, 9.5], [-8, 5.5], [8, 5.5]]) prism(p, CX + x, y - d + 1, 1, 1, 11.5, M[2], M[0], M[3]);
+      prism(p, CX, y - 2.6, 4, 4, 2.6, stone[1], stone[0], stone[2]);
+      prism(p, CX, y - 7.4, 3, 3, 3.6, M[2], M[0], M[3]);
+      prism(p, CX, y - 9.8, 9.5, 9.5, 3, (u, v) => (v < 1 ? K[0] : Math.floor((u + v) / 1.6) % 4 ? K[1] : M[3]), (u, v) => (v < 1 ? mix(K[0], INK, 0.2) : Math.floor((u + v) / 1.6) % 4 ? K[0] : M[2]), (a, b) => (a < 0.8 || b < 0.8 || a > 8.7 || b > 8.7 ? K[2] : K[1]));
+      prism(p, CX, y - 1.5, 1, 1, 11.4, M[3], M[1], M[3]);
+      if (n > 1) prism(p, CX - 3, y - 15.2, 3, 3, 2.6, M[2], M[0], M[3]);
+      if (n > 2) prism(p, CX + 4, y - 15.6, 3, 3, 4, (u, v) => (v > 1.4 && v < 2.6 ? K[1] : M[2]), (u, v) => (v > 1.4 && v < 2.6 ? K[0] : M[0]), M[3]);
     },
     horno(p, t, lv) {
-      const n = lv || 1, by = BY - 1.5, h = 8 + n, B = ramp(t, '4c241c 743828 9c5034 b86c48', '6c2c20 9c4430 c8644c e08c6c', '8c3428 c85040 ec7860 ffa48c'), dark = darker(B, 0.28), M = STEEL(t);
-      const brick = (C) => (u, v) => { const q = Math.floor(v / 1.5); return v % 1.5 < 0.5 || (u + (q % 2) * 1.5) % 3 < 0.5 ? C[0] : C[1 + ((Math.floor((u + (q % 2) * 1.5) / 3) * 7 + q * 3) % 3)]; };
-      const mouth = (u, v) => { const q = Math.hypot((u - 5.5) / 3.4, Math.max(0, v - 3) / 3); return q > 1.25 || v < 0.5 ? -1 : q > 1 ? M[1] : v > 4.5 ? 0xff7c2c : v > 2.5 ? 0xffb84c : 0xfff0a0; };
-      slab(p, t, 12.5);
-      prism(p, CX, by, 11, 11, h, over(brick(B), mouth), over(brick(dark), (u, v) => (Math.abs(v - h + 1.5) < 0.5 ? M[1] : -1)), (a, b) => (a < 1 || b < 1 ? B[3] : B[1]));
-      for (let i = n - 1; i >= 0; i--) {
-        const x = CX - 4 + i * 4, y = by - h - 6 + (i === 1 ? -2.5 : 0);
-        tube(p, x, y, 1.9, 9, M, 0.4, () => 1, 0x1c1418);
-        p.rect(x - 1.5, y - 8, 3, 1, 0xc43044);
-      }
+      const n = lv || 1, by = BY - 2, h = 9 + n, M = tones(METAL, t), hot = tones([0xf0682c, 0xffa83c, 0xffe48c], t);
+      const mouth = (u, v) => { const q = Math.hypot((u - 5.5) / 3.3, Math.max(0, v - 2.8) / 2.8); return q > 1.28 || v < 0.7 ? -1 : q > 1 ? M[3] : v > 4 ? hot[0] : v > 2.2 ? hot[1] : hot[2]; };
+      base(p, t, 12.5, false);
+      hull(p, t, by, 11, h, 'teja', 'trabajo', [mouth], [(u, v) => glass(u, v, 1.6, 2, 3, 3.4, M[3], 3, t, true), (u, v) => glass(u, v, 6.4, 2, 3, 3.4, M[3], 8, t, true)]);
+      for (let i = n - 1; i >= 0; i--) stack(p, CX - 4 + i * 4, by - h - 5.6 + (i === 1 ? -2.4 : 0), 2, 9 + (i === 1 ? 1 : 0), t, 'trabajo');
+      if (n < 3) { const [x, y] = on(by, h, 2, 7); prism(p, x, y, 2.6, 2.6, 2.4, M[2], M[0], M[3]); }
     },
     fusor(p, t, lv) {
-      const n = lv || 1, by = BY - 1.5, M = STEEL(t), A = pal('104878 1c78b4 38a8dc 80dcf8 e0fcff').map(hex);
-      slab(p, t, 12.5);
-      prism(p, CX, by - 0.5, 11, 11, 2.5, M[2], M[1], M[3]);
-      const big = 5 + n * 0.5, H = 11 + n * 1.5;
-      if (n > 2) tube(p, CX - 6.5, by - 12, 3, 12, A, 0.4, () => 1, M[4]);
-      tube(p, CX - 1, by - 9, big, H, A, 0.5, () => 1, M[4]);
-      p.ball(CX - 1, by - 9 - H, big * 0.6, big * 0.3, A[4], 0);
-      for (const v of [0, H * 0.5, H]) p.draw(CX - 9, by - 24, CX + 7, by - 4, (x, y) => { const e = (x - CX + 1) / (big + 0.4); return Math.abs(e) <= 1 && Math.abs(y - (by - 9 - v + (big / 2) * Math.sqrt(1 - e * e))) < 0.6; }, M[3]);
-      for (const [x, y] of [[-3, -14], [0, -12], [1.5, -16]]) p.rect(CX + x, by + y, 1, 1, 0xffffff, 0.8);
-      if (n > 1) { tube(p, CX + 7, by - 6.5, 2, 9, ramp(t, '54504a 7c7466 ccbc98 ece0c4', '566478 90a4b4 dce8e4 ffffff', '6c8cc8 a4c4ec e8f4ff ffffff'), 0.4, () => 1, 0x5ff4ff); }
-      p.rect(CX + 2, by - 4.5, 4, 1, M[4]); p.rect(CX + 5, by - 5.5, 1, 2, 0x5ff4ff);
+      const n = lv || 1, by = BY - 2, M = tones(METAL, t), K = dust(HUE.vida, t), ice = tones([0x8cd0ec, 0xc4ecf8, 0xf4fdff], t), big = 5 + n * 0.5, H = 10 + n * 1.5;
+      base(p, t, 12.5, false);
+      hull(p, t, by, 11, 4, 'cielo', 'vida');
+      if (n > 2) tank(p, CX - 7, by - 9.5, 2.6, 11, WATER, t);
+      tank(p, CX - 1, by - 10, big, H, WATER, t);
+      hoop(p, CX - 1, by - 10, big, H * 0.5, 0.6, K);
+      // hielo a medio derretir en la boca
+      for (const [x, y, r] of [[-2.6, -0.8, 1.8], [1, -1, 1.6], [-0.6, 0.4, 1.7]]) prism(p, CX - 1 + x, by - 10 - H + y + 0.8, r, r, r, ice[1], ice[0], ice[2]);
+      if (n > 1) tank(p, CX + 7.2, by - 6.6, 2, 8, [0x3c9c7c, 0x5cc49c, 0x94e4c0, 0xd4f8e8], t);
+      p.rect(CX + 3, by - 7, 3, 1, M[3]); p.rect(CX + 3, by - 6, 3, 0.5, M[0]);
     },
     hormigonera(p, t, lv) {
-      const n = lv || 1, by = BY - 1.5, M = STEEL(t), O = ramp(t, '6c3414 a0541c c87428 e09a48', 'a85818 d87c28 f4a040 ffc87c', 'c86010 f08420 ffa83c ffd890');
-      slab(p, t, 12.5);
-      prism(p, CX, by, 11, 11, 3, M[3], M[1], M[2]);
-      for (const x of [-6, 5]) prism(p, CX + x, by - 5, 1.5, 1.5, 8, M[4], M[2], M[4]);
-      const r = 6 + n * 0.7, y = by - 13;
-      p.ball(CX, y, r, r * 0.85, O, 0.5, O[0]);
-      p.draw(CX - r, y - r, CX + r, y + r, (x, q) => { const e = (x - CX) / r, f = (q - y) / (r * 0.85); return e * e + f * f < 0.9 && Math.abs(((x - CX) + (q - y) * 0.7 + 40) % 5 - 1) < 0.9; }, 0xf0ece0, 0.85);
-      p.ball(CX + r * 0.55, y - r * 0.55, 2.6, 2.2, 0x2a2030, 0);
-      if (n > 1) prism(p, CX - 6, by - 17, 2.5, 2.5, 6, M[3], M[1], 0x8c7660);
-      if (n > 2) tube(p, CX + 8, by - 12, 1.6, 12, M, 0.4, () => 1, 0x1c1418);
+      const n = lv || 1, by = BY - 2, M = tones(METAL, t), O = tones([0xc86830, 0xf08444, 0xffa468, 0xffcca4], t), r = 5.8 + n * 0.7, y = by - 13.5, white = dust(0xfff8ec, t);
+      base(p, t, 12.5, false);
+      hull(p, t, by, 11, 4, 'arena', 'trabajo');
+      if (n > 1) { prism(p, CX - 7, by - 9.5, 2.5, 2.5, 11, (u, v) => (v > 8 && v < 9.2 ? O[2] : M[2]), (u, v) => (v > 8 && v < 9.2 ? O[1] : M[0]), M[3]); }
+      if (n > 2) stack(p, CX + 8, by - 9.5, 1.7, 12, t, 'trabajo');
+      for (const x of [-r * 0.8, r * 0.8]) prism(p, CX + x, by - 6, 1.3, 1.3, 7, M[2], M[0], M[3]);
+      p.ball(CX, y, r, r * 0.85, O, 0);
+      p.draw(CX - r, y - r, CX + r, y + r, (x, q) => { const e = (x - CX) / r, f = (q - y) / (r * 0.85); return e * e + f * f < 0.92 && Math.abs(((x - CX) + (q - y) * 0.7 + 40) % 5 - 1) < 0.8; }, white);
+      p.ball(CX + r * 0.5, y - r * 0.5, 3, 2.5, M[3], 0); p.ball(CX + r * 0.5, y - r * 0.5, 2.1, 1.7, dust(0x3c4458, t), 0);
+      // sacos en la acera
+      prism(p, CX + 2.6, by - 4.4 + 1, 2, 2, 1.6, white, M[1], white);
     },
     electro(p, t, lv) {
-      const n = lv || 1, by = BY - 1.5, M = STEEL(t), E = pal('083c54 0c7c94 28c4d4 8cfcf4 ffffff').map(hex);
-      slab(p, t, 12.5);
-      prism(p, CX, by, 11, 11, 4, (u, v) => (v > 2 && v < 3 && u % 3 < 1.5 ? 0x5ff4ff : M[2]), M[1], M[3]);
-      const spots = [[-5, -9], [5, -9], [0, -13], [0, -6]].slice(0, n + 1);
-      spots.sort((a, b) => a[1] - b[1]);
+      const n = lv || 1, by = BY - 2, M = tones(METAL, t), K = dust(HUE.vida, t), E = [0x2c98a0, 0x48c0c0, 0x84e4dc, 0xd4faf4], bolt = key(t, '#c8904c', '#f0c458', '#ffd84c');
+      base(p, t, 12.5, false);
+      hull(p, t, by, 11, 5, 'menta', 'vida', [(u, v) => (v > 0.9 && v < 2.3 && u > 1 && u < 10 ? (u % 2.2 < 1.4 ? tint(GL[2], t) : M[3]) : -1)], [(u, v) => (v > 0.9 && v < 2.3 && u > 1 && u < 10 ? (u % 2.2 < 1.4 ? tint(GL[1], t) : M[2]) : -1)]);
+      const spots = [[-5, -10.4], [5, -10.4], [0, -13.4], [0, -7.6]].slice(0, n + 1).sort((a, b) => a[1] - b[1]);
       for (const [x, y] of spots) {
-        tube(p, CX + x, by + y, 2.8, 11, E, 0.5, () => 1, M[4]);
-        for (const v of [1, 5, 9]) p.rect(CX + x - 3, by + y - v, 6, 0.5, 0xc87428);
-        p.rect(CX + x - 0.5, by + y - 15, 1, 4, M[4]); p.ball(CX + x, by + y - 15, 1.2, 1.2, 0xffd03c, 0);
+        tank(p, CX + x, by + y, 2.8, 10.5, E, t);
+        for (const v of [4, 7]) hoop(p, CX + x, by + y, 2.8, v, 0.4, K);
+        p.rect(R.snap(CX + x - 0.5), by + y - 14, 1, 3.5, M[1]); p.ball(CX + x, by + y - 14.4, 1.4, 1.4, bolt, 0);
       }
     },
 
     huerto(p, t) {
-      const W = ramp(t, '3a2418 54341f 70482a 8c603a', '54341f 7c5030 a06c40 c08c58', '7c4420 a8642c d08c40 f0b464'), E = ramp(t, '2a1a12 3c261a 503423', '34201a 4c3020 68442c', '44281c 643c24 845430');
-      const V = ramp(t, '26401c 3c5c28 5c7c34 88a048', '1f5a30 338040 58a84c 94cc60', '148038 28b044 5ce050 b4ff74');
-      const by = BY - 0.5, s = 12.5;
-      const plank = (C) => (u, v) => (v % 1.5 < 0.5 ? C[0] : u % 6 < 0.5 ? C[0] : v > 2.4 ? C[3] : C[2]);
-      prism(p, CX, by, s, s, 3, plank(W), plank(darker(W, 0.25)), W[3]);
-      plane(p, CX, by - 3.4, s - 1, s - 1, (a, b, d) => step(0.5 + (a % 3.8 < 1.4 ? -0.35 : 0.2) + (noise(a, b, 1, 7) - 0.5) * 0.5, E, 0.8, d));
+      const by = BY - 1.5, s = 12, W = tones([0x9c6438, 0xc48850, 0xe4b478], t), E = tones([0x6c4830, 0x845c3c], t), V = tones([0x2f7c44, 0x4ca854, 0x78cc68], clamp(t * 1.3 + 0.15)), ripe = clamp(t * 1.4 + 0.2);
+      const plank = (a, b) => (u, v) => (v > 2.4 ? W[2] : u % 6 < 0.5 || Math.abs(v - 1.2) < 0.25 ? b : a);
+      prism(p, CX, by, s, s, 3, plank(W[1], W[0]), plank(W[0], mix(W[0], INK, 0.2)), W[2]);
+      plane(p, CX, by - 3.4, s - 1, s - 1, (a) => (a % 3.6 < 1.4 ? E[0] : E[1]));
       // hileras: cuanto más limpio el mundo, más frondosas
-      const kinds = [0xff5a4d, 0xffd03c, 0xff5a4d];
       for (let i = 2; i >= 0; i--) for (let j = 3; j >= 0; j--) {
-        const a = 2.4 + i * 3.8, b = 1.6 + j * 2.8, x = CX - a + b, y = by - 4 - (a + b) / 2, g = 1.35 + t * 0.75;
-        if (i === 1) { // maíz: alto y fino
-          p.rect(x - 0.5, y - 3 - g, 1, 3 + g, V[1]); p.rect(x - 1.5, y - 2 - g, 1, 1.5, V[2]); p.rect(x + 0.5, y - 3 - g, 1, 1.5, V[3]); p.rect(x - 0.5, y - 4 - g, 1, 1.5, kinds[1]);
-        } else {
-          p.ball(x, y - g * 0.7, g * 1.15, g, V, 0.4, V[0]);
-          p.rect(x + (j % 2 ? 0.5 : -1), y - g * 0.7, 1, 1, kinds[i]); p.rect(x + (j % 2 ? 0.5 : -1), y - g * 0.7, 0.5, 0.5, 0xffe0d0);
-        }
+        const a = 2.2 + i * 3.6, b = 1.6 + j * 2.7, x = R.snap(CX - a + b), y = R.snap(by - 4 - (a + b) / 2), g = 1.2 + t * 0.9;
+        if (t < 0.35 && (i * 3 + j) % 4 === 1) { p.rect(x - 0.5, y - 1.5, 0.5, 2, E[0]); continue; }
+        if (i === 1) { p.rect(x - 0.5, y - 3 - g, 1, 3 + g, V[1]); p.rect(x - 1.5, y - 2 - g, 1, 1.5, V[2]); p.rect(x + 0.5, y - 3 - g, 1, 1.5, V[2]); p.rect(x - 0.5, y - 4 - g, 1, 1.5, dust(0xffd24d, ripe)); } // maíz
+        else { p.ball(x, y - g * 0.7, g * 1.15, g, V, 0); p.rect(x + (j % 2 ? 0.5 : -1), y - g * 0.7, 1, 1, dust(i ? 0xff6a5c : 0xffa03c, ripe)); }
       }
+      // cartelito verde: aquí hay vida
+      p.rect(CX - 9.5, by - 9, 0.5, 4.5, W[0]); p.rect(CX - 11, by - 11.5, 3.5, 3, dust(HUE.vida, t)); p.rect(CX - 10, by - 10.5, 1.5, 1, dust(0xffffff, t));
     },
 
     mural(p, t) {
-      const C = concrete(t), A = 14, B = 3, h = 17.5, cx = CX + 5.5, by = BY - 3.6;
-      slab(p, t, 12, 1.5);
+      const A = 14, B = 3, h = 17.5, cx = CX + 5.5, by = BY - 3.6, M = tones(METAL, t), K = tones([0x8458cc, 0xa87cf0, 0xd0b4ff], t), W = tones([0x9c6438, 0xc48850], t);
+      base(p, t, 12);
       const scene = (a, v) => {
         const u = A - a, w = h - v; // u: de izquierda a derecha; w: desde arriba
-        if (u < 0.5 || u > A - 0.5 || v < 1 || w < 0.5) return 0xfff8e8;
-        const face = (x, y, r) => Math.hypot(u - x, v - y) < r;
-        if (u > 2.6 && u < 5.6 && v > 2.5 && v < 7.5) { // el robot
-          if (v > 5) return v > 5.6 && v < 6.8 && u > 3 && u < 5.2 ? ((u > 3.4 && u < 3.9) || (u > 4.4 && u < 4.9) ? 0x5ff4ff : 0x1c2c58) : 0xe8f0ff;
-          return v > 3.2 ? 0xff8c3c : 0x4c5c90;
-        }
+        if (u < 0.5 || u > A - 0.5 || v < 1 || w < 0.5) return 0xfffaf0;
+        const ball = (x, y, r) => Math.hypot(u - x, v - y) < r;
+        // el robot, flotando, con su antena
+        if (u > 2.4 && u < 5.8 && v > 5.4 && v < 8.4) return v > 6 && v < 7.7 && u > 3 && u < 5.2 ? ((u > 3.4 && u < 3.9) || (u > 4.4 && u < 4.9) ? 0x74f0ff : 0x2c4468) : 0xe8eef4;
+        if (u > 3.8 && u < 4.4 && v > 8 && v < 10) return 0xb4c0cc;
+        if (u > 2.8 && u < 5.4 && v > 3 && v < 5.5) return 0xf08c44;
+        if ((ball(3.4, 2.3, 0.6) || ball(4.8, 2.3, 0.6))) return 0x9cf0ff;
         if (u > 5.6 && u < 7 && Math.abs(v - 4.6) < 0.4) return 0xf2b48c; // de la mano
-        if (u > 6.8 && u < 8.6 && v > 2.5) { if (v < 3.6) return 0x3c4c9c; if (v < 5.2) return 0xff3c6c; if (v < 6.6) return 0xf2b48c; if (v < 7.3) return 0x5c2c24; }
-        if (face(10.4, 12.6, 2.1)) return 0xffe03c; if (face(10.4, 12.6, 2.9)) return 0xffa83c;
-        const hill = 4 + 1.4 * Math.sin(u * 0.7 + 1), far = 7 + 1.6 * Math.sin(u * 0.5 + 3.4);
-        if (v < hill) return (u * 2 | 0) % 5 === 0 && v > hill - 1 ? 0xff8cc0 : 0x2fb04c; if (v < far) return 0x7cdc5c;
-        const arc = Math.hypot(u - 3, v - 7); // arcoíris
-        if (arc > 4 && arc < 7) return [0xff5a6c, 0xffc83c, 0x4ce08c][Math.floor(arc) - 4];
-        return w < 4 ? 0x8c5cf0 : w < 7 ? 0xc870f0 : 0xff9cc8;
+        if (u > 6.8 && u < 8.6 && v > 2.5) { if (v < 3.6) return 0x4c64a8; if (v < 5.2) return 0xff5a84; if (v < 6.6) return 0xf2b48c; if (v < 7.3) return 0x6c3c2c; }
+        if (ball(10.6, 12.6, 2.1)) return 0xffe48c; if (ball(10.6, 12.6, 2.8)) return 0xffc850;
+        const hill = 3.6 + 1.4 * Math.sin(u * 0.7 + 1), far = 7 + 1.6 * Math.sin(u * 0.5 + 3.4);
+        if (v < hill) return 0x4ca854; if (v < far) return 0x8cd874;
+        const arc = Math.hypot(u - 3, v - 7); if (arc > 4.4 && arc < 7.4) return [0xff7a84, 0xffd24d, 0x74dca4][Math.floor(arc - 4.4)];
+        return w < 5 ? 0x74b8ec : 0xa8dcf8;
       };
-      prism(p, cx, by, A, B, h, scene, (u, v) => (v % 3 < 0.5 ? C[0] : C[1]), C[3]);
+      prism(p, cx, by, A, B, h, (a, v) => { const n = noise(a + 5, v + 9, 2.6, 41); return n > 0.62 + t * 0.6 ? M[1] : dust(scene(a, v), t * 1.1); }, (u, v) => (v < 0.7 ? mix(K[0], INK, 0.2) : K[0]), K[2]);
+      // cornisa morada: es de los de barrio
+      prism(p, cx, by - h, A, B, 1, K[1], K[0], K[2]);
       // escalera y botes de pintura
-      p.draw(CX + 5, by - 14, CX + 12, by + 2, (x, y) => { const d = x - CX - 8.6 + (y - by) * 0.12; return y > by - 13 && y < by && (Math.abs(d + 1.3) < 0.35 || Math.abs(d - 1.3) < 0.35 || (Math.abs(d) < 1.3 && ((y - by) % 2 + 2) % 2 < 0.5)); }, W0(t));
-      for (const [x, y, c] of [[-4.5, 1.2, 0xff5a8c], [-2, 2.2, 0xffd03c], [0.6, 3, 0x4cc8f0]]) { p.rect(CX + x, by + y - 2, 2, 2, C[3]); p.rect(CX + x + 1.5, by + y - 2, 0.5, 2, C[1]); p.rect(CX + x, by + y - 2.5, 2, 0.5, c); p.rect(CX + x + 0.5, by + y - 1.5, 0.5, 1, c); }
+      p.draw(CX + 5, by - 14, CX + 12, by + 2, (x, y) => { const d = x - CX - 8.6 + (y - by) * 0.12; return y > by - 13 && y < by && (Math.abs(d + 1.3) < 0.35 || Math.abs(d - 1.3) < 0.35 || (Math.abs(d) < 1.3 && ((y - by) % 2 + 2) % 2 < 0.5)); }, W[1]);
+      for (const [x, y, c] of [[-4.5, 1, 0xff78ac], [-2, 2, 0xffd24d], [0.6, 2.8, 0x5cc0ec]]) { p.rect(CX + x, by + y - 2, 2, 2, M[3]); p.rect(CX + x + 1.5, by + y - 2, 0.5, 2, M[1]); p.rect(CX + x, by + y - 2.5, 2, 0.5, dust(c, t)); }
     },
 
     cupula(p, t) {
@@ -304,17 +307,18 @@
     },
 
     escuela(p, t) {
-      const S = smooth(t), k = 0.3 + S * 0.5, by = BY - 1.5, s = 11, h = 8.5, frame = key(t, '#2c201c', '#e0c8a0', '#ffffff');
-      const W = ramp(t, '4c3c30 6c5644 8c7458 ac9474', '80502c b07c40 d8a458 f0c47c', 'd08c34 f4b848 ffd86c fff0ac'), F = ramp(t, '28302c 3c4840 546458 748474', '1c4454 2c6474 408898 60b0b8', '1c44a0 2c6cd8 4c98f8 90ccff');
-      slab(p, t, 12.5);
-      const win = (u0) => (u, v) => windowAt(u, v, u0, 2.4, 2.2, 3.4, frame, LIT);
-      prism(p, CX, by, s, s, h, over(wall(t, W, k), win(1), win(4.4), win(7.8)), over(wall(t, darker(W, 0.25), k), (u, v) => (u > 1 && u < 5 && v < 5.6 ? (u < 1.5 || u > 4.5 || v > 5 || Math.abs(u - 3) < 0.26 ? frame : key(t, '#5c3420', '#a04830', '#d83c4c')) : -1), win(6.2)), F[1]);
+      const by = BY - 2, s = 11, h = 9, W = tones(SKIN.crema, t), F = tones([0x7448b4, 0x9468d4, 0xb08cec, 0xd8c4ff], t), K = dust(HUE.barrio, t), frame = dust(0xffffff, t), L = plain(W[0], t), D = plain(W[1], t, 3), T = tones(SKIN.naranja, t);
+      base(p, t, 12.5);
+      const foot = (c) => (u, v) => (v < 0.7 ? mix(c, INK, 0.2) : -1);
+      prism(p, CX, by, s, s, h, over(L, ...[1, 4.3, 7.6].map((a, i) => (u, v) => glass(u, v, a, 2.2, 2.4, 4, frame, i * 3 + 2, t)), foot(W[0])),
+        over(D, (u, v) => awning(u, v, 0.6, 5.8, 5.6, K, true), (u, v) => (u > 1.2 && u < 5.2 && v < 5.6 ? (u < 1.7 || u > 4.7 || Math.abs(u - 3.2) < 0.26 ? frame : dust(v > 3 ? 0x7cc4d4 : 0x3c6c84, t)) : -1), (u, v) => glass(u, v, 7, 2.2, 2.6, 4, frame, 9, t, true), foot(W[1])), F[1]);
       // tejado a cuatro aguas
-      for (let i = 0; i < 5; i += 0.5) plane(p, CX, by - h - i - i * 0.5, s + 0.8 - i * 1.6, s + 0.8 - i * 1.6, (a, b) => (b < a ? F[i % 1 ? 1 : 2] : F[i % 1 ? 2 : 3]));
+      for (let i = 0; i < 5; i += 0.5) plane(p, CX, by - h - i - i * 0.5, s + 0.8 - i * 1.6, s + 0.8 - i * 1.6, (a, b) => (t < 0.5 && noise(a + i, b + i * 2, 2.2, 9) > 0.66 + t * 0.4 ? 0x4c342c : b < a ? F[i % 1 ? 0 : 1] : F[i % 1 ? 1 : 2]));
       // torre con reloj y campana
-      prism(p, CX, by - h - 5, 3, 3, 8, over(step.bind(0, 0.7, W, 0), (u, v) => { const q = Math.hypot(u - 1.5, v - 4); return q < 1.4 ? (q > 1 ? 0x2c2030 : 0xffffff) : -1; }), over(step.bind(0, 0.45, W, 0), (u, v) => (u > 0.8 && u < 2.3 && v > 2.4 && v < 5.6 ? (v < 4.2 ? 0xffd03c : 0x3c2830) : -1)), F[2]);
-      for (let i = 0; i < 3.5; i += 0.5) plane(p, CX, by - h - 13 - i * 1.4, 3.6 - i, 3.6 - i, i % 1 ? F[2] : F[3]);
-      p.rect(CX - 0.25, by - h - 22, 0.5, 4, 0x3c3444); p.rect(CX + 0.25, by - h - 22, 3, 2, 0xf04c5c);
+      prism(p, CX, by - h - 5, 3.2, 3.2, 8, (u, v) => { const q = Math.hypot(u - 1.6, v - 4.4); return q < 1.5 ? (q > 1.1 ? dust(0x3c4458, t) : frame) : T[0]; }, (u, v) => (u > 0.8 && u < 2.5 && v > 2.4 && v < 5.8 ? (v < 4.4 ? dust(0xffd24d, t) : dust(0x3c4458, t)) : T[1]), F[2]);
+      for (let i = 0; i < 3.5; i += 0.5) plane(p, CX, by - h - 13 - i * 1.4, 3.8 - i, 3.8 - i, (a, b) => (b < a ? F[1] : F[2]));
+      p.rect(CX - 0.25, by - h - 22, 0.5, 4, dust(0x6c7888, t)); p.rect(CX + 0.25, by - h - 22, 3, 2, dust(0xff8a4c, t));
+      bush(p, CX - 10, by - 2.8, 1.5, t, 0xffd24d);
     },
 
     bomberos(p, t) {
@@ -504,20 +508,22 @@
       p.draw(CX + 2, by - 7, CX + 9, by, (x, y) => { const u = x - CX, v = by - u / 2 - y; return u > 5 && u < 8.6 && v > 0.4 && v < 3.8 && Math.abs(u - 6.8 + (v - 2.1) * -0.5) < 0.6 + (Math.abs(v - 2.1) < 0.4 ? 0.6 : 0); }, 0xffe860);
     },
     mercado(p, t) {
-      const by = BY - 1.5, W = ramp(t, '3a2418 54341f 70482a 8c603a', '54341f 7c5030 a06c40 c08c58', '7c4420 a8642c d08c40 f0b464'), C = concrete(t), A = key(t, '#a04c34', '#e06040', '#ff5044'), B = key(t, '#b8a48c', '#f4e4c8', '#ffffff'), S2 = key(t, '#3c6c64', '#38a0a0', '#28b8e0');
-      prism(p, CX, BY, 12.5, 12.5, 1.5, C[2], C[1], (a, b, d) => ((Math.floor(a / 2.4) + Math.floor(b / 2.4)) % 2 ? C[3] : C[2]));
+      const by = BY - 2, W = tones([0x9c6438, 0xc48850, 0xe4b478], t), P = tones([0xb0b6bc, 0xc6cacc, 0xe6e8e6], t), white = dust(0xfff8ec, t);
+      prism(p, CX, BY, 12.5, 12.5, 1.5, (u, v) => (v > 1 ? P[2] : P[1]), (u, v) => (v > 1 ? P[1] : P[0]), (a, b) => ((Math.floor(a / 2.5) + Math.floor(b / 2.5)) % 2 ? P[2] : mix(P[2], dust(HUE.barrio, t), 0.22)));
       // un puesto: mostrador con género y toldo a rayas
       const stall = (cx, y, n, col, goods) => {
-        prism(p, cx, y, n, 4, 4, (u, v) => (v > 3.4 ? W[3] : u % 2 < 0.4 ? W[0] : W[2]), W[1], W[1]);
-        for (let i = 0; i < n * 1.4; i++) p.ball(cx - n + 1.5 + ((i * 1.7) % (n + 1.5)), y - 5.5 - (n - ((i * 1.7) % n)) / 2 + (i % 2) * 1.2, 1.1, 1, goods[i % goods.length], 0, 0x2a1a14);
-        for (const [x, q] of [[-n + 0.5, -n / 2], [0, 0], [3.5, -1.8]]) p.rect(cx + x - 0.25, y + q - 11.5, 0.75, 8, W[1]);
-        prism(p, cx, y - 9.5, n + 0.8, 4.8, 1.2, (u) => (Math.floor(u / 1.5) % 2 ? B : mix(col, 0x201018, 0.18)), (u) => (Math.floor(u / 1.5) % 2 ? mix(B, 0x301830, 0.25) : mix(col, 0x201018, 0.4)), (a) => (Math.floor(a / 1.5) % 2 ? B : col));
+        const c = dust(col, t), torn = (a, b) => t < 0.4 && noise(a + cx, b, 1.6, 9) > 0.66;
+        prism(p, cx, y, n, 4, 4, (u, v) => (v > 3.2 ? W[2] : u % 2.4 < 0.4 ? W[0] : W[1]), W[0], W[2]);
+        for (let i = 0; i < n * (0.6 + t * 0.9); i++) p.ball(cx - n + 1.5 + ((i * 1.7) % (n + 1.5)), y - 5.4 - (n - ((i * 1.7) % n)) / 2 + (i % 2) * 1.2, 1.2, 1, dust(goods[i % goods.length], clamp(t + 0.3)), 0);
+        for (const [x, q] of [[-n + 0.5, -n / 2], [0, 0], [3.5, -1.8]]) p.rect(R.snap(cx + x - 0.25), y + q - 11.5, 0.75, 8, W[0]);
+        const stripe = (u) => Math.floor(u / 1.5) % 2;
+        prism(p, cx, y - 9.5, n + 0.8, 4.8, 1.4, (u, v) => (v < 0.5 && Math.floor(u * 2) % 3 === 2 ? -1 : stripe(u) ? white : mix(c, INK, 0.12)), (u, v) => (v < 0.5 && Math.floor(u * 2) % 3 === 2 ? -1 : stripe(u) ? mix(white, INK, 0.16) : mix(c, INK, 0.28)), (a, b) => (torn(a, b) ? 0x5c4434 : stripe(a) ? white : c));
       };
-      stall(CX + 3.5, by - 9.5, 7, S2, [0xffd03c, 0x5ce050, 0xff8c3c]);
-      stall(CX - 1, by - 1, 7.5, A, [0xff5a4d, 0xffd03c, 0xff8c3c, 0x5ce050]);
-      // cajas y banderines
-      prism(p, CX + 9.5, by - 5.5, 2.4, 2.4, 2.5, W[3], W[1], 0x5ce050); prism(p, CX + 7, by - 2.6, 2, 2, 2, W[2], W[0], 0xffa03c);
-      for (let i = 0; i < 7; i++) p.rect(CX - 8.5 + i * 2.6, by - 22 + Math.sin((i / 6) * 3.14) * 1.8 + i * 0.35, 1.5, 1.5, [0xffd03c, 0xff5a8c, 0x5ff4ff][i % 3]);
+      stall(CX + 3.5, by - 9.5, 7, 0x5cb8e8, [0xffd24d, 0x78cc68, 0xffa03c]);
+      stall(CX - 1, by - 1, 7.5, 0xa87cf0, [0xff6a5c, 0xffd24d, 0xffa03c, 0x78cc68]);
+      // cajas con fruta
+      prism(p, CX + 9.5, by - 5.5, 2.4, 2.4, 2.5, W[1], W[0], dust(0x78cc68, t)); prism(p, CX + 7, by - 2.6, 2, 2, 2, W[1], W[0], dust(0xffa03c, t));
+      if (t > 0.4) for (let i = 0; i < 7; i++) p.rect(R.snap(CX - 8.5 + i * 2.6), R.snap(by - 22 + Math.sin((i / 6) * 3.14) * 1.8 + i * 0.35), 1.5, 1.5, [0xffd24d, 0xff78ac, 0x74dcf0][i % 3]);
     },
     pisos(p, t, skin) {
       const by = BY - 2, s = 11, h = 23, W = tones([SKIN.naranja, SKIN.gris, SKIN.teja, SKIN.lila][(skin || 0) % 4], t), K = dust(HUE.casa, t), L = plain(W[0], t), D = plain(W[1], t, 5), fl = 5.6;

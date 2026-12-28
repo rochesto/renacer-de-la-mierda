@@ -527,7 +527,8 @@ azul pizarra en vez de negro (marrón al principio), esquinas redondas y sin tra
 | Costa: el agua empieza en una orilla con olas, los muelles son tarimas y se unen con pasarelas. Las casillas de mar son las mismas de antes | ✅ |
 | Menús claros, con el retrato del robot en la cabecera de la ciudad. El título sigue sobre el cielo. Lo principal de cada pantalla va en ámbar; el resto, en crema | ✅ falta probarlo con personas |
 | Edificios, 1ª tanda: vivienda, pisos, nave y torre mixta. Colores planos, contorno pizarra, ventanas tapiadas que se vuelven cristal. Viviendas y pisos salen en cuatro colores según su solar, y los artistas pintan un mural en vez de cambiar el color | ✅ falta probarlo con gente |
-| Edificios, resto de tandas (41) | Pendiente |
+| Edificios, 2ª tanda: huerto, mercado, planta, mural, escuela, prensa, horno, fusor, hormigonera y electrolizador, las máquinas con sus tres niveles. Cada uno lleva el color de su función en franjas, aros, toldo o tejado | ✅ falta probarlo con gente |
+| Edificios, resto de tandas (31) | Pendiente |
 | Lluvia: marcador, colores y ciudad del fondo. El cielo y la vista de lado se quedan | Pendiente |
 
 - **El plano (`js/plan.js`) solo dice dónde se dibuja cada casilla.** Las reglas, las misiones y las partidas siguen contando

@@ -715,7 +715,7 @@
         if (b.state === BROKEN) puff('#4a4450', p.x, p.y - 6, 0.6);
         else if (kind === 'trabajo' && b.type !== 'reactor' && b.type !== 'solar' && (R.BUILDINGS[b.type].machine ? b.on : on)) {
           const n = R.BUILDINGS[b.type].machine ? b.lvl || 1 : 1;
-          for (let i = 0; i < n; i++) puff(soot, p.x - (n > 1 ? 4 : 0) + i * 4, p.y - 14, 0.4 + i * 0.07, 16);
+          for (let i = 0; i < n; i++) puff(soot, p.x - (n > 1 || b.type === 'horno' ? 4 : 0) + i * 4, p.y - 14, 0.4 + i * 0.07, 16);
         } else if (b.type === 'faro') {
           // el haz gira
           const a = this.t * 1.3, len = 26 * Math.cos(a), hh = 3 + 3 * Math.abs(Math.sin(a));
