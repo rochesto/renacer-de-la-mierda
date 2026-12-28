@@ -507,7 +507,7 @@ dibuja con 2×2 píxeles reales, escalado sin suavizado. Está en `js/style.js`,
 | Robot | Con óxido, llama naranja | Menos óxido | Reluciente, llama azul |
 | Edificios | Cubiertos de polvo, con ventanas tapiadas y agujeros | Pintura apagada, primeras plantas | Colores vivos, cristal, plantas y placas solares |
 | Menús | Papel arena, marco marrón, botones ámbar apagado | Se aclaran y el marco se vuelve verde agua | Papel crema, marco celeste, botones ámbar |
-| Sala del Taller | Chapa oxidada | Metal limpio | Azul vivo; la ventana enseña el mundo de fuera |
+| Sala del Taller | Pared arena con desconchones | Verde agua | Celeste; la ventana enseña el mundo de fuera |
 
 - El aspecto es lo que vaya por delante entre las misiones cumplidas de la ciudad y su atmósfera.
   Al empezar una lluvia se ve el cambio desde la anterior.
@@ -530,6 +530,7 @@ azul pizarra en vez de negro (marrón al principio), esquinas redondas y sin tra
 | Edificios, 3ª tanda, los propios de cada ciudad: cúpula, estufa, faro, muelle, barco, monumento, vidrio, caldera, vivero y ensambladora | ✅ falta probarlo con gente |
 | Edificios, 4ª tanda, barrio y vida: bomberos, plaza, hospital, invernadero, molino, jardín, farolas, termas, teatro, acuario y depuradora | ✅ falta probarlo con gente |
 | Edificios, última tanda: estación, reloj, acueducto, observatorio, puerto, drones, generador, reactor, torre láser y placas solares. Las ruinas son muros claros a medias, con una viga del color de su función, y les crece hierba cuando el mundo mejora | ✅ falta probarlo con gente |
+| Máquinas, sala del Taller, gestos, estelas de fuego y dron centinela, con colores lisos y sin tramado | ✅ falta probarlo con gente |
 | Lluvia: marcador y rótulos en paneles claros, cielo sin tramado, ciudad del fondo y suelo nuevos. También cambia lo que se ve por la ventana del Taller, en el menú y en los finales | ✅ falta probarlo con gente |
 
 - **El plano (`js/plan.js`) solo dice dónde se dibuja cada casilla.** Las reglas, las misiones y las partidas siguen contando

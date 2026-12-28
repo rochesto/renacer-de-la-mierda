@@ -2,27 +2,29 @@
 // colores de los menús. Igual que el resto, va del óxido (look = 0) al limpio (look = 1).
 (function () {
   const R = (window.R = window.R || {});
-  const { Px, key, pal, step, noise, mix, hex, css, clamp, smooth, makeMeteor } = R.art;
+  const { Px, key, pal, step, noise, mix, hex, css, clamp, makeMeteor } = R.art;
   const ramp = (t, a, b, c) => key(t, pal(a), pal(b), pal(c));
   const quant = (t) => Math.round(clamp(t) * 10) / 10;
 
-  const steel = (t) => ramp(t, '2a2624 48423c 6c6458 948a78 bcb09a', '2c3448 4c5c74 748ca0 a0b8c4 d4e4e4', '2c4080 4c70bc 80a8e4 b8d8fc ffffff');
-  const paint = (t) => ramp(t, '54200f 7c3418 a44c20 c86c30', '8a2c28 b04434 d8603c f48848', 'a82c34 d44438 f4643c ff9448');
-  const brick = (t) => ramp(t, '2c1610 4c2418 6c3622 8c4c30', '481c1c 7c3028 a44838 cc6c4c', '701c34 a83040 dc5048 ff8468');
-  const amber = (t) => ramp(t, '54361c 7c5428 a87838 cc9c50', '6c3c1c 9c6428 d09038 f0bc5c', '8c4410 c87420 f8a830 ffd868');
-  const yellow = (t) => key(t, '#c8902c', '#f0b838', '#ffd03c');
-  const line = (t) => key(t, '#120b0a', '#141020', '#0e1230');
+  // los colores de las máquinas de la ciudad: polvo al principio, claros al final, y naranja, que es el de trabajar
+  const steel = (t) => ramp(t, '6c5c54 8c7c70 ac9c8c c8baa8 e4d8c4', '5c6c80 7c90a4 a0b4c4 c4d4dc ecf4f4', '5c7ca8 88a8d0 b4d0ec dcecfc ffffff');
+  const paint = (t) => ramp(t, '94604a ac7858 c49070 dcb08c', 'b8583c d4744c ec9060 fcb484', 'd0603c ec7c48 fc9c5c ffc48c');
+  const brick = (t) => ramp(t, '8c6c5c a07c68 b49078 c8a48c', 'a8705c c08468 d89c7c ecb898', 'c47c60 dc9470 f4b08c ffd0b0');
+  const amber = (t) => ramp(t, '947450 ac8c60 c4a474 d8bc8c', 'b48448 d0a058 e8bc70 fcd890', 'd09048 ecb058 fcc870 ffe49c');
+  const wood = (t) => ramp(t, '7c5c48 947058 ac886c c4a484', '8c6040 a87850 c49468 dcb48c', 'a86c40 c88850 e8a868 ffcc94');
+  const yellow = (t) => key(t, '#dcb468', '#f4c454', '#ffd450');
+  const line = (t) => key(t, '#54443c', '#3c3c48', '#2a3142');
+  const INK = '#2a3142', HOLE = 0x4c3a40;
 
-  // óxido solo sobre lo ya dibujado
+  // manchas de polvo y óxido, solo sobre lo ya dibujado
   function rust(p, t, seed) {
     const lim = 0.6 + t * 0.55; if (lim >= 1) return;
     for (let j = 0; j < p.h; j++) for (let i = 0; i < p.w; i++) {
       if (!p.d[(j * p.w + i) * 4 + 3]) continue;
-      const n = noise(i / 2 + 9, j / 2 + 9, 2.4, seed);
-      if (n > lim) p.put(j * p.w + i, n > lim + 0.1 ? 0x6e2c18 : 0xa04c24, 0.8);
+      if (noise(i / 2 + 9, j / 2 + 9, 3.4, seed) > lim + 0.1) p.put(j * p.w + i, 0xa06848, 0.45);
     }
   }
-  const stripes = (Y) => (x, y) => (((Math.floor((x + y) / 2) % 2) + 2) % 2 ? 0x1c1620 : Y);
+  const stripes = (Y) => (x, y) => (((Math.floor((x + y) / 2) % 2) + 2) % 2 ? 0x4c5468 : Y);
   function bricks(p, x, y, w, h, C, k, c = 1, sc = 1) {
     p.plate(x, y, w, h, C[2], 0, undefined, c);
     p.draw(x, y, x + w, y + h, (a, b) => Math.min(a - x, x + w - a) + Math.min(b - y, y + h - b) >= c, (a, b, d) => {
@@ -45,7 +47,7 @@
     }
   }
   function lamp(c, x, y, on, time) {
-    dot(c, '#120c14', x - 0.5, y - 0.5, 3, 3);
+    dot(c, INK, x - 0.5, y - 0.5, 3, 3);
     dot(c, on ? (time % 1 < 0.7 ? '#5cff8c' : '#2f9a54') : '#a83428', x, y, 2, 2);
     dot(c, '#ffffff', x, y, 0.5, 0.5);
   }
@@ -54,7 +56,7 @@
   const MW = 40, FLOOR = 37;
   const BUILD = {
     prensa(p, t) {
-      const M = steel(t), O = paint(t), k = 0.5 * smooth(t), Y = yellow(t);
+      const M = steel(t), O = paint(t), k = 0, Y = yellow(t);
       for (const x of [4, 31]) { p.plate(x, 7, 5, 26, M.slice(0, 4), k); p.rect(x + 1, 11, 0.5, 20, M[4]); rivets(p, M, [[x + 2.5, 13], [x + 2.5, 19], [x + 2.5, 25]]); }
       p.plate(2, 3, 36, 8, O, k); p.rect(3, 3.5, 34, 0.5, O[3]); rivets(p, M, [[4, 5], [35, 5], [4, 8.5], [35, 8.5]]);
       p.ball(12, 7, 2.6, 2.6, 0xf8f4e0, 0, M[0]); p.draw(11, 5, 14, 8, (x, y) => Math.abs(x - 12 - (7 - y)) < 0.5 && y < 7.2, 0xd83c30);
@@ -63,16 +65,16 @@
       p.plate(2, 31, 36, 6, M.slice(0, 4), k); p.rect(3, 31, 34, 1, M[4]); p.draw(3, 33.5, 37, 35.5, null, stripes(Y));
     },
     horno(p, t) {
-      const M = steel(t), B = brick(t), k = 0.6 * smooth(t);
+      const M = steel(t), B = brick(t), k = 0;
       p.plate(26, 1, 6, 12, M.slice(0, 4), k); p.rect(25, 1, 8, 1.5, M[3]); p.rect(26.5, 6, 5, 0.5, M[0]);
       bricks(p, 4, 9, 32, 26, B, k, 4);
       p.draw(4, 9, 36, 35, (x, y) => { const d = Math.hypot(x - 19, (y - 24) * 1.02); return y < 32 && d < 11 && d >= 8.6; }, (x, y) => ((Math.atan2(y - 24, x - 19) * 5.5 + 30) % 1 < 0.14 ? B[0] : B[3]));
-      p.draw(4, 9, 36, 35, (x, y) => y < 32 && (Math.hypot(x - 19, (y - 24) * 1.02) < 8.6 || (y > 24 && Math.abs(x - 19) < 8.6)), 0x1a0e10);
+      p.draw(4, 9, 36, 35, (x, y) => y < 32 && (Math.hypot(x - 19, (y - 24) * 1.02) < 8.6 || (y > 24 && Math.abs(x - 19) < 8.6)), HOLE);
       p.plate(2, 32, 36, 5, M.slice(0, 4), k); p.rect(3, 32, 34, 0.5, M[4]); rivets(p, M, [[4, 34], [12, 34], [20, 34], [28, 34], [35, 34]]);
       p.plate(30.5, 17, 5, 7, M, k); p.ball(33, 20, 1.7, 1.7, 0xf8f4e0, 0, M[0]); p.rect(33, 18.8, 0.5, 1.5, 0xd83c30);
     },
     fusor(p, t) {
-      const M = steel(t), k = 0.5 * smooth(t), C = ramp(t, '143038 24545c 3c848c', '143c5c 206c94 38a4c4', '1444a0 2078dc 38b4ff');
+      const M = steel(t), k = 0, C = ramp(t, '5c7c7c 7c9c98 9cb8b0', '4c849c 6cacc0 94ccd8', '4c94d0 78bcf0 ace4ff');
       p.plate(5, 32, 30, 5, M.slice(0, 4), k); p.rect(6, 32, 28, 0.5, M[4]);
       // depósito de cristal con el hielo arriba y el agua abajo
       p.plate(6, 6, 18, 27, C[0], 0, undefined, 2); p.plate(7, 7, 16, 25, C[1], 0, undefined, 2);
@@ -80,22 +82,22 @@
       // serpentín caliente
       for (let i = 0; i < 3; i++) p.rect(8, 26.5 + i * 1.6, 14, 0.5, 0xe8542c);
       // botella de oxígeno y tubo
-      p.plate(28, 13, 7, 20, ramp(t, '4c5450 748078 a0aca0 d0d8c8', '5c7c84 88acb4 b8d8d8 ecfcf8', '6c98d8 9cc8f8 d4f0ff ffffff'), k, undefined, 2);
+      p.plate(28, 13, 7, 20, ramp(t, '7c7c74 98988c b4b4a4 d0d0bc', '7c9ca0 a4c0c0 c8dcd8 ecfcf8', '7ca4d8 acd0f8 d8f0ff ffffff'), k, undefined, 2);
       p.rect(30, 10.5, 3, 3, M[1]); p.rect(28.5, 9.5, 6, 1.5, 0xd84c34); p.rect(28, 19, 7, 4, 0x2c70b8); p.rect(29.5, 20, 1.5, 2, 0xffffff); p.rect(30, 20.5, 0.5, 1, 0x2c70b8); p.rect(32, 21, 1, 1, 0xffffff);
       p.rect(24, 5, 8, 1.5, M[3]); p.rect(30.5, 5, 1.5, 5, M[3]); p.rect(24, 6, 6.5, 0.5, M[1]);
       p.rect(2, 27, 4, 2, M[3]); p.rect(2, 27, 1.5, 4, M[2]); p.rect(3, 25.5, 2, 1.5, 0xd84c34);
     },
     vidrio(p, t) {
-      const M = steel(t), A = amber(t), k = 0.6 * smooth(t);
+      const M = steel(t), A = amber(t), k = 0;
       p.plate(8, 1, 9, 8, M.slice(0, 4), k, undefined, 2); p.draw(9, 2, 16, 4, (x) => x > 9.5 && x < 15.5, (x, y) => (noise(x * 3, y * 3, 1.2, 4) > 0.5 ? 0xffe0a0 : 0xe0b468)); p.rect(10.5, 8, 4, 3, M[1]);
       bricks(p, 2, 10, 23, 24, A, k, 3);
       p.draw(2, 10, 25, 34, (x, y) => (x - 13.5) ** 2 / 64 + (y - 22) ** 2 / 49 < 1, A[3]);
-      p.draw(2, 10, 25, 34, (x, y) => (x - 13.5) ** 2 / 44 + (y - 22) ** 2 / 32 < 1, 0x1a0e10);
+      p.draw(2, 10, 25, 34, (x, y) => (x - 13.5) ** 2 / 44 + (y - 22) ** 2 / 32 < 1, HOLE);
       p.plate(2, 32, 36, 5, M.slice(0, 4), k); p.rect(3, 32, 34, 0.5, M[4]);
-      p.plate(26, 27, 11, 2, ramp(t, '4c3020 74502c 9c7040', '5c3824 8c5c34 c08c50', '7c4420 b8743c f0b464'), k); for (const x of [27, 35]) p.rect(x, 29, 1, 3, 0x5c3824);
+      p.plate(26, 27, 11, 2, wood(t).slice(1), k); for (const x of [27, 35]) p.rect(x, 29, 1, 3, 0x5c3824);
     },
     hormigonera(p, t) {
-      const M = steel(t), O = paint(t), k = 0.5 * smooth(t), Y = yellow(t);
+      const M = steel(t), O = paint(t), k = 0, Y = yellow(t);
       p.plate(3, 32, 34, 5, M.slice(0, 4), k); p.rect(4, 32, 32, 0.5, M[4]); p.draw(4, 34, 36, 35.5, null, stripes(Y));
       p.draw(4, 14, 36, 33, (x, y) => { const d = Math.abs(x - 19) - (y - 18) * 0.62; return y > 18 && Math.abs(d) < 1.4; }, M[2]);
       p.plate(29, 20, 8, 12, O, k); p.rect(30, 22, 6, 1, M[0]); p.rect(30, 24, 6, 1, M[0]); p.rect(30, 26, 6, 1, M[0]);
@@ -104,38 +106,38 @@
       p.ball(29, 21, 2, 2, M[3], 0, M[0]);
     },
     electro(p, t) {
-      const M = steel(t), k = 0.5 * smooth(t);
+      const M = steel(t), k = 0;
       p.plate(3, 31, 34, 6, M.slice(0, 4), k); p.rect(4, 31, 32, 0.5, M[4]); rivets(p, M, [[5, 34], [14, 34], [24, 34]]);
-      p.plate(4, 13, 13, 19, 0x14365c, 0, undefined, 2); p.plate(23, 13, 13, 19, 0x14365c, 0, undefined, 2);
+      p.plate(4, 13, 13, 19, 0x3c6c94, 0, undefined, 2); p.plate(23, 13, 13, 19, 0x3c6c94, 0, undefined, 2);
       for (const x of [4, 23]) { p.plate(x - 1, 10, 15, 4, M, k); p.rect(x + 5, 7, 3, 4, M[2]); }
       p.rect(9, 5, 22, 2, M[3]); p.rect(9, 6.5, 22, 0.5, M[1]); p.plate(16, 2, 8, 8, paint(t), k); p.draw(16, 2, 24, 10, (x, y) => Math.abs(x - 20 + (y - 6) * 0.5) < 1 && y > 3 && y < 9, 0xffe860);
       p.rect(17, 24, 6, 2, M[3]);
     },
     caldera(p, t) {
-      const M = steel(t), O = paint(t), B = brick(t), k = 0.5 * smooth(t);
+      const M = steel(t), O = paint(t), B = brick(t), k = 0;
       p.plate(9, 1, 6, 12, M.slice(0, 4), k); p.rect(8, 1, 8, 1.5, M[3]);
       p.plate(4, 9, 26, 24, O, k, undefined, 5); for (const y of [13, 28]) { p.rect(4, y, 26, 1.5, M[1]); p.rect(4, y, 26, 0.5, M[3]); } rivets(p, M, [[6, 13], [12, 13], [20, 13], [27, 13], [6, 28], [27, 28]]);
-      p.plate(9, 17, 14, 10, M[0], 0, undefined, 2); p.rect(10, 18, 12, 8, 0x2a1210);
+      p.plate(9, 17, 14, 10, M[0], 0, undefined, 2); p.rect(10, 18, 12, 8, HOLE);
       p.ball(26, 20, 2.4, 2.4, 0xf8f4e0, 0, M[0]); p.rect(26, 18.5, 0.5, 2, 0xd83c30);
       bricks(p, 2, 32, 30, 5, B, k, 0);
-      p.plate(31, 30, 8, 7, ramp(t, '3c2818 5c4024 7c5a34', '5c3c24 8c6438 b88c54', '8c5020 c88438 f8bc64'), k); for (const [x, y] of [[33, 29.5], [35.5, 29], [37, 30]]) p.ball(x, y, 1.7, 1.5, [0x1c1a28, 0x3c3850, 0x8c88a8], 0);
+      p.plate(31, 30, 8, 7, wood(t).slice(1), k); for (const [x, y] of [[33, 29.5], [35.5, 29], [37, 30]]) p.ball(x, y, 1.7, 1.5, [0x1c1a28, 0x3c3850, 0x8c88a8], 0);
       p.rect(29, 11, 5, 2, M[3]); p.rect(32, 11, 2, 9, M[3]); p.rect(33.5, 12, 0.5, 8, M[1]);
     },
     ensambla(p, t) {
-      const M = steel(t), O = paint(t), Y = yellow(t), k = 0.5 * smooth(t);
+      const M = steel(t), O = paint(t), Y = yellow(t), k = 0;
       p.plate(2, 31, 36, 6, M.slice(0, 4), k); p.rect(3, 31, 34, 0.5, M[4]); p.draw(3, 34, 37, 35.5, null, stripes(Y));
       p.plate(3, 4, 5, 27, M.slice(0, 4), k); p.plate(32, 4, 5, 27, M.slice(0, 4), k); p.plate(3, 2, 34, 5, O, k); rivets(p, M, [[5, 4], [14, 4], [25, 4], [34, 4]]);
       p.plate(11, 27, 18, 4, M, k); p.rect(12, 27, 16, 0.5, M[4]);
     },
     vivero(p, t) {
-      const M = steel(t), O = paint(t), k = 0.5 * smooth(t);
+      const M = steel(t), O = paint(t), k = 0;
       p.plate(3, 33, 34, 5, O, k); p.rect(4, 33, 32, 0.5, O[3]);
-      p.plate(3, 9, 27, 24, 0x14365c, 0, undefined, 2); p.plate(2, 7, 29, 4, M, k); p.rect(8, 7.5, 17, 1, 0xfff4b0);
+      p.plate(3, 9, 27, 24, 0x3c6c94, 0, undefined, 2); p.plate(2, 7, 29, 4, M, k); p.rect(8, 7.5, 17, 1, 0xfff4b0);
       p.plate(32, 18, 6, 15, M.slice(0, 4), k, undefined, 1); p.rect(33, 21, 4, 1, M[0]); p.rect(33, 23, 4, 1, M[0]);
       p.rect(33.5, 4, 2, 14, M[3]); p.rect(27, 4, 8, 2, M[3]); p.rect(27, 4, 2, 4, M[2]);
     },
     cerrada(p, t) {
-      const M = steel(t), k = 0.5 * smooth(t), W = ramp(t, '2c2018 483424 644a32 80603e', '3c281c 64442c 8c6440 b48858', '5c3420 8c5830 c08448 f0b870');
+      const M = steel(t), k = 0, W = wood(t);
       p.plate(4, 9, 32, 28, W, k); for (let x = 9; x < 35; x += 5) p.rect(x, 10, 0.5, 26, W[0]);
       for (const y of [11, 31]) { p.rect(4, y, 32, 3, W[3]); p.rect(4, y + 2.5, 32, 0.5, W[0]); rivets(p, M, [[6, y + 1], [19, y + 1], [33, y + 1]]); }
       p.shape(14, 14, 26, 22, (x, y) => { const d = Math.hypot(x - 20, y - 20); return y < 20.5 && d < 5 && d > 3; }, M[3], M[0]);
@@ -159,7 +161,7 @@
     const t = quant(look), M = steel(t).map(css);
     c.setTransform(R.PX, 0, 0, R.PX, 0, 0); c.imageSmoothingEnabled = false;
     c.clearRect(0, 0, MW, MW);
-    dot(c, 'rgba(0,0,0,0.35)', 1, FLOOR - 0.5, 38, 1.5);
+    dot(c, 'rgba(20,24,40,0.25)', 1, FLOOR - 0.5, 38, 1.5);
     R.blit(c, body(locked ? 'cerrada' : id, t), 0, 0);
     if (locked) return;
     if (id === 'prensa') {
@@ -167,13 +169,13 @@
       const f = (time * 0.9) % 1, down = working ? (f < 0.55 ? (f / 0.55) ** 4 : f < 0.7 ? 1 : 1 - (f - 0.7) / 0.3) : 0, y = 17 + down * 7;
       R.blit(c, icon(working ? (k > 0.5 ? 'bloque' : 'grava') : 'grava'), 15, 21.5 + (working ? 0 : 0.5));
       dot(c, M[0], 17.5, 14, 5, y - 14); dot(c, M[3], 18, 14, 4, y - 14); dot(c, M[4], 18.5, 14, 0.5, y - 14);
-      dot(c, '#120c14', 10.5, y - 0.5, 19, 5); dot(c, css(yellow(t)), 11, y, 18, 4); dot(c, '#fff0a0', 11, y, 18, 0.5);
-      for (let i = 0; i < 4; i++) dot(c, '#1c1620', 12.5 + i * 4.5, y + 1.5, 2, 1.5);
+      dot(c, INK, 10.5, y - 0.5, 19, 5); dot(c, css(yellow(t)), 11, y, 18, 4); dot(c, '#fff0a0', 11, y, 18, 0.5);
+      for (let i = 0; i < 4; i++) dot(c, '#4c5468', 12.5 + i * 4.5, y + 1.5, 2, 1.5);
       if (working && f > 0.55 && f < 0.75) for (let i = 0; i < 6; i++) { const q = (f - 0.55) * 40; dot(c, i % 2 ? '#e8d0a8' : '#b89468', 20 + (i - 2.5) * (3 + q * 0.5), 30 - (i % 3) - q * 0.3, 1, 1); }
     } else if (id === 'horno') {
       if (working) {
-        dot(c, '#4c1410', 11, 25, 16, 7); fire(c, 11, 31.5, 16, 13, time, 0.9 + 0.1 * Math.sin(time * 7));
-        dot(c, '#120c14', 14.5, 27.5, 9, 3); dot(c, k > 0.5 ? '#fff0b0' : '#ff9c40', 15, 28, 8, 2); dot(c, '#ffffff', 15, 28, 8, 0.5);
+        dot(c, '#8c3c2c', 11, 25, 16, 7); fire(c, 11, 31.5, 16, 13, time, 0.9 + 0.1 * Math.sin(time * 7));
+        dot(c, INK, 14.5, 27.5, 9, 3); dot(c, k > 0.5 ? '#fff0b0' : '#ff9c40', 15, 28, 8, 2); dot(c, '#ffffff', 15, 28, 8, 0.5);
         for (let i = 0; i < 3; i++) { const q = (time * 0.6 + i / 3) % 1; c.globalAlpha = 0.6 * (1 - q); dot(c, '#c8bcc0', 28 + Math.sin(q * 6 + i) - q, 1 - q * 1.5 + 0.5, 1.5 + q, 1); } c.globalAlpha = 1;
       } else for (let i = 0; i < 5; i++) dot(c, i % 2 ? '#5c2418' : '#3a2020', 12 + i * 3, 30 - (i % 2) * 0.5, 2.5, 1.5);
     } else if (id === 'fusor') {
@@ -199,7 +201,7 @@
       }
       if (working && Math.sin(time * 23) > 0) for (const s of [-1, 1]) for (let i = 0; i < 8; i++) dot(c, i % 2 ? '#ffffff' : '#ffe860', 20 + s * (4 + i), 4 + ((i * 7 + Math.floor(time * 12)) % 3), 1, 0.5);
     } else if (id === 'caldera') {
-      if (working) { dot(c, '#5c1810', 10, 18, 12, 8); fire(c, 10, 26, 12, 8, time, 1, 40); for (let i = 0; i < 3; i++) { const q = (time * 0.6 + i / 3) % 1; c.globalAlpha = 0.6 * (1 - q); dot(c, '#d8d0d8', 11 + Math.sin(q * 6 + i) - q, 1 - q * 1.5 + 0.5, 2 + q, 1); } c.globalAlpha = 1; }
+      if (working) { dot(c, '#8c3c2c', 10, 18, 12, 8); fire(c, 10, 26, 12, 8, time, 1, 40); for (let i = 0; i < 3; i++) { const q = (time * 0.6 + i / 3) % 1; c.globalAlpha = 0.6 * (1 - q); dot(c, '#d8d0d8', 11 + Math.sin(q * 6 + i) - q, 1 - q * 1.5 + 0.5, 2 + q, 1); } c.globalAlpha = 1; }
       else for (let i = 0; i < 4; i++) dot(c, '#5c2418', 11 + i * 2.7, 24.5, 2, 1.5);
       for (let x = 12; x < 22; x += 3) dot(c, M[0], x, 18, 0.5, 8);
       if (k > 0.3 || !working) R.blit(c, icon('calor'), 28, 20);
@@ -223,7 +225,7 @@
       if (working) for (let i = 0; i < 6; i++) { const q = (time * 0.6 + i * 0.31) % 1; dot(c, '#e8fcff', 7 + ((i * 7) % 19), 29 - q * 15, i % 2 ? 1 : 0.5, i % 2 ? 1 : 0.5); }
       dot(c, 'rgba(255,255,255,0.4)', 5.5, 14, 1, 14);
     } else {
-      if (working) { dot(c, '#4c1410', 8.5, 23, 10, 4); fire(c, 8.5, 27, 10, 9, time, 0.95, 20); } else dot(c, '#5c2418', 10, 26, 7, 1);
+      if (working) { dot(c, '#8c3c2c', 8.5, 23, 10, 4); fire(c, 8.5, 27, 10, 9, time, 0.95, 20); } else dot(c, '#5c2418', 10, 26, 7, 1);
       // vidrio soplado: crece al final de la caña
       const g = working ? 1.5 + k * 3 + Math.sin(time * 3) * 0.25 : 2.6, x = 31.5, y = 26.5 - g;
       if (working) { dot(c, M[3], 20, 21.5, 9, 1); dot(c, M[1], 20, 22.5, 9, 0.5); }
@@ -286,7 +288,7 @@
     if (icons[m]) return icons[m];
     const raw = { hierro: ['metal', 118], niquel: ['metal', 131, GOLD], agua: ['ice', 125], gas: ['gas', 97], sal: ['salt', 121] }[m];
     if (raw) return (icons[m] = makeMeteor(raw[0], 3.6, raw[1], 0.8, raw[2]));
-    const p = new Px(11, 11, 5.5, 5.5), out = 0x141020, f = (s) => pal(s).map(hex);
+    const p = new Px(11, 11, 5.5, 5.5), out = 0x2a3142, f = (s) => pal(s).map(hex);
     if (ART[m]) ART[m](p);
     else if (R.ALLOYS && R.ALLOYS[m]) {
       // lingote facetado con el color de la aleación y su marca
@@ -299,7 +301,7 @@
       for (const [x, y, a, b] of [[0.6, -1.8, 2.6, 2.1], [-2.3, 1.7, 2.4, 2.2], [2.4, 2.1, 2.3, 1.9]]) p.ball(x, y, a, b, C, 0, 0x58301c);
     } else if (m === 'carbon') {
       const C = f('2a2638 484460 746f94 b8b4d4');
-      for (const [x, y, a, b] of [[0.4, -1.8, 2.7, 2.1], [-2.3, 1.6, 2.4, 2.2], [2.4, 2, 2.3, 2]]) p.ball(x, y, a, b, C, 0, 0x0c0a16);
+      for (const [x, y, a, b] of [[0.4, -1.8, 2.7, 2.1], [-2.3, 1.6, 2.4, 2.2], [2.4, 2, 2.3, 2]]) p.ball(x, y, a, b, C, 0, 0x1c1c34);
       for (const [x, y] of [[0, -1.5], [-2.5, 2], [2.5, 2.5]]) { p.rect(x, y, 1, 0.5, 0xffb040); p.rect(x + 0.5, y + 0.5, 0.5, 0.5, 0xff6a28); }
     } else if (m === 'calor') {
       p.plate(-3, -3.5, 6, 8, f('8c2c1c d84c24 ff8c38 ffc870'), 0, undefined, 1); p.rect(-1.5, -4.5, 3, 1, 0xd8dcec); p.rect(-3, 3, 6, 0.5, 0x8c2c1c);
@@ -338,13 +340,13 @@
   const SCENE_H = 50;
   let room = null, roomKey = '';
   function makeRoom(t, theme) {
-    const p = new Px(180, SCENE_H), M = steel(t), O = paint(t), k = 0.6 * smooth(t), S = smooth(t);
-    const W = ramp(t, '1c1412 2c201c 3e2e26 503c30', '2c2c3c 444458 5c6074 787c8c', '2c4c98 4470c4 6c98e4 98c0fc');
+    const p = new Px(180, SCENE_H), M = steel(t), O = paint(t), k = 0;
+    const W = ramp(t, 'a88c70 ccb08c d8c09c e4d0b0', 'a4b4a8 ccd4c0 d8dcc8 e8ecdc', '98c4d8 c4e0ec cfe6ee e4f4fa');
     p.draw(0, 0, 180, 40, null, (x, y, b) => {
       const u = x % 30, v = (y + 6) % 18;
       if (u < 0.5 || v < 0.5) return W[0]; if (u < 1 || v < 1) return W[3];
       if (((u > 2 && u < 3) || (u > 28 && u < 29)) && ((v > 2 && v < 3) || (v > 16 && v < 17))) return W[3];
-      return step(0.5 + (noise(x, y, 7, 21) - 0.5) * 0.5 * S, W.slice(1, 3), k, b);
+      return W[1];
     });
     rust(p, t * 0.7 + 0.28, 31);
     p.draw(0, 40, 180, SCENE_H, null, (x, y, b) => (y < 40.5 ? W[0] : y < 41.5 ? M[3] : Math.abs(((x - 90) / (y - 20)) % 1) < 0.05 ? M[0] : step(0.55 - (y - 41) * 0.03, M.slice(0, 4), k, b)));
@@ -354,7 +356,7 @@
     // marco de la ventana
     p.plate(20, 9, 52, 27, M, k, line(t)); p.rect(22, 11, 48, 23, 0x80c0f0);
     // panel de herramientas
-    p.plate(126, 11, 44, 17, ramp(t, '3c2a1c 54401c 6c5430', '5c4028 84603c a88454', '8c5424 c88844 f8c47c'), k, line(t));
+    p.plate(126, 11, 44, 17, wood(t).slice(1), k, line(t));
     const g = (x, y, w, h, c) => { p.rect(x + 0.5, y + 0.5, w, h, 0x281810, 0.5); p.rect(x, y, w, h, c); };
     g(131, 14, 1.5, 11, 0xa8683c); g(129, 13.5, 5.5, 3, M[3]);                       // martillo
     g(139, 15, 1.5, 10, M[3]); g(138, 13.5, 3.5, 2.5, M[3]); g(139, 13.5, 1.5, 1.5, 0x3c2a1c); // llave
@@ -362,7 +364,7 @@
     p.ball(156, 19, 4, 4, M[3], 0, 0x281810); p.ball(156, 19, 2.3, 2.3, 0x4c3420, 0); for (let i = 0; i < 8; i++) p.rect(155.5 + Math.cos(i * 0.785) * 4.4, 18.5 + Math.sin(i * 0.785) * 4.4, 1, 1, M[3]);
     g(163, 14, 4, 1, M[4]); g(163, 14, 1, 9, M[2]); g(165.5, 14, 1, 6, M[2]);
     // cajas y bidón
-    p.plate(3, 29, 14, 13, ramp(t, '3c2818 5c4024 7c5a34', '5c3c24 8c6438 b88c54', '8c5020 c88438 f8bc64'), k, line(t)); p.rect(4, 33, 12, 0.5, 0x3c2414); p.rect(4, 37, 12, 0.5, 0x3c2414);
+    p.plate(3, 29, 14, 13, wood(t).slice(1), k, line(t)); p.rect(4, 33, 12, 0.5, 0x3c2414); p.rect(4, 37, 12, 0.5, 0x3c2414);
     p.plate(150, 30, 9, 13, O, k, line(t), 1.5); p.rect(150, 34, 9, 0.5, O[0]); p.rect(150, 38, 9, 0.5, O[0]);
     if (t > 0.45) { p.plate(163, 36, 6, 6, 0xd87040, 0, line(t)); for (const [x, y, r] of [[163, 33, 2.4], [169, 32.5, 2.6], [166, 30, 3]]) p.ball(x, y, r, r, ramp(t, '26401c 3c5c28 5c7c34', '1f5a30 338040 58a84c', '148038 28b044 5ce050'), 0.3, line(t)); }
     const c = p.canvas(), x = c.getContext('2d'); x.scale(R.PX, R.PX); x.imageSmoothingEnabled = false;
@@ -380,22 +382,22 @@
     R.blit(c, room, 0, 0);
     // el robot trabaja en su banco: chispas cuando hay máquinas en marcha
     const bob = R.snap(1.5 + 0.75 * Math.sin(time * 3)), pose = time % 3.4 < 0.12 ? 'blink' : busy ? 'right' : 'idle';
-    dot(c, 'rgba(0,0,0,0.35)', 89, 44, 22, 1.5);
+    dot(c, 'rgba(20,24,40,0.25)', 89, 44, 22, 1.5);
     R.drawRobot(c, R.robot[pose][Math.floor(time * 12) & 1], 100, 45 - bob);
     if (busy) for (let i = 0; i < 6; i++) { const q = (time * 1.6 + i / 6) % 1, a = -0.4 - i * 0.35; dot(c, q < 0.5 ? '#fff4b0' : '#ff9c38', 114 + Math.cos(a) * q * 12, 34 + Math.sin(a) * q * 9 + q * q * 9, q < 0.6 ? 1 : 0.5, q < 0.6 ? 1 : 0.5); }
-    dot(c, '#120c14', 111.5, 35, 14, 1.5); dot(c, css(steel(t)[3]), 112, 35, 13, 1); dot(c, css(steel(t)[1]), 113.5, 36.5, 1.5, 7); dot(c, css(steel(t)[1]), 122, 36.5, 1.5, 7);
+    dot(c, INK, 111.5, 35, 14, 1.5); dot(c, css(steel(t)[3]), 112, 35, 13, 1); dot(c, css(steel(t)[1]), 113.5, 36.5, 1.5, 7); dot(c, css(steel(t)[1]), 122, 36.5, 1.5, 7);
     R.blit(c, icon('acero'), 113, 26);
     // lámpara
     c.globalAlpha = 0.1 + 0.02 * Math.sin(time * 9); c.fillStyle = '#ffe8a0';
     for (let y = 0; y < 34; y += 0.5) c.fillRect(R.snap(108 - 5 - y * 0.5), 10 + y, R.snap(10 + y), 0.5);
-    c.globalAlpha = 1; dot(c, '#120c14', 107.5, 5, 1, 3); dot(c, css(paint(t)[2]), 104, 7.5, 8, 2); dot(c, '#fff8d0', 105.5, 9.5, 5, 1);
+    c.globalAlpha = 1; dot(c, INK, 107.5, 5, 1, 3); dot(c, css(paint(t)[2]), 104, 7.5, 8, 2); dot(c, '#fff8d0', 105.5, 9.5, 5, 1);
   };
 
   // ---------- escenas de los gestos (120x144) ----------
   const GW = 120, GH = 144;
   function wallFor(t) {
-    const p = new Px(GW, GH), W = ramp(t, '15100e 1c1512 251c18', '1c2030 262c40 323a50', '14285c 1c3878 28489c');
-    p.draw(0, 0, GW, GH, null, (x, y, b) => (x % 30 < 0.5 || y % 24 < 0.5 ? W[0] : (x % 30 > 27 || x % 30 < 3) && (y % 24 > 21 || y % 24 < 3) && Math.hypot((x % 30 > 15 ? 28 : 2) - (x % 30), (y % 24 > 12 ? 22 : 2) - (y % 24)) < 0.7 ? W[2] : step(0.4 + (noise(x, y, 9, 8) - 0.5) * 0.6 * smooth(t), W.slice(1), 0.5 * smooth(t), b)));
+    const p = new Px(GW, GH), W = ramp(t, 'b89c7c d0b894 e0ccac', 'b0bcb0 ccd4c4 e0e6d8', 'a4ccdc c8e2ec dff0f6');
+    p.draw(0, 0, GW, GH, null, (x, y, b) => (x % 30 < 0.5 || y % 24 < 0.5 ? W[0] : (x % 30 > 27 || x % 30 < 3) && (y % 24 > 21 || y % 24 < 3) && Math.hypot((x % 30 > 15 ? 28 : 2) - (x % 30), (y % 24 > 12 ? 22 : 2) - (y % 24)) < 0.7 ? W[2] : step(0.4 + (noise(x, y, 9, 8) - 0.5) * 0, W.slice(1), 0, b)));
     return p.canvas();
   }
   function onWall(p, t) { const w = wallFor(t); w.getContext('2d').drawImage(p.canvas(), 0, 0); return w; }
@@ -403,13 +405,13 @@
   R.drawHeat = function (c, g, look) {
     const t = quant(look), M = steel(t).map(css);
     if (heatK !== t) {
-      heatK = t; const p = new Px(GW, GH), S = steel(t), B = brick(t), k = 0.6 * smooth(t), o = line(t);
+      heatK = t; const p = new Px(GW, GH), S = steel(t), B = brick(t), k = 0, o = line(t);
       p.plate(54, 14, 14, 26, S.slice(0, 4), k, o); p.rect(52, 16, 18, 2, S[3]);
       p.plate(5, 30, 80, 88, B[0], 0, o, 8); bricks(p, 5, 30, 80, 88, B, k, 8, 2);
       p.draw(5, 30, 85, 118, (x, y) => { const d = Math.hypot(x - 45, y - 78); return y < 104 && (y < 78 ? d < 31 && d > 25 : Math.abs(x - 45) < 31 && Math.abs(x - 45) > 25); }, (x, y, b) => (y < 78 ? ((Math.atan2(y - 78, x - 45) * 5 + 30) % 1 < 0.1 ? B[0] : step(0.8 - (x - 14) / 90, B.slice(1), k, b)) : y % 6 < 0.5 ? B[0] : step(0.8 - (x - 14) / 90, B.slice(1), k, b)));
-      p.draw(5, 30, 85, 118, (x, y) => y < 104 && (y < 78 ? Math.hypot(x - 45, y - 78) < 25 : Math.abs(x - 45) < 25), 0x160c0e);
+      p.draw(5, 30, 85, 118, (x, y) => y < 104 && (y < 78 ? Math.hypot(x - 45, y - 78) < 25 : Math.abs(x - 45) < 25), HOLE);
       p.plate(1, 104, 88, 16, S.slice(0, 4), k, o); p.rect(2, 104, 86, 1, S[4]); for (let x = 5; x < 88; x += 12) rivets(p, S, [[x, 111]]);
-      p.plate(93, 16, 20, 106, S, k, o, 3); p.rect(97, 19, 12, 100, 0x10101c);
+      p.plate(93, 16, 20, 106, S, k, o, 3); p.rect(97, 19, 12, 100, 0x3c4860);
       for (let i = 0; i <= 10; i++) p.rect(109, 19 + i * 9.9, i % 5 ? 1.5 : 3, 0.5, S[0]);
       rust(p, t, 14);
       heatBg = onWall(p, t);
@@ -421,7 +423,7 @@
     fire(c, 22, 104, 46, 46, time, 0.12 + 0.88 * T, 3);
     // lingote al rojo
     const hot = `rgb(${Math.round(110 + 145 * T)},${Math.round(120 + 110 * T * T)},${Math.round(150 - 40 * T)})`;
-    dot(c, '#120c14', 25, 97.5, 40, 2); dot(c, M[1], 25.5, 98, 39, 1);
+    dot(c, INK, 25, 97.5, 40, 2); dot(c, M[1], 25.5, 98, 39, 1);
     for (let y = 0; y < 8; y += 0.5) dot(c, y < 1.5 ? '#ffffff' : y > 6.5 ? `rgb(${Math.round(70 + 130 * T)},${Math.round(70 + 40 * T)},${Math.round(100 - 50 * T)})` : hot, 33 - y * 0.4, 90 + y, 24 + y * 0.8, 0.5);
     if (g.hold && !g.done) for (let i = 0; i < 9; i++) { const q = (time * 1.4 + i * 0.29) % 1; dot(c, q < 0.5 ? '#fff4b0' : '#ffb040', 26 + ((i * 17) % 38) + Math.sin(q * 6 + i) * 2, 100 - q * 44, 1, 1); }
     // termómetro: mercurio, franja verde y aguja
@@ -429,19 +431,19 @@
     for (let y = 119 - R.snap(T * 100); y < 119; y += 0.5) dot(c, y > 85 ? '#38a0e8' : y > 50 ? '#f8b030' : '#f04c30', 99, y, 8, 0.5);
     c.globalAlpha = 0.75; dot(c, '#3ddc84', 97, by, 12, R.snap(g.half * 200)); c.globalAlpha = 1;
     dot(c, '#d0ffe0', 97, by, 12, 0.5); dot(c, '#d0ffe0', 97, by + g.half * 200, 12, 0.5); dot(c, 'rgba(255,255,255,0.35)', 98, 20, 1, 98);
-    dot(c, '#120c14', 91, ny - 1.5, 21, 3); dot(c, '#ffffff', 91.5, ny - 1, 20, 2); dot(c, '#ff5a4d', 91.5, ny - 1, 4, 2);
+    dot(c, INK, 91, ny - 1.5, 21, 3); dot(c, '#ffffff', 91.5, ny - 1, 20, 2); dot(c, '#ff5a4d', 91.5, ny - 1, 4, 2);
     bar(c, 6, 128, 108, 6, Math.min(1, g.inside / g.goal), '#3ddc84'); bar(c, 6, 137, 108, 3, Math.max(0, 1 - g.time / g.dur), '#ffb347');
-    R.outlineText = true; R.drawText(c, g.hold ? 'CALENTANDO' : 'ENFRIANDO', 45, 5, g.hold ? '#ffb347' : '#8fd3e8', 'center'); R.outlineText = false;
+    R.drawText(c, g.hold ? 'CALENTANDO' : 'ENFRIANDO', 45, 5, R.uiColors(look)[g.hold ? 'title' : 'azul'], 'center', 1, null);
   };
   function bar(c, x, y, w, h, v, col) {
-    dot(c, '#0c0a14', x - 0.5, y - 0.5, w + 1, h + 1); dot(c, '#2a2c40', x, y, w, h);
+    dot(c, INK, x - 0.5, y - 0.5, w + 1, h + 1); dot(c, '#fbf2dc', x, y, w, h);
     if (v > 0) { dot(c, col, x, y, R.snap(w * v), h); dot(c, 'rgba(255,255,255,0.5)', x, y, R.snap(w * v), 0.5); }
   }
 
   R.drawPress = function (c, g, look) {
     const t = quant(look), M = steel(t).map(css);
     if (pressK !== t) {
-      pressK = t; const p = new Px(GW, GH), S = steel(t), O = paint(t), k = 0.5 * smooth(t), o = line(t);
+      pressK = t; const p = new Px(GW, GH), S = steel(t), O = paint(t), k = 0, o = line(t);
       for (const x of [9, 98]) { p.plate(x, 18, 13, 102, S.slice(0, 4), k, o); p.rect(x + 2, 26, 1, 88, S[4]); for (let y = 32; y < 112; y += 14) rivets(p, S, [[x + 6, y], [x + 9, y]]); }
       p.plate(4, 12, 112, 16, O, k, o, 2); p.rect(6, 13, 108, 1, O[3]); for (let x = 8; x < 112; x += 12) if (x < 44 || x > 74) rivets(p, S, [[x, 20]]);
       p.plate(48, 10, 24, 24, S, k, o, 2); p.rect(48, 31, 24, 1, S[0]); p.ball(60, 19, 6, 6, 0xf8f4e0, 0, S[0]);
@@ -456,10 +458,10 @@
     const C = ['#6c5c50', '#94806c', '#bca890', '#e0d0b8'], rough = [3, 1.8, 0.8, 0][hits];
     for (let x = -half; x < half; x += 0.5) {
       const e = R.snap(rough * (noise(x + 60, 3, 4, 51) * 2 + (Math.abs(x) / half) ** 6 * 2)), h = sh - e;
-      dot(c, '#120c14', 60 + x, 112 - h - 0.5, 0.5, h + 0.5); dot(c, C[1], 60 + x, 112 - h, 0.5, h); dot(c, C[3], 60 + x, 112 - h, 0.5, 1.5); dot(c, C[0], 60 + x, 110, 0.5, 2);
+      dot(c, INK, 60 + x, 112 - h - 0.5, 0.5, h + 0.5); dot(c, C[1], 60 + x, 112 - h, 0.5, h); dot(c, C[3], 60 + x, 112 - h, 0.5, 1.5); dot(c, C[0], 60 + x, 110, 0.5, 2);
       for (let y = 2; y < h - 2; y += 0.5) { const n = noise(x + 60, y + hits * 9, 3, 52); if (n > 0.62) dot(c, C[2], 60 + x, 112 - h + y); else if (n < 0.3) dot(c, C[0], 60 + x, 112 - h + y); }
     }
-    dot(c, '#120c14', 60 - half - 0.5, top + 2, 0.5, sh - 2); dot(c, '#120c14', 60 + half, top + 2, 0.5, sh - 2);
+    dot(c, INK, 60 - half - 0.5, top + 2, 0.5, sh - 2); dot(c, INK, 60 + half, top + 2, 0.5, sh - 2);
     // zona de acierto
     const inside = g.pos > 0.86;
     c.globalAlpha = inside ? 0.5 : 0.22; dot(c, '#3ddc84', 23, top - 14, 74, 14); c.globalAlpha = 1;
@@ -467,20 +469,20 @@
     for (const [x, d] of [[23, 1], [96, -1]]) for (let i = 0; i < 3; i += 0.5) dot(c, '#8cffb8', x + d * i, top - 7 - 3 + i, 0.5, (3 - i) * 2);
     // pistón
     const py = R.snap(36 + (top - 10 - 36) * g.pos);
-    dot(c, '#120c14', 53.5, 34, 13, py - 34); dot(c, M[2], 54, 34, 12, py - 34); dot(c, M[4], 55.5, 34, 2, py - 34); dot(c, M[1], 63, 34, 3, py - 34);
-    dot(c, '#120c14', 29.5, py - 0.5, 61, 11); dot(c, css(yellow(t)), 30, py, 60, 10); dot(c, '#fff0a0', 30, py, 60, 1);
-    for (let i = 0; i < 6; i++) for (let y = 0; y < 5; y += 0.5) dot(c, '#1c1620', 34 + i * 10 - y, py + 2.5 + y, 4, 0.5);
+    dot(c, INK, 53.5, 34, 13, py - 34); dot(c, M[2], 54, 34, 12, py - 34); dot(c, M[4], 55.5, 34, 2, py - 34); dot(c, M[1], 63, 34, 3, py - 34);
+    dot(c, INK, 29.5, py - 0.5, 61, 11); dot(c, css(yellow(t)), 30, py, 60, 10); dot(c, '#fff0a0', 30, py, 60, 1);
+    for (let i = 0; i < 6; i++) for (let y = 0; y < 5; y += 0.5) dot(c, '#4c5468', 34 + i * 10 - y, py + 2.5 + y, 4, 0.5);
     dot(c, M[1], 30, py + 8.5, 60, 1.5);
     // polvo y chispas del golpe
     if (g.feedback > 0) {
       const q = 1 - g.feedback / 0.5, ok = g.last !== 'FALLO';
       if (ok) for (let i = 0; i < 14; i++) { const s = i % 2 ? 1 : -1, v = 0.5 + ((i * 37) % 10) / 12; c.globalAlpha = 1 - q; dot(c, i % 3 ? '#e8d4b0' : '#fff4b0', 60 + s * (half + q * 22 * v), 110 - (i % 7) * 2 * q * 2 - i % 4, 1.5, 1.5); }
       c.globalAlpha = 1;
-      R.outlineText = true; R.drawText(c, g.last, 60, 2, ok ? '#3ddc84' : '#ff6b6b', 'center'); R.outlineText = false;
+      R.drawText(c, g.last, 60, 2, R.uiColors(look)[ok ? 'ok' : 'no'], 'center', 1, null);
     }
     for (let i = 0; i < 3; i++) {
       const v = g.taps[i], x = 41 + i * 14;
-      dot(c, '#0c0a14', x - 0.5, 133.5, 11, 7); dot(c, v === undefined ? '#2a2c40' : v ? '#3ddc84' : '#ff6b6b', x, 134, 10, 6); if (v !== undefined) dot(c, 'rgba(255,255,255,0.6)', x, 134, 10, 1);
+      dot(c, INK, x - 0.5, 133.5, 11, 7); dot(c, v === undefined ? '#fbf2dc' : v ? '#3ddc84' : '#ff6b6b', x, 134, 10, 6); if (v !== undefined) dot(c, 'rgba(255,255,255,0.6)', x, 134, 10, 1);
     }
   };
 

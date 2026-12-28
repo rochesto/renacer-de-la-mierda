@@ -123,7 +123,6 @@
 
   // ---------- meteoritos ----------
   R.RADIUS = [1, 3, 6, 11];
-  const smooth = (t) => clamp(1.1 - 1.1 * t); // el tramado desaparece al limpiarse el mundo
 
   // vetas: gemas incrustadas en el meteorito [oscuro, color, claro]
   const ORES = { cobre: [0x8c2c0c, 0xff7a30, 0xffd0a0], arcilla: [0x5c1410, 0xd84828, 0xffa888], diamante: [0x2c6c9c, 0xa0f0ff, 0xffffff], yodo: [0x3c1480, 0x9c50f8, 0xe0c4ff], uranio: [0x2c6c10, 0x98f030, 0xf4ffc0] };
@@ -214,14 +213,14 @@
   function makeTrail(type, r, frame, t) {
     const len = r * 3.4 + 5, w = r * 1.2 + 2, p = new Px(w * 2, len, w, len);
     const F = type === 'ice' ? ['ffffff b8f0e0 50b8c0 1c5c68', 'ffffff a8f8ff 40c0e8 1c6cb0', 'ffffff a0f4ff 38b8ff 2464e0'] : ['fff8c0 ffc040 f07020 a83418', 'fffbd0 ffd048 fc8024 c43c28', 'fff890 ffe03c ff8c1c e8303c'];
-    const cols = rampAt(t, F), smoke = key(t, '#6e4a3c', '#a08870', '#ffffff'), S = smooth(t), seed = 60 + r;
-    p.draw(-w, -len, w, 0, null, (x, y, b) => {
-      const v = -y / len, n = noise(x + 50, y + 50 + frame * 7, 1.6 + r * 0.14, seed), tongue = noise(x + 50, frame * 5, 0.8 + r * 0.12, seed + 1);
-      const half = r * 0.95 * (1 - v) * (0.6 + 0.65 * n), reach = 0.55 + 0.6 * tongue;
-      if (Math.abs(x) > half) return S > 0.15 && Math.abs(x) < half * 1.35 + 0.4 && b < S * (0.7 - v * 0.5) ? smoke : -1;
+    const cols = rampAt(t, F), smoke = key(t, '#6c4c40', '#c09c80', '#ffffff'), S = clamp(1 - t * 1.4), seed = 60 + r;
+    const at = (x, y) => { const v = -y / len, n = noise(x + 50, y + 50 + frame * 7, 1.6 + r * 0.14, seed); return [v, n, r * 0.95 * (1 - v) * (0.6 + 0.65 * n)]; };
+    // al principio arden peor: una sombra de humo lisa alrededor de la llama
+    if (S > 0) p.draw(-w, -len, w, 0, (x, y) => { const [v, n, half] = at(x, y); return Math.abs(x) < half * 1.3 + 0.5 && v < 0.75 + 0.3 * n; }, smoke, 0.45 * S);
+    p.draw(-w, -len, w, 0, null, (x, y) => {
+      const [v, n, half] = at(x, y), reach = (0.55 + 0.6 * noise(x + 50, frame * 5, 0.8 + r * 0.12, seed + 1)) * (1 - 0.15 * S);
       const q = v / reach + (Math.abs(x) / r) * 0.45 + (n - 0.5) * 0.35;
-      if (q >= 1) return S > 0.15 && b < S * (1 - v) * 0.8 ? smoke : -1;
-      return b < v * 1.3 * S - 0.1 ? -1 : cols[Math.floor(q * cols.length)];
+      return Math.abs(x) > half || q >= 1 ? -1 : cols[Math.floor(q * cols.length)];
     });
     return p.canvas();
   }
@@ -310,11 +309,13 @@
   R.sentrySprite = function (friend) {
     const id = friend ? 1 : 0;
     if (sentries[id]) return sentries[id];
-    const p = new Px(32, 26, 16, 12), out = 0x14101c, C = pal(friend ? '44607c 7c9cb8 b4d0e0 ecfcff' : '2c2430 4c4050 78687c a898a4').map(hex), E = friend ? 0x4cf08c : 0xff3c30;
+    const p = new Px(32, 26, 16, 12), out = 0x2a3142, C = pal(friend ? '7c9cc0 a8c8e4 d8ecf8 ffffff' : '4c4a68 6c6a8c 928eb0 c0bcd8').map(hex), E = friend ? 0x5cf0a0 : 0xff5040, A = friend ? 0x48b878 : 0xe88848;
     for (const s of [-1, 1]) { p.plate(s > 0 ? 6 : -13, -5, 7, 2.5, C, 0, out, 0.5); p.rect(s * 11 - 0.5, -9, 1, 4, C[1]); p.plate(s * 7 - 1, 5, 2, 5, C, 0, out, 0.5); }
-    p.ball(0, 0, 8.5, 7.5, C, 0.3, out);
+    // cuerpo liso, con brillo arriba y una franja de color
+    p.ball(0, 0, 8.5, 7.5, C[2], 0, out); const inB = (x, y) => (x / 8.5) ** 2 + (y / 7.5) ** 2 < 1;
+    p.draw(-9, -8, 9, 8, (x, y) => inB(x, y) && !inB(x + 2, y + 2.5), C[1]); p.draw(-9, -8, 9, 8, (x, y) => inB(x, y) && !inB(x - 1.5, y - 1.8), C[3]); p.draw(-9, 3, 9, 8, (x, y) => inB(x, y) && y > 5 && y < 6.5, A);
     p.ball(0, 0.5, 4.8, 4.8, out, 0); p.ball(0, 0.5, 3.8, 3.8, E, 0); p.rect(-2, -1.5, 1.5, 1.5, 0xffffff);
-    if (friend) { p.draw(-4, -4, 4, 1, (x, y) => y < -0.5 && Math.hypot(x, y - 0.5) < 4.6, C[2]); p.draw(-4, -2, 4, 4, (x, y) => Math.abs(Math.hypot(x, y - 2.4) - 2.6) < 0.5 && y < 1, 0x14101c); }
+    if (friend) { p.draw(-4, -4, 4, 1, (x, y) => y < -0.5 && Math.hypot(x, y - 0.5) < 4.6, C[2]); p.draw(-4, -2, 4, 4, (x, y) => Math.abs(Math.hypot(x, y - 2.4) - 2.6) < 0.5 && y < 1, out); }
     else p.draw(-6, -6, 6, 0, (x, y) => y < -2.6 + Math.abs(x) * -0.35 + 1.2 && y > -4.2 - Math.abs(x) * 0.35 + 1.2 && Math.abs(x) < 5, out); // ceño
     return (sentries[id] = p.canvas());
   };
@@ -324,17 +325,17 @@
     const p = new Px(r * 2 + 4, r + 3, r + 2, r + 2), col = key(t, '#ffd860', '#9cf0c0', '#3cf0ff'), fill = key(t, '#ffb040', '#70d8b0', '#3cc8ff');
     const inside = (x, y) => y <= 0 && Math.hypot(x, y) <= r;
     p.draw(-r, -r, r, 0, inside, fill, 0.16);
-    p.draw(-r, -r, r, 0, inside, (x, y, b) => {
+    p.draw(-r, -r, r, 0, inside, (x, y) => {
       const d = Math.hypot(x, y), f = (v) => Math.abs((((v % 6) + 6) % 6) - 3);
       const net = Math.min(f(x + y * 0.58), f(x - y * 0.58), f(y * 1.16)) < 0.3;
-      return net && b < (d / r - 0.45) * 1.5 ? col : -1;
-    }, 0.6);
+      return net && d / r > 0.74 ? col : -1;
+    }, 0.5);
     p.draw(-r - 1, -r - 1, r + 1, 0, (x, y) => y <= 0 && Math.abs(Math.hypot(x, y) - r) < 0.55, (x) => (x > -r * 0.75 && x < r * 0.15 ? 0xffffff : col));
     return p.canvas();
   }
 
   // herramientas para los demás dibujos (edificios, máquinas, iconos)
-  R.art = { Px, key, pal, step, noise, mix, hex, css, clamp, smooth, rampAt, makeMeteor };
+  R.art = { Px, key, pal, step, noise, mix, hex, css, clamp, rampAt, makeMeteor };
 
   // ---------- aplicar un aspecto ----------
   const TYPES = Object.keys(RAMPS);

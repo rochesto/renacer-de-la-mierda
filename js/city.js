@@ -733,7 +733,7 @@
         if (!R.MAT_INFO[lack]) continue;
         const p = this.pos(b.c, b.r), x = R.snap(p.x), y = R.snap(p.y - 21);
         ctx.fillStyle = '#ff6a5c'; ctx.fillRect(x - 5.5, y - 5.5, 11, 11); ctx.fillRect(x - 1, y + 5.5, 2, 1.5);
-        ctx.fillStyle = '#1a1018'; ctx.fillRect(x - 4.5, y - 4.5, 9, 9);
+        ctx.fillStyle = '#2a3142'; ctx.fillRect(x - 4.5, y - 4.5, 9, 9);
         ctx.globalAlpha = 0.65 + 0.35 * Math.sin(this.t * 4); ctx.drawImage(R.matImage(lack), x - 3.5, y - 3.5, 7, 7); ctx.globalAlpha = 1;
       }
       for (const o of plant.pops) {

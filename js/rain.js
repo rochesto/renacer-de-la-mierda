@@ -762,7 +762,7 @@
         if (i % (m.speed ? 1 : thin ? 7 : 5)) continue; // el metal, una línea continua
         ctx.globalAlpha = 1 - (i / (T * 120)) * 0.7;
         const z = thin ? 1 : 2;
-        ctx.fillStyle = '#14161f'; ctx.fillRect(R.snap(s.x) - 1, R.snap(s.y) - 1, z + 1, z + 1);
+        ctx.fillStyle = '#2a3142'; ctx.fillRect(R.snap(s.x) - 1, R.snap(s.y) - 1, z + 1, z + 1);
         ctx.fillStyle = m.c; ctx.fillRect(R.snap(s.x) - 0.5, R.snap(s.y) - 0.5, z, z);
       }
       ctx.globalAlpha = 1;
@@ -799,7 +799,7 @@
       const spr = R.meteorSprite(h), top = gy - R.ROBOT_H + 3 - (this.robot.up || 0);
       for (const side of [-1, 1]) {
         const x0 = rx + side * 11, y0 = top - 9, x1 = hx + side * h.r * 0.8, y1 = hy + h.r * 0.5, n = 24;
-        ctx.fillStyle = '#14161f'; ctx.fillRect(x0 - 1.5, y0 - 1, 3, 13);
+        ctx.fillStyle = '#2a3142'; ctx.fillRect(x0 - 1.5, y0 - 1, 3, 13);
         ctx.fillStyle = '#c8d0dc'; ctx.fillRect(x0 - 0.5, y0, 1, 11);
         ctx.fillStyle = R.shieldColor;
         for (let i = 0; i <= n; i++) ctx.fillRect(R.snap(x0 + ((x1 - x0) * i) / n) - 0.5, R.snap(y0 + ((y1 - y0) * i) / n), 1, 1);
@@ -815,7 +815,7 @@
       // lo que queda de cámara lenta
       if (aiming && this.slowT < this.slowMax && !this.demo) {
         const w = 24 * Math.min(1, 1 - this.slowT / this.slowMax);
-        ctx.fillStyle = '#14161f'; ctx.fillRect(rx - 13, gy + 4, 26, 3);
+        ctx.fillStyle = '#2a3142'; ctx.fillRect(rx - 13, gy + 4, 26, 3);
         ctx.fillStyle = R.shieldColor; ctx.fillRect(rx - 12, gy + 4.5, w, 2);
       }
     }
@@ -1341,7 +1341,7 @@
         const near = this.phase === 'recoge' && this.phaseT > 0.6 && Math.abs(g.c * CW + 1 - rb.x) < 20;
         const gx = g.c * CW + (near && !this.fx.calm ? Math.round(rand(-0.8, 0.8)) : 0);
         const y = gy - k * CW;
-        ctx.fillStyle = '#1a1018';
+        ctx.fillStyle = '#2a3142';
         ctx.fillRect(gx, y, CW, CW);
         ctx.fillStyle = this.time - g.t < 0.08 ? '#ffffff' : R.MAT_INFO[g.mat].color;
         ctx.fillRect(gx, y, CW - 0.5, CW - 0.5);
@@ -1362,7 +1362,7 @@
       for (const b of this.bodies) {
         if (b.kind === 'grain') {
           const x = R.snap(b.x) - 1, y = R.snap(b.y) - 1;
-          ctx.fillStyle = '#1a1018'; ctx.fillRect(x - 0.5, y - 0.5, 3, 3);
+          ctx.fillStyle = '#2a3142'; ctx.fillRect(x - 0.5, y - 0.5, 3, 3);
           ctx.fillStyle = R.MAT_INFO[b.mat].color; ctx.fillRect(x, y, 2, 2);
           ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.fillRect(x, y, 1, 0.5);
         } else {
@@ -1448,7 +1448,7 @@
             ctx.fillRect(rx + hx, top - i, w, 1);
           }
         };
-        wall('#14161f', 2);
+        wall('#2a3142', 2);
         wall(this.fx.gulp > 0 ? '#ffe9a8' : '#f2c14e', 1);
         ctx.fillRect(rx - 5, top, 11, 1);
         // contenido de la cesta

@@ -256,7 +256,7 @@
       ctx.save(); ctx.scale(z, z);
       ctx.globalAlpha = Math.min(1, y.life * 2);
       for (const e of y.list) {
-        ctx.fillStyle = '#14161f'; ctx.fillRect(Math.round(x), top + 1, 3, 4);
+        ctx.fillStyle = '#2a3142'; ctx.fillRect(Math.round(x), top + 1, 3, 4);
         ctx.fillStyle = e.c; ctx.fillRect(Math.round(x), top + 1, 3, 3);
         R.drawText(ctx, e.text, x + 5, top, e.c);
         x += R.textWidth(e.text) + 9;
