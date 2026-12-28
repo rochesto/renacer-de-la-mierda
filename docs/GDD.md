@@ -526,7 +526,8 @@ azul pizarra en vez de negro (marrón al principio), esquinas redondas y sin tra
 | Plano sin cuadrícula en las cinco ciudades, cada una con sus calles, su plaza, su suelo y sus árboles: hierba en Piedra, arena con palmeras y cactus en el Desierto, nieve con pinos en la Helada, playa y mar en la Costa, césped turquesa y calles con luz cian en la Capital | ✅ falta probarlo con personas |
 | Costa: el agua empieza en una orilla con olas, los muelles son tarimas y se unen con pasarelas. Las casillas de mar son las mismas de antes | ✅ |
 | Menús claros, con el retrato del robot en la cabecera de la ciudad. El título sigue sobre el cielo. Lo principal de cada pantalla va en ámbar; el resto, en crema | ✅ falta probarlo con personas |
-| Redibujar los 45 edificios, por tandas, empezando por las casas | Pendiente |
+| Edificios, 1ª tanda: vivienda, pisos, nave y torre mixta. Colores planos, contorno pizarra, ventanas tapiadas que se vuelven cristal. Viviendas y pisos salen en cuatro colores según su solar, y los artistas pintan un mural en vez de cambiar el color | ✅ falta probarlo con gente |
+| Edificios, resto de tandas (41) | Pendiente |
 | Lluvia: marcador, colores y ciudad del fondo. El cielo y la vista de lado se quedan | Pendiente |
 
 - **El plano (`js/plan.js`) solo dice dónde se dibuja cada casilla.** Las reglas, las misiones y las partidas siguen contando

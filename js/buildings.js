@@ -67,46 +67,77 @@
 
   const STEEL = (t) => ramp(t, '2c2826 4c4640 746a5c 9c907c c4b494', '343c50 566478 8090a0 acbcc4 dce8e4', '3c5490 6c8cc8 a4c4ec d4e8fc ffffff');
 
+  // ---------- estilo claro: lo que comparten los edificios ya redibujados ----------
+  // Sin tramado. Los colores nacen cubiertos de polvo y se limpian con el aspecto; las ventanas pasan de tapiadas a cristal.
+  const INK = 0x2a3142, HUE = { casa: 0xffc83c, trabajo: 0xff8a4c, vida: 0x44cc84, barrio: 0xa87cf0 };
+  const GL = [0x2c7088, 0x4898b4, 0x74c4d4, 0xb4ecf0], WARM = [0xffd880, 0xfff0b8];
+  // paredes: [luz, sombra, remate]
+  const SKIN = { crema: [0xf2ead8, 0xcfc6b8, 0xfffaf0], naranja: [0xe8a868, 0xbc7c4c, 0xf8cc94], lila: [0xc09cdc, 0x9470b8, 0xe0c4f0], gris: [0xe0e6ec, 0xacb8c6, 0xfafcfd], arena: [0xe8c894, 0xbc9a6e, 0xf8dfb4], teja: [0xe08870, 0xb06050, 0xf4ac94], cielo: [0xb4d4ec, 0x84a8c8, 0xdcf0fc], menta: [0xb4e0cc, 0x80b4a0, 0xdcf8ec] };
+  const ease = (t) => { t = clamp(t); return t * t * (3 - 2 * t); };
+  const dust = (c, t) => mix(mix(c, 0x94745a, 0.56), c, ease(t * 1.15));
+  const tones = (l, t) => l.map((c) => dust(c, t));
+  // muro liso con desconchones mientras hay ruina
+  const plain = (c, t, seed = 0) => { const old = mix(c, 0x4c3428, 0.34), pale = mix(c, 0xe0c8a4, 0.3); return (u, v) => { if (t > 0.6) return c; const n = noise(u + seed * 7, v + 30, 2.4, 41); return n > 0.68 + t * 0.4 ? old : n < 0.24 - t * 0.3 ? pale : c; }; };
+  // cristal de una ventana: (a, b) dentro de ella y su tamaño; id decide si hay luz y si sigue tapiada
+  function pane(a, b, w, h, id, t, dark) {
+    const n = (Math.sin(id * 12.9898) * 43758.5453) % 1, q = Math.abs(n);
+    if (q > 0.25 + t * 1.6) return Math.floor(b * 1.4) % 2 ? 0x6c4c38 : 0x543a2c; // tablas
+    if (q * 10 % 1 > 0.62) return tint(b > h * 0.5 ? WARM[1] : WARM[0], t);
+    return tint((a + b) % 4.4 > 3.2 ? GL[3] : b > h * 0.55 ? (dark ? GL[1] : GL[2]) : dark ? GL[0] : GL[1], t);
+  }
+  const tint = (c, t) => mix(mix(c, 0x6c5c50, 0.38), c, ease(t * 1.4));
+  // ventana suelta con su marco, o -1
+  const glass = (u, v, u0, v0, w, h, frame, id, t, dark) => { const a = u - u0, b = v - v0; return a < -0.5 || b < -0.5 || a >= w + 0.5 || b >= h + 0.5 ? -1 : a < 0 || b < 0 || a >= w || b >= h ? frame : pane(a, b, w, h, id, t, dark); };
+  // toldo a rayas del color de la función
+  const awning = (u, v, u0, u1, v0, col, dark) => (u < u0 || u >= u1 || v < v0 || v >= v0 + 2.2 ? -1 : v < v0 + 0.5 && Math.floor((u - u0) * 2) % 3 === 2 ? -1 : Math.floor((u - u0) / 1.25) % 2 ? (dark ? 0xdcd4c8 : 0xfff8ec) : dark ? mix(col, INK, 0.2) : col);
+  // la peana: acera clara y, si ya hay verde, césped
+  const base = (p, t, s, grass = true) => {
+    const P = tones([0xb0b6bc, 0xc6cacc, 0xe6e8e6], t), G = tones([0x5cb058, 0x74c464], t);
+    prism(p, CX, BY, s, s, 1.5, (u, v) => (v > 1 ? P[2] : P[1]), (u, v) => (v > 1 ? P[1] : P[0]), (a, b) => (grass && t > 0.45 && a > 0.8 && b > 0.8 ? G[noise(a, b, 1.5, 5) > 0.5 ? 1 : 0] : P[2]));
+  };
+  // en el tejado: (a, b) es el punto desde la esquina de delante, z la altura
+  const on = (by, h, a, b) => [CX - a + b, by - h - (a + b) / 2];
+  const bush = (p, x, y, r, t, bloom) => { if (t < 0.4) return p.ball(x, y - r * 0.4, r, r * 0.7, 0x7c6444, 0); p.ball(x, y - r * 0.6, r, r * 0.85, [0x2f7c44, 0x4ca854, 0x78cc68], 0); if (bloom) p.rect(R.snap(x - 0.5), R.snap(y - r), 1, 1, bloom); };
+  // placas solares echadas sobre la azotea
+  const solar = (p, by, h, a, b, A, B, t) => { const [x, y] = on(by, h, a, b), C = tones([0x34589c, 0x5c8cd0, 0xa8c8ec, 0xffffff], t); plane(p, x, y - 0.8, A, B, (u, v) => (u < 0.4 || v < 0.4 ? C[3] : u % 2.2 < 0.4 || v % 2.2 < 0.4 ? C[2] : (u + v) % 5 < 1.4 ? C[1] : C[0])); };
+
   // ---------- edificios ----------
   const DRAW = {
-    vivienda(p, t, painted) {
-      const S = smooth(t), s = 10.5, h = 12, by = BY - 1.5 - 1, k = 0.3 + S * 0.5;
-      const W = painted ? pal('8c2460 c43c80 ec5c9c ff84b8 ffb0d0').map(hex) : ramp(t, '4c3c34 68564a 887460 a89078 c4ac90', '6c3c30 94543c b87050 d08c64 e4a87c', 'b08c6c d4b088 f0d4a4 fce8c0 fff8e0');
-      const F = painted ? pal('a8641c e09c24 ffc83c ffe47c').map(hex) : ramp(t, '3c2420 5c3428 844830 a86440', '542820 803c2c ac543c cc7450', '8c1c34 c43044 ec5054 ff8478');
-      slab(p, t, 12);
-      const frame = painted ? 0xfff4e0 : key(t, '#2c201c', '#e0c8a0', '#ffffff'), dark = darker(W, 0.28);
-      const L = wall(t, W, k), Rr = wall(t, dark, k), art = painted && ((u, v) => {
-        // dibujos de los artistas: flores y olas
-        for (const [a, b, c] of [[1.2, 1.8, 0x5ff4ff], [9.2, 1.8, 0xffd24d], [5.2, 2, 0xfff4e0]]) { const q = Math.hypot(u - a, v - b); if (q < 0.5) return 0xffd24d; if (q < 1.3) return c; }
-        return Math.abs(v - 7.4 - 0.5 * Math.sin(u * 1.6)) < 0.4 ? 0x5ff4ff : -1;
-      });
-      const kk = 1.05, roofTop = (b) => h + kk * Math.min(b, s - b);
+    // skin: de 0 a 3, los colores de la casa; con 10 más, los artistas le han pintado un mural
+    vivienda(p, t, skin) {
+      const s = 10.5, h = 11.5, by = BY - 2, painted = skin >= 10, [W0, F0] = [[SKIN.crema, [0xb84038, 0xd85848, 0xec7860, 0xffa890]], [SKIN.cielo, [0x3c5c98, 0x5078b8, 0x6c98d4, 0xa4c8f0]], [SKIN.arena, [0x2c7c74, 0x3c9c90, 0x5cbcac, 0x98e4d4]], [SKIN.menta, [0xb8642c, 0xdc8440, 0xf0a058, 0xffc88c]]][(skin % 10 || 0) % 4];
+      const W = tones(W0, t), F = tones(F0, t), frame = dust(0xffffff, t), K = dust(HUE.casa, t), L = plain(W[0], t), D = plain(W[1], t, 3), kk = 1.05, roofTop = (b) => h + kk * Math.min(b, s - b), wood = tones([0x3c6c84, 0x7cc4d4], t);
+      // mural: olas y soles en la franja entre plantas, flores a los lados
+      const mural = (u, v) => { if (v > 5.4 && v < 7.4) { const w = v - 6.3 - 0.6 * Math.sin(u * 1.5); return Math.abs(v - 6.4) < 0.45 && u % 4.2 > 1.7 && u % 4.2 < 2.6 ? 0xffd24d : w < -0.3 ? 0x3cb8e0 : w < 0.35 ? 0xfff4e0 : 0xff78ac; } return -1; };
+      base(p, t, 12);
       // la cara derecha acaba en el triángulo del tejado
-      p.draw(CX, by - h - s, CX + s, by, (x, y) => { const u = x - CX, v = by - u / 2 - y; return u >= 0 && u < s && v >= 0 && v < roofTop(u); }, (x, y, d) => {
-        const u = x - CX, v = by - u / 2 - y;
-        if (u > 1.4 && u < 5.2 && v < 6.4) return u < 2 || u > 4.6 || v > 5.8 ? frame : u > 4 && Math.abs(v - 3) < 0.4 ? 0xffe08a : key(t, '#54402c', '#3c6464', painted ? '#38a0c8' : '#2f8fa8');
-        const q = Math.hypot(u - s / 2, v - h - 1.4); if (q < 1.5) return q > 1 ? frame : LIT[1];
-        const c = windowAt(u, v, 6.6, 2.4, 2.5, 3, frame, LIT); if (c >= 0) return c;
-        const e = windowAt(u, v, 2.2, 8.2, 2.5, 2.6, frame, LIT); if (e >= 0) return e;
-        const g = windowAt(u, v, 6.6, 8.2, 2.5, 2.6, frame, LIT); return g >= 0 ? g : Rr(u, v, d);
+      p.draw(CX, by - h - s, CX + s, by, (x, y) => { const u = x - CX, v = by - u / 2 - y; return u >= 0 && u < s && v >= 0 && v < roofTop(u); }, (x, y) => {
+        const u = x - CX, v = by - u / 2 - y, q = Math.hypot(u - s / 2, v - h - 1.6);
+        if (q < 1.6) return q > 1.1 ? frame : tint(WARM[1], t);
+        const a = awning(u, v, 0.8, 5.8, 5.9, K, true); if (a >= 0) return a;
+        if (u > 1.6 && u < 5 && v < 5.6) return u < 2.1 || u > 4.5 || v > 5.1 ? frame : u > 3.9 && Math.abs(v - 2.6) < 0.4 ? WARM[1] : v > 3 ? wood[1] : wood[0];
+        for (const [i, a0, b0, w] of [[3, 6.6, 1.8, 2.8], [4, 2.1, 8.9, 2.4], [5, 6.6, 8.9, 2.4]]) { const c = glass(u, v, a0, b0, w, i === 3 ? 3.4 : 2.4, frame, i + skin * 7, t, true); if (c >= 0) return c; }
+        return v < 0.6 ? mix(W[1], INK, 0.2) : D(u, v);
       });
-      const wins = [[1.4, 2.6], [6.4, 2.6], [1.4, 8], [6.4, 8]].map(([a, b]) => (u, v) => windowAt(u, v, a, b, 2.5, 2.8, frame, LIT));
-      const boxes = (u, v) => (t > 0.5 && v > 1.6 && v < 2.2 && ((u > 1 && u < 4.4) || (u > 6 && u < 9.4)) ? [0x3fc84a, 0xff6a8c, 0x3fc84a, 0xffd03c][Math.floor(u * 2) % 4] : -1);
-      prism(p, CX, by, s, 0, h, over(L, ...wins, boxes, ...(art ? [art] : [])), 0);
-      // tejado: la vertiente que mira a la izquierda, con alero
-      const eave = 1, ry = by - h + 0.6;
-      p.draw(CX - s - eave, ry - s * 1.7, CX + s, ry + 2, (x, y) => {
-        const d = x - CX, b = (ry - y + d / 2) / (1 + kk), a = b - d; return b >= -0.6 && b < s / 2 && a >= -eave && a < s + eave;
-      }, (x, y, q) => {
-        const d = x - CX, b = (ry - y + d / 2) / (1 + kk), a = b - d + 2, row = Math.floor((b + 0.6) / 1);
-        if (b > s / 2 - 0.45) return F[3];
-        if (t < 0.35) return noise(a, b * 2, 2.4, 9) > 0.6 ? F[0] : a % 3 < 0.5 ? F[1] : F[2];
-        return (b + 0.6) % 1 < 0.3 ? F[0] : (a + (row % 2)) % 2 < 0.5 ? F[1] : step(0.6 + b * 0.06, F, k, q);
+      prism(p, CX, by, s, 0, h, (u, v) => {
+        const m = painted ? mural(u, v) : -1; if (m >= 0) return dust(m, t);
+        if (t > 0.45 && v > 1.1 && v < 2 && u > 0.9 && u < 9.7) return [0x4ca854, 0xff8cb0, 0x78cc68, 0xffd24d][Math.floor(u * 1.7) % 4];
+        for (const [i, a, b, w, g] of [[0, 1.2, 2.4, 3.4, 2.8], [1, 6, 2.4, 3.4, 2.8], [2, 1.4, 7.6, 3, 2.5], [6, 6.2, 7.6, 3, 2.5]]) { const c = glass(u, v, a, b, w, g, frame, i + skin * 7, t); if (c >= 0) return c; }
+        return v < 0.6 ? W[1] : L(u, v);
+      }, 0);
+      // tejado: la vertiente de la izquierda, con hileras y una placa solar
+      const ry = by - h + 0.6, at = (x, y) => { const d = x - CX, b = (ry - y + d / 2) / (1 + kk); return [b - d, b]; };
+      const pan = tones([0x34589c, 0x5c8cd0, 0xa8c8ec], t);
+      p.draw(CX - s - 1, ry - s * 1.7, CX + s, ry + 2, (x, y) => { const [a, b] = at(x, y); return b >= -0.6 && b < s / 2 && a >= -1 && a < s + 1; }, (x, y) => {
+        const [a, b] = at(x, y);
+        if (b > s / 2 - 0.5) return F[3];
+        if (t > 0.55 && a > 2 && a < 8.4 && b > 1.2 && b < 4.2) return a < 2.4 || a > 8 || b < 1.5 || b > 3.9 || (a - 2) % 2 < 0.35 || Math.abs(b - 2.7) < 0.15 ? pan[2] : (a + b * 2) % 5 < 1.4 ? pan[1] : pan[0];
+        if (t < 0.5 && noise(a + 20, b * 2, 2.2, 9) > 0.62 + t * 0.4) return 0x4c342c; // agujeros
+        return b < 0 ? F[0] : (b + 0.1) % 1.2 < 0.3 ? F[1] : F[2];
       });
-      // borde del tejado sobre la fachada derecha
       p.draw(CX - 1, by - h - s * 1.3, CX + s + 1.5, by, (x, y) => { const u = x - CX, v = by - u / 2 - y; return u >= -0.6 && u < s + 0.8 && Math.abs(v - roofTop(clamp(u, -1, s + 1)) - 0.3) < 0.75; }, F[1]);
-      prism(p, CX - 2, by - h - 5, 2, 2, 4.5, F[2], F[0], F[3]);
-      p.rect(CX - 3.5, by - h - 11.2, 3, 1, 0x2a1a24);
+      prism(p, CX - 1.5, by - h - 6, 1.8, 1.8, 4, W[0], W[1], frame);
+      bush(p, CX + 9.4, by - 2.6, 1.9, t, 0xff8cb0); bush(p, CX - 9.8, by - 3, 1.6, t);
     },
 
     planta(p, t) {
@@ -310,15 +341,16 @@
     },
   };
   DRAW.nave = function (p, t) {
-    const M = ramp(t, '2c2830 48424c 6c6468 988c88', '3c4860 5c6c8c 8c9cb8 ccd8e4', '3c64a8 6c98e0 a8ccfc f0f8ff'), k = 0.3 + smooth(t) * 0.4, by = BY - 1.5, s = 11.5, N0 = key(t, '#ffa040', '#8cf0b0', '#5cf0c8'), D = darker(M, 0.25);
-    slab(p, t, 12.5);
-    const base = (C) => (u, v, b) => (v > 6.4 ? N0 : u % 3.8 < 0.4 ? C[0] : step(0.6, C, k, b));
-    // puerta con un robot asomado
-    const door = (u, v) => (u < 2.5 || u > 9 || v > 5.6 ? -1 : u < 3 || u > 8.5 || v > 5.1 ? M[3] : v > 1 && v < 4 && u > 4.3 && u < 7.3 ? (v > 2 && v < 3.3 && ((u > 4.7 && u < 5.5) || (u > 6.1 && u < 6.9)) ? 0x5ff4ff : 0x26304c) : 0x141020);
-    prism(p, CX, by, s, s, 7, over(base(M), door), over(base(D), (u, v) => windowAt(u, v, 2, 2.4, 2.6, 2.4, M[3], [0x2c98a8, 0x8cf4ec]), (u, v) => windowAt(u, v, 6.6, 2.4, 2.6, 2.4, M[3], [0x2c98a8, 0x8cf4ec])), M[2]);
-    // techo abovedado
-    for (let i = 0; i < 8; i += 0.5) { const q = Math.sqrt(1 - (i / 8) ** 2), g = s * q; plane(p, CX + (s - g) * 0.5, by - 7 - i - (s - g) * 0.25, s, g, (a, b2, d) => (a % 3.8 < 0.4 ? M[1] : step(0.5 + i * 0.05 - (b2 < 1 ? 0.2 : 0), M, k, d))); }
-    p.rect(CX - 4, by - 27, 0.5, 7, M[1]); p.ball(CX - 3.75, by - 27, 1.2, 1.2, N0, 0);
+    const by = BY - 2, s = 11, W = tones(SKIN.cielo, t), G = tones(SKIN.gris, t), K = dust(HUE.casa, t), neon = key(t, '#d88c4c', '#7cd8b8', '#5cf0e0'), slot = tones([0x26324c, 0x3c4c70], t), L = plain(G[0], t), D = plain(G[1], t, 4);
+    base(p, t, 12.5, false);
+    // un vecino asomado a la puerta: pantalla oscura y dos ojos
+    const door = (u, v) => (u < 2 || u > 9 || v > 6.2 ? -1 : u < 2.6 || u > 8.4 || v > 5.6 ? K : v < 0.6 ? slot[1] : v > 1 && v < 4.8 && u > 3.6 && u < 7.4 ? (v > 1.9 && v < 4.1 && u > 4.1 && u < 6.9 ? (v > 2.5 && v < 3.6 && ((u > 4.5 && u < 5.2) || (u > 5.8 && u < 6.5)) ? neon : 0x1c2438) : G[2]) : slot[0]);
+    const strip = (c) => (u, v) => (v > 6.4 && v < 7.2 ? neon : v < 0.7 ? mix(c, INK, 0.25) : -1);
+    prism(p, CX, by, s, s, 8, over(L, door, strip(G[0])), over(D, strip(G[1]), (u, v) => glass(u, v, 1.6, 2, 3, 3, G[2], 2, t, true), (u, v) => glass(u, v, 6.4, 2, 3, 3, G[2], 4, t, true)), G[2]);
+    // techo abovedado, por costillas
+    for (let i = 0; i < 8; i += 0.5) { const g = s * Math.sqrt(1 - (i / 8) ** 2), side = (s - g) / 2; plane(p, CX + side, by - 8 - i - side / 2, s, g, (a, b) => (t < 0.5 && noise(a, b + i, 2.4, 9) > 0.66 + t * 0.4 ? 0x5c4434 : a % 3.7 < 0.5 ? W[1] : b < 1.2 ? W[1] : i > 6 ? W[2] : W[0])); }
+    // antena con anillo
+    p.rect(CX - 4, by - 26.5, 0.75, 6, G[1]); p.ball(CX - 3.6, by - 27, 1.6, 1.6, neon, 0); p.ball(CX - 3.6, by - 27, 0.7, 0.7, 0xffffff, 0);
   };
   DRAW.monumento = function (p, t) {
     const C = concrete(Math.max(t, 0.5)), by = BY - 0.5, G = pal('8c5410 d89820 ffd040 fff4a8').map(hex), S = pal('44608c 7ca0cc b8d8f0 ffffff').map(hex);
@@ -487,18 +519,27 @@
       prism(p, CX + 9.5, by - 5.5, 2.4, 2.4, 2.5, W[3], W[1], 0x5ce050); prism(p, CX + 7, by - 2.6, 2, 2, 2, W[2], W[0], 0xffa03c);
       for (let i = 0; i < 7; i++) p.rect(CX - 8.5 + i * 2.6, by - 22 + Math.sin((i / 6) * 3.14) * 1.8 + i * 0.35, 1.5, 1.5, [0xffd03c, 0xff5a8c, 0x5ff4ff][i % 3]);
     },
-    pisos(p, t) {
-      const by = BY - 1.5, k = 0.3 + smooth(t) * 0.4, s = 10.5, h = 21, frame = key(t, '#2c201c', '#e8d8b8', '#ffffff');
-      const Q = ramp(t, '4c241c 743828 984c34 b46848', '7c2c20 ac4830 d46c4c f0a078', '9c3424 dc5438 ff7c58 ffb490'), dark = darker(Q, 0.3), C = concrete(t);
-      const brick = (R0) => (u, v) => { const q = Math.floor(v / 1.5); return v % 1.5 < 0.5 || (u + (q % 2) * 1.5) % 3 < 0.5 ? R0[1] : R0[2 + (Math.floor((u + (q % 2) * 1.5) / 3) * 5 + q * 3) % 2]; };
-      const wins = (u, v) => { if (v < 5.4) return -1; const f = (v - 5.4) % 5.2; if (f > 4.7) return C[3]; const q = windowAt(u % 3.5, f, 1, 1.1, 1.5, 2.1, frame, (Math.floor(u / 3.5) * 5 + Math.floor(v / 5.2) * 3) % 4 === 1 ? [0x345078, 0x5078a0] : LIT); return q; };
-      const door = (u, v) => (u > 3.6 && u < 7 && v < 4.4 ? (u < 4.1 || u > 6.5 || v > 3.9 ? frame : 0x3c6c84) : -1);
-      slab(p, t, 12.5);
-      prism(p, CX, by, s, s, h, over(brick(Q), wins, door), over(brick(dark), wins), (a, b, d) => (a < 0.8 || b < 0.8 || a > s - 0.8 || b > s - 0.8 ? C[3] : step(0.45, C, k, d)));
-      // balcones con ropa y plantas, y depósito en la azotea
-      for (const [x, y, c] of [[-7.5, -11, 0x3fc84a], [-3.5, -14.5, 0xff6a8c], [-7.5, -16.6, 0xffd03c]]) { p.rect(CX + x - 1.5, by + y, 3, 1.2, C[1]); p.rect(CX + x - 1, by + y - 1, 2, 1, c); }
-      tube(p, CX - 3, by - h - 6.5, 2.6, 4, ramp(t, '4c3420 7c5434 a87848', '5c3c24 8c5c34 c88c50', '7c4c28 b87438 f0b064'), 0.3, () => 1, 0x4c3420);
-      prism(p, CX + 4, by - h - 4, 2.4, 2.4, 3.2, Q[2], Q[1], C[2]); p.rect(CX + 5.5, by - h - 11, 0.5, 5, 0x3c3444); p.rect(CX + 4.5, by - h - 10, 2.5, 0.5, 0x3c3444);
+    pisos(p, t, skin) {
+      const by = BY - 2, s = 11, h = 23, W = tones([SKIN.naranja, SKIN.gris, SKIN.teja, SKIN.lila][(skin || 0) % 4], t), K = dust(HUE.casa, t), L = plain(W[0], t), D = plain(W[1], t, 5), fl = 5.6;
+      const face = (dark) => (u, v) => {
+        const body = dark ? W[1] : W[0];
+        if (v < 6.2) { // bajo: portal, escaparate y toldo
+          const a = awning(u, v, 0.8, s - 0.8, 3.7, K, dark); if (a >= 0) return a;
+          if (v < 0.6 || u < 0.9 || u > s - 0.9) return v < 0.6 ? mix(body, INK, 0.2) : body;
+          return v > 5.9 ? body : u > 4.4 && u < 6.8 ? (u < 4.8 || u > 6.4 ? dust(0xffffff, t) : dust(0x4c6078, t)) : pane(u, v, s, 4, 40 + (u > 5 ? 1 : 0) + skin, t, dark);
+        }
+        if (v > h - 1) return dark ? W[0] : W[2];
+        const q = (v - 6.2) % fl, f = Math.floor((v - 6.2) / fl); if (q < 0.5) return mix(body, INK, 0.18);
+        if (q < 1.5 || q > fl - 0.5) return (dark ? D : L)(u, v);
+        const a = (u - 1) % 3.2, c = Math.floor((u - 1) / 3.2); return u < 1 || c > 2 || a > 2.6 ? (dark ? D : L)(u, v) : pane(a, q - 1.5, 2.6, fl - 2, 3 + c * 5 + f * 17 + (dark ? 50 : 0) + skin * 3, t, dark);
+      };
+      base(p, t, 12.5);
+      prism(p, CX, by, s, s, h, face(false), face(true), (a, b) => (a < 0.8 || b < 0.8 || a > s - 0.8 || b > s - 0.8 ? W[2] : a < 1.6 || b < 1.6 ? mix(W[1], INK, 0.2) : mix(W[0], 0x9aa4ac, 0.35)));
+      // balcones con plantas
+      if (t > 0.4) for (const [u, f, c] of [[2.3, 1, 0xff8cb0], [8.7, 2, 0xffd24d], [5.5, 0, 0xff8cb0]]) { const x = R.snap(CX - u), y = R.snap(by - u / 2 - 7.2 - f * fl); p.rect(x - 1.5, y, 3, 1, 0xffffff); p.rect(x - 1.5, y - 1, 3, 1, 0x4ca854); p.rect(x - 0.5, y - 1.25, 1, 1, c); }
+      if (t > 0.5) solar(p, by, h, 5.6, 1.9, 3.8, 7.4, t);
+      for (const [a, b, r] of [[2.6, 8.6, 1.3], [2.8, 5.4, 1.2]]) bush(p, ...on(by, h, a, b), r, t, 0);
+      const [x, y] = on(by, h, 2, 2); prism(p, x, y, 2.2, 2.2, 2, ...tones([0xd4dadf, 0x9ca8b4, 0xf4f8f8], t));
     },
     // las aspas dependen del fotograma
     molino(p, t, turn) {
@@ -583,19 +624,22 @@
       for (let a = 0; a < 3; a++) p.rect(cx - 1 + Math.cos(a * 2.1 + 0.5) * 1.3 - 0.4, cy - 1.6 + Math.sin(a * 2.1 + 0.5) * 1.3 - 0.4, 0.9, 0.9, 0x1c3c10);
       p.rect(CX - 3, by - 5.5, 4, 1.5, G[1]); p.rect(CX - 3, by - 5.5, 4, 0.5, G[2]);
     },
-    // mitad para humanos (cálida) y mitad para máquinas (metal), con un puente entre las dos
+    // mitad para humanos y mitad para máquinas, con una pasarela de cristal entre las dos
     mixta(p, t) {
-      const by = BY - 1.5, k = 0.3 + smooth(t) * 0.4, frame = key(t, '#2c201c', '#e8d8b8', '#ffffff'), W = ramp(t, '4c3c34 7c6050 a8886c c4ac90', '8c5c40 c88c58 f0c080 ffe8b8', 'c07c40 f0b060 ffd890 fff4d0'), M = STEEL(t), C = concrete(t);
-      const N = [0x1c5c54, 0x5cf0c8], warm = (u, v) => (v < 1.5 ? -1 : windowAt((u + 2.9) % 3.1, (v - 1.5) % 4.4, 1, 1.1, 1.1, 1.8, frame, LIT)), cold = (u, v) => ((v - 1.5) % 3.2 > 2.2 && v > 2 && u > 0.7 && u < 5.8 ? (u % 1.7 < 1.1 ? N[1] : N[0]) : -1);
-      slab(p, t, 12.5);
-      prism(p, CX, by, 11.5, 11.5, 2.5, C[3], C[1], C[2]);
-      // la torre de las máquinas, detrás y más alta
-      prism(p, CX + 5, by - 6.5, 6.2, 6.2, 20, over((u, v, b) => step(0.6, M, k, b), cold), over((u, v, b) => step(0.35, M, k, b), cold), M[3]);
-      p.rect(CX + 4.7, by - 37, 0.6, 5, M[1]); p.ball(CX + 5, by - 37, 1, 1, 0x5cf0c8, 0);
-      prism(p, CX - 4.5, by - 3.5, 6.2, 6.2, 15.5, over(wall(Math.max(t, 0.73), W, k), warm), over(wall(Math.max(t, 0.73), darker(W, 0.25), k), warm), ramp(t, '26401c 3c5c28', '338040 58a84c', '28b044 5ce050')[1]);
-      p.ball(CX - 6, by - 26, 1.8, 1.7, 0x3fc84a, 0, 0x1c5c2c); p.ball(CX - 2.5, by - 25.2, 1.5, 1.4, 0x5ce050, 0, 0x1c5c2c); p.rect(CX - 6.5, by - 26.5, 1, 1, 0xff6a8c);
-      // corazón en la puerta
-      for (const [x, y, w] of [[-3.5, -8.5, 1.5], [-1.5, -8.5, 1.5], [-3.5, -7.5, 3.5], [-3, -6.5, 2.5], [-2.25, -5.5, 1]]) p.rect(CX + x + 4, by + y + 1.5, w, 1, 0xff4c7c);
+      const by = BY - 2, H = tones(SKIN.naranja, t), M = tones(SKIN.gris, t), K = dust(HUE.casa, t), neon = key(t, '#b87c54', '#6cd0b8', '#5cf0e0'), slot = dust(0x2c3c5c, t), white = dust(0xffffff, t);
+      base(p, t, 12.5);
+      // la torre de las máquinas, detrás y más alta: bandas oscuras con luces
+      const cold = (dark) => (u, v) => { const c = dark ? M[1] : M[0], q = v % 3.6; return v > 21.2 ? (dark ? M[0] : M[2]) : u < 0.7 || u > 5.9 || q < 1.5 || v < 2 ? plain(c, t, 6)(u, v) : (Math.floor(u / 1.1) * 3 + Math.floor(v / 3.6) * 5) % 4 < 2 && q > 2 && q < 3.1 && u % 1.1 < 0.8 ? neon : slot; };
+      prism(p, CX + 4.8, by - 6.6, 6.6, 6.6, 22, cold(false), cold(true), (a, b) => (a < 0.7 || b < 0.7 ? M[2] : M[1]));
+      { const x = CX + 4.8, y = by - 32.2; p.ball(x, y, 3, 1.5, M[2], 0); p.ball(x, y - 0.3, 2.1, 1, neon, 0); p.rect(x - 0.25, y - 3.5, 0.75, 3.2, M[1]); p.ball(x, y - 3.4, 0.9, 0.9, neon, 0); }
+      // la casa de los humanos, delante: ventanas y jardín arriba
+      const warm = (dark) => (u, v) => { const c = dark ? H[1] : H[0], a = awning(u, v, 0.6, 6.4, 3.4, K, dark); if (a >= 0) return a; if (v < 3.4) return u > 2.4 && u < 4.8 ? dust(0x4c6078, t) : v < 0.6 || u < 0.8 || u > 6.2 ? c : pane(u, v, 7, 4, 60, t, dark); if (v > 15) return dark ? H[0] : H[2]; const q = (v - 6) % 4.6, k = (u - 0.8) % 2.9; return v < 6 || q < 0.8 || q > 3.7 || u < 0.8 || k > 2.3 || u > 6.2 ? plain(c, t, 8)(u, v) : pane(k, q - 0.8, 2.3, 2.9, 70 + Math.floor((u - 0.8) / 2.9) * 3 + Math.floor((v - 6) / 4.6) * 7 + (dark ? 20 : 0), t, dark); };
+      prism(p, CX - 3.6, by - 2, 7, 7, 16, warm(false), warm(true), (a, b) => (a < 0.7 || b < 0.7 || a > 6.3 || b > 6.3 ? H[2] : t > 0.45 ? 0x74c464 : H[1]));
+      for (const [x, y, r, c] of [[-6.3, -22.2, 1.5, 0xff8cb0], [-3.6, -20.6, 1.4, 0], [-1.4, -22.4, 1.4, 0xffd24d]]) bush(p, CX + x, by + y, r, t, c);
+      // pasarela
+      p.draw(CX - 1, by - 16, CX + 6, by - 9, (x, y) => { const v = y - (by - 12.6) + (x - CX) * 0.1; return x > CX + 1.6 && x < CX + 5.4 && v > -1.8 && v < 1.4; }, (x, y) => { const v = y - (by - 12.6) + (x - CX) * 0.1; return v < -1.2 || v > 0.8 ? white : tint(GL[3], t); });
+      // el corazón, sobre la acera
+      for (const [x, y, w] of [[0, 0, 1.5], [2, 0, 1.5], [0, 1, 3.5], [0.5, 2, 2.5], [1.25, 3, 1]]) p.rect(CX + 3.6 + x, by - 8.6 + y, w, 1, dust(0xff5a84, t));
     },
   });
 
@@ -750,7 +794,7 @@
     if (state === RUIN) ruin(p, t, type);
     else { DRAW[type](p, t, painted); if (state === BROKEN) damage(p); }
     if (frozen) freeze(p);
-    cache.set(id, (c = p.outline(key(t, '#160e0e', '#1a1220', '#141830')).canvas()));
+    cache.set(id, (c = p.outline(key(t, '#3c2a24', '#30303c', '#2a3142')).canvas()));
     return c;
   };
 

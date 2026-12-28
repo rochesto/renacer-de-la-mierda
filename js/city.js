@@ -228,8 +228,8 @@
     unlocked(type) { return this.offers(type) && this.known(type) && this.totalPop >= (R.BUILDINGS[type].pop || 0); }
     get free() { return Math.max(0, this.room('beds', true) - this.pop); }
     get beds() { return this.room('beds'); }
-    // aspecto: el nivel de una máquina o la casa pintada
-    skin(b) { return R.BUILDINGS[b.type].machine ? b.lvl || 1 : this.painted(b); }
+    // aspecto: el nivel de una máquina o los colores de una casa, que dependen de su solar; con 10 más, la han pintado
+    skin(b) { return R.BUILDINGS[b.type].machine ? b.lvl || 1 : b.type === 'vivienda' || b.type === 'pisos' ? (b.c + b.r * 2 + (b.r >> 1)) % 4 + (this.painted(b) ? 10 : 0) : 0; }
     // los humanos ocupan las viviendas en el orden en que se construyeron
     occupied(b) { if (!R.BUILDINGS[b.type].beds) return false; let n = 0; for (const o of this.houses) { if (o === b) return n < this.pop; n += this.places(o, 'beds'); } return false; }
     painted(b) { return b.type === 'vivienda' && this.list('vivienda').indexOf(b) < this.d.humans.artista; }
