@@ -506,7 +506,7 @@ dibuja con 2×2 píxeles reales, escalado sin suavizado. Está en `js/style.js`,
 | Ciudad del fondo | En ruinas, con una grúa | Cada edificio se levanta en su momento | Entera, con colinas verdes |
 | Suelo | Escombro y chapas | Losas sueltas y manchas de hierba | Losas y hierba con flores |
 | Robot | Con óxido, llama naranja | Menos óxido | Reluciente, llama azul |
-| Viviendas | Chapa oxidada | Ladrillo y teja | Revoque claro, tejado rojo y flores |
+| Edificios | Cubiertos de polvo, con ventanas tapiadas y agujeros | Pintura apagada, primeras plantas | Colores vivos, cristal, plantas y placas solares |
 | Menús | Papel arena, marco marrón, botones ámbar apagado | Se aclaran y el marco se vuelve verde agua | Papel crema, marco celeste, botones ámbar |
 | Sala del Taller | Chapa oxidada | Metal limpio | Azul vivo; la ventana enseña el mundo de fuera |
 
@@ -530,7 +530,7 @@ azul pizarra en vez de negro (marrón al principio), esquinas redondas y sin tra
 | Edificios, 2ª tanda: huerto, mercado, planta, mural, escuela, prensa, horno, fusor, hormigonera y electrolizador, las máquinas con sus tres niveles. Cada uno lleva el color de su función en franjas, aros, toldo o tejado | ✅ falta probarlo con gente |
 | Edificios, 3ª tanda, los propios de cada ciudad: cúpula, estufa, faro, muelle, barco, monumento, vidrio, caldera, vivero y ensambladora | ✅ falta probarlo con gente |
 | Edificios, 4ª tanda, barrio y vida: bomberos, plaza, hospital, invernadero, molino, jardín, farolas, termas, teatro, acuario y depuradora | ✅ falta probarlo con gente |
-| Edificios, última tanda (10): estación, reloj, acueducto, observatorio, puerto, drones, generador, reactor, torre láser y placas solares; y las ruinas | Pendiente |
+| Edificios, última tanda: estación, reloj, acueducto, observatorio, puerto, drones, generador, reactor, torre láser y placas solares. Las ruinas son muros claros a medias, con una viga del color de su función, y les crece hierba cuando el mundo mejora | ✅ falta probarlo con gente |
 | Lluvia: marcador, colores y ciudad del fondo. El cielo y la vista de lado se quedan | Pendiente |
 
 - **El plano (`js/plan.js`) solo dice dónde se dibuja cada casilla.** Las reglas, las misiones y las partidas siguen contando
