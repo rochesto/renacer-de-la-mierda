@@ -10,12 +10,28 @@
   // Devuelven una frase corta, o '' si no hay nada que explicar. Solo se miran cuando ya se ha descubierto lo que piden.
   const STREET = 'Con una calle en medio ya es otra manzana.';
   const ok = (b) => b.state === 'ok';
-  function noPower({ city }) {
+  // ---------- en las manzanas conectadas de Piedra ----------
+  const NEAR = 'Al elegir una casilla, las manzanas conectadas salen en azul. Mover es gratis.';
+  function noCurrent({ city }) {
     const gens = city.list('generador'), plant = city.plant;
-    if (!gens.length) return 'Falta construirlo, en una casilla de la manzana de una máquina.';
-    if (!plant.list.length) return 'No tienes ninguna máquina: construye una en la manzana del generador.';
-    if (gens.some((g) => !ok(g) && plant.quarterOf(g).list.some((b) => R.BUILDINGS[b.type].machine))) return 'El generador está averiado: tócalo y repáralo.';
-    return `El generador está en una manzana sin máquinas: tócalo y muévelo a la de una prensa, un horno u otra máquina. Es gratis. ${STREET}`;
+    if (!gens.length) return 'Falta construirlo, en la manzana de una máquina o en una de al lado.';
+    if (!gens.some(ok)) return 'El generador está averiado: tócalo y repáralo.';
+    return `El generador no llega a ninguna máquina: muévelo más cerca. ${NEAR}`;
+  }
+  function noAir({ city }) {
+    const q = city.plant.quarters.filter((o) => o.homes).sort((a, b) => b.homes - a.homes || b.clean - b.dirt - a.clean + a.dirt)[0];
+    if (!q) return 'Te faltan 2 viviendas en la misma manzana.';
+    if (q.homes < 2) return `Falta otra vivienda en la manzana de una que ya tengas. ${NEAR}`;
+    return q.smoke ? `A esas casas les llega más humo (${q.dirt}) del que se limpia (${q.clean}): pon algo verde ahí o al lado, o aleja lo naranja.` : 'Falta algo verde en esa manzana o en una de al lado, como un huerto.';
+  }
+  function noChain({ city }) {
+    const n = city.plant.longest, sum = {}; for (const b of city.plant.list) sum[b.type] = (sum[b.type] || 0) + (b.big ? 3 : 1);
+    if (Math.max(0, ...Object.values(sum)) >= 3) return `Tienes 3 iguales, pero alguna está lejos o averiada: tienen que ir en la misma manzana o en manzanas que se toquen. ${NEAR}`;
+    return n > 1 ? 'Tu cadena más larga es de 2: añade otra máquina igual.' : 'Construye otra máquina igual que una que ya tengas, en su manzana o en una de al lado.';
+  }
+  function noBig({ city }) {
+    const plant = city.plant, top = Math.max(0, ...plant.list.map((b) => plant.mates(b).length));
+    return top >= 3 ? 'Toca una de las tres iguales y elige «Fundir 3 en una grande».' : top ? `Pon ${3 - top} más igual${top === 2 ? '' : 'es'} en la misma manzana. Mover es gratis. ${STREET}` : 'Hacen falta 3 máquinas iguales en la misma manzana.';
   }
   // el edificio que tiene que compartir manzana con dos viviendas
   const besides = (type, name, a) => ({ city }) => {
@@ -26,13 +42,6 @@
     if (homes.some((b) => !ok(b) && l.some((o) => ok(o) && city.together(o, b)))) return 'Hay una vivienda averiada: hay que repararla.';
     return `Las viviendas tienen que estar en la misma manzana que ${name}. Puedes moverlas gratis. ${STREET}`;
   };
-  function noFour({ city }) {
-    const q = city.plant.quarters.filter((o) => !o.full).sort((a, b) => b.kinds.length - a.kinds.length)[0];
-    if (!q) return '';
-    if (new Set(q.list.map((b) => R.BUILDINGS[b.type].kind)).size === 4) return 'En una manzana están los 4 colores, pero hay algo averiado: hay que repararlo.';
-    const lack = q.lack.map((k) => R.KINDS[k].lack), last = lack.pop();
-    return `A tu manzana más completa le falta ${lack.length ? lack.join(', ') + ' y ' : ''}${last}.${q.list.length === 4 ? ' Está llena: mueve algo a otra.' : ''}`;
-  }
   const noPier = ({ city }) => (city.houses.length < 2 ? `Te falta${city.houses.length ? ' una vivienda' : 'n 2 viviendas'}.` : 'Las viviendas tienen que ir encima de un muelle. Puedes moverlas gratis.');
   function noService({ city }) {
     const l = city.d.buildings.filter((b) => R.BUILDINGS[b.type].service);
@@ -56,18 +65,20 @@
     { id: 'm-prensa', where: 'ciudad', text: 'Toca una casilla libre y construye una prensa: hará bloques sola', done: has('prensa') },
     { id: 'm-horno', where: 'ciudad', text: 'Construye un horno: hará acero', done: has('horno') },
     { id: 'f-agua', told: true, where: 'taller', el: 'aguaL', text: 'Haz agua en la mesa: junta hielo y gas', done: (s) => s.knows('aguaL') },
-    { id: 'm-link', where: 'ciudad', text: 'Construye un fusor en la manzana de la casa: da agua y aire, y lo verde limpia el humo', done: has('fusor') },
+    { id: 'm-link', where: 'ciudad', text: 'Construye un fusor: da agua y aire. El robot atiende él solo tus 3 primeras máquinas', done: has('fusor') },
     { id: 'f-aire', told: true, where: 'taller', el: 'oxigeno', text: 'Haz oxígeno en la mesa: junta agua y níquel para sacar una batería, y luego la batería con más agua', done: (s) => s.knows('oxigeno') },
     { id: 'humano', where: 'lluvia', text: 'Acaba una lluvia con casa, 2 agua y 1 oxígeno: llegará el primer humano', done: (s) => s.city.pop >= 1 },
-    { id: 'huerto', where: 'ciudad', el: 'huerto', text: 'Descubre el huerto y constrúyelo: da agua y aire en cada lluvia', done: has('huerto') },
-    { id: 'm-home', why: noFour, where: 'ciudad', el: 'mural', text: 'Junta los 4 colores en una manzana. El morado que te falta es el mural: descúbrelo', done: (s) => s.city.plant.fullCount >= 1 },
+    { id: 'huerto', where: 'ciudad', el: 'huerto', text: 'Descubre el huerto y constrúyelo: da agua y aire en cada lluvia, y limpia el humo de alrededor', done: has('huerto') },
+    { id: 'm-air', why: noAir, where: 'ciudad', text: 'Pon 2 casas en la misma manzana, con algo verde cerca y sin humo: vendrá un humano más en cada lluvia', done: (s) => s.city.plant.fullCount >= 1 },
+    { id: 'm-mural', where: 'ciudad', el: 'mural', text: 'Descubre el mural y constrúyelo: también atrae a un humano más en cada lluvia', done: has('mural') },
     { id: 'planta', where: 'ciudad', el: 'planta', text: 'Descubre la planta de atmósfera y constrúyela', done: has('planta') },
     { id: 'f-pieza', where: 'taller', el: 'cohete', text: 'Descubre un final dorado: es una pieza para el robot', done: (s) => Object.keys(R.PIECES).some((id) => s.knows(id)) },
-    { id: 'm-links', why: noFour, needs: ['mural', 'farolas', 'mercado'], where: 'ciudad', text: 'Ten 2 manzanas con los 4 colores: cada una atrae a un humano más', max: 2, val: (s) => s.city.plant.fullCount },
+    { id: 'm-cable', why: noCurrent, where: 'ciudad', el: 'generador', text: 'Las rocas con vetas sueltan cobre. Descubre el generador y constrúyelo: da corriente a 4 máquinas de su manzana o de las de al lado', done: (s) => s.city.plant.web.power.size >= 1 },
+    { id: 'm-chain', why: noChain, where: 'ciudad', text: 'Haz una cadena: 3 máquinas iguales en manzanas conectadas. Cada una de más les da un 10% a todas', max: 3, val: (s) => s.city.plant.longest },
     { id: 'm-land', where: 'ciudad', text: 'Amplía la ciudad: toca el terreno de fuera y cómpralo', done: (s) => s.city.d.land.length > R.landStart(s.city.id).length },
     { id: 'm-alloy', where: 'taller', el: 'armado', text: 'Descubre el hormigón armado en la mesa y haz 2', max: 2, val: (s) => s.made('armado') },
-    { id: 'm-cable', why: noPower, where: 'ciudad', el: 'generador', text: 'Las rocas con vetas sueltan cobre. Descubre el generador y ponlo en la manzana de una máquina', done: (s) => s.city.plant.list.some((b) => s.city.plant.quarterOf(b).power) },
-    { id: 'm-level', where: 'ciudad', text: 'Mejora una máquina a nivel 3: será una fábrica y dará mucho más', done: (s) => s.city.plant.list.some((b) => b.lvl >= 3) },
+    { id: 'm-big', why: noBig, where: 'ciudad', text: 'Funde 3 máquinas iguales de una manzana en una fábrica grande', done: (s) => s.city.plant.list.some((b) => b.big) },
+    { id: 'm-level', where: 'ciudad', text: 'Mejora una máquina a nivel 3: dará mucho más', done: (s) => s.city.plant.list.some((b) => s.city.plant.levels(b).some((l) => l >= 3)) },
     { id: 'atm', where: 'lluvia', text: 'Sube la atmósfera al 15%', max: 15, val: (s) => s.city.atm },
     { id: 'pop', where: 'lluvia', text: 'Que vivan 12 humanos en la ciudad', max: 12, val: (s) => s.city.pop },
   ], desierto: [

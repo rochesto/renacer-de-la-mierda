@@ -1,6 +1,6 @@
 // Generado por tools/empaquetar.js: no lo edites a mano.
 // Guarda el juego entero en el dispositivo. Una versión nueva se descarga aparte y entra cuando el jugador lo pide.
-const CACHE = 'renacer-afcbdde254';
+const CACHE = 'renacer-b71299b494';
 const FILES = [
   "index.html",
   "manifest.webmanifest",
@@ -18,6 +18,7 @@ const FILES = [
   "js/main.js",
   "js/migrate.js",
   "js/music.js",
+  "js/net.js",
   "js/paisaje.js",
   "js/pixel.js",
   "js/plan.js",

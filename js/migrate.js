@@ -1,7 +1,7 @@
 // PARTIDAS DE VERSIONES ANTERIORES
 // Antes la ciudad tenía 6 × 6 casillas y las máquinas estaban en el taller: con colas y brazos, y luego solas.
 // save.map dice cómo es la partida: 2, con las máquinas en la ciudad; 3, además con vetas y sus edificios; 4, por manzanas;
-// 5, con la casa como primera construcción.
+// 5, con la casa como primera construcción; 6, con las manzanas de Piedra conectadas (js/net.js).
 (function () {
   const R = (window.R = window.R || {});
 
@@ -9,14 +9,22 @@
   const PIEDRA = [['grava'], ['bloque', 'f-bloque'], ['acero', 'f-acero'], ['f-casa', 'casa', 1], ['casa'], ['agua', 'f-agua'], ['f-aire', 'f-aire', 1], ['humano'], ['huerto'], ['planta'], ['mural', 'f-pieza'], ['f-pieza', 'f-pieza', 1], ['atm'], ['pop']];
   // hasta la versión 4, la casa era la octava misión de Piedra; ahora es lo primero que se construye
   const BEFORE = ['grava', 'f-bloque', 'm-prensa', 'f-acero', 'm-horno', 'f-agua', 'm-link', 'casa', 'f-aire', 'humano', 'huerto', 'm-home', 'planta', 'f-pieza', 'm-links', 'm-land', 'm-alloy', 'm-cable', 'm-level', 'atm', 'pop'];
-  const missions4 = (at) => (at === 'piedra' ? BEFORE.map((id) => R.MISSIONS.piedra.find((m) => m.id === id)) : R.MISSIONS[at]);
+  // las de Piedra que eran por colores ya no existen: a efectos de contar por dónde iba, basta el nombre
+  const missions4 = (at) => (at === 'piedra' ? BEFORE.map((id) => R.MISSIONS.piedra.find((m) => m.id === id) || { id, done: () => false }) : R.MISSIONS[at]);
+  // el orden de la versión 5, y lo que llegó con las manzanas conectadas
+  const COLORS = ['grava', 'f-bloque', 'f-acero', 'casa', 'm-prensa', 'm-horno', 'f-agua', 'm-link', 'f-aire', 'humano', 'huerto', 'm-home', 'planta', 'f-pieza', 'm-links', 'm-land', 'm-alloy', 'm-cable', 'm-level', 'atm', 'pop'], NET = ['m-air', 'm-mural', 'm-chain', 'm-big'];
+  const piedraOf = (save) => (R.CITIES[save.at] ? save.at : 'piedra') === 'piedra' ? { story: save.story, city: save.city } : (save.cities || {}).piedra || {};
   // sigue por la primera que falte; lo cumplido queda cumplido
-  function houseFirst(save) {
-    const story = (R.CITIES[save.at] ? save.at : 'piedra') === 'piedra' ? save.story : ((save.cities || {}).piedra || {}).story, now = R.MISSIONS.piedra;
+  // Quien ya había terminado Piedra la sigue teniendo terminada: lo nuevo le queda para luego
+  function newOrder(save, list) {
+    const { story } = piedraOf(save), now = R.MISSIONS.piedra;
     if (!story || !(story.step > 0)) return;
-    story.past = BEFORE.slice(0, story.step);
-    const i = now.findIndex((m) => !story.past.includes(m.id));
-    story.step = i < 0 ? now.length : i;
+    const end = story.step >= list.length, later = Array.isArray(story.later) ? story.later : [];
+    // las que se dejaron para luego no están cumplidas, aunque ya se pasaran de largo
+    story.past = [...new Set((Array.isArray(story.past) ? story.past : []).concat(list.slice(0, story.step)))].filter((id) => !later.includes(id));
+    story.later = later.filter((id) => now.some((m) => m.id === id)).concat(end ? NET : []);
+    const i = now.findIndex((m) => !story.past.includes(m.id) && !story.later.includes(m.id));
+    story.step = end || i < 0 ? now.length : i;
   }
   const isNew = (id) => id.startsWith('m-');
   function oldList(at, v) {
@@ -99,13 +107,15 @@
 
   // deja la partida como las de ahora. Si ya se había jugado, save.note cuenta qué ha cambiado
   R.migrate = function (save) {
-    if (save.map === 5) return;
+    if (save.map === 6) return;
     const was = save.map;
-    if (was === 2) addMissions(save); else if (was !== 3 && was !== 4) toCity(save);
-    houseFirst(save);
-    save.map = 5;
-    if (was === 4 || !(save.runs > 0)) return;
-    const note = (save.note = save.note || {});
+    if (was !== 5) { if (was === 2) addMissions(save); else if (was !== 3 && was !== 4) toCity(save); }
+    newOrder(save, was === 5 ? COLORS : BEFORE);
+    save.map = 6;
+    if (!(save.runs > 0)) return;
+    const note = (save.note = save.note || {}), { city } = piedraOf(save);
+    if (city && Array.isArray(city.buildings) && city.buildings.length > 2) note.net = true;
+    if (was === 5 || was === 4) return;
     if (was !== 3) note.veins = true;
     note.blocks = toBlocks(save);
   };
@@ -146,7 +156,10 @@
     const rnd = (k) => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return Math.floor((seed / 0x80000000) * k); };
     const worth = () => {
       let v = 0;
-      for (const q of plant.quarters) v += q.humans * 10 + q.kinds.length * 0.5 + (q.same ? 5 : 0) + (q.hands || q.power || q.same === 'trabajo' ? 2 * q.on.filter((o) => D[o.type].machine).length : 0);
+      if (plant.net) {
+        for (const q of plant.quarters) v += q.humans * 10 + (q.homes ? Math.min(3, q.clean - q.dirt) * 0.5 : 0);
+        for (const b of plant.list) v += (plant.served(b) ? 6 : 0) + 1.2 * Math.min(6, plant.chainOf(b)) + (b.big ? 0 : 0.4 * Math.min(3, plant.mates(b).length));
+      } else for (const q of plant.quarters) v += q.humans * 10 + q.kinds.length * 0.5 + (q.same ? 5 : 0) + (q.hands || q.power || q.same === 'trabajo' ? 2 * q.on.filter((o) => D[o.type].machine).length : 0);
       v += 4 * Math.min(city.room('beds', true), city.pop); // que nadie se quede sin casa
       for (const b of l) v += (city.frozen(b) ? 0 : 16) + (D[b.type].beds && city.covered(b) ? 2 : 0) + (city.def.peace && D[b.type].beds && city.mixed(b) ? 1 : 0);
       return v;

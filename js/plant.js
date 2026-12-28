@@ -51,11 +51,10 @@
         if (!b.on) {
           if (this.block(b)) continue;
           for (const [k, v] of Object.entries(this.recipe(b).in)) this.save.stock[k] -= v;
-          b.on = true; b.t = 0; b.g = b.plus = 0;
+          b.on = true; b.t = 0; b.g = b.plus = 0; b.did = (b.did || 0) + 1;
         }
-        const m = machine(b.type);
         b.t += dt;
-        if (b.t < m.time) continue;
+        if (b.t < this.recipe(b).time) continue;
         b.on = false; b.t = 0; done++;
         b.acc = (b.acc || 0) + this.bonus(b) + 1e-9;
         const more = Math.floor(b.acc); b.acc -= more;
@@ -95,7 +94,7 @@
     canGesture(b) { return !!machine(b.type).gesture && this.ok(b) && !!b.on && !b.g; }
     applyGesture(b, result) {
       if (!b.on) return;
-      const time = machine(b.type).time;
+      const time = this.recipe(b).time;
       b.g = 1;
       if (result === 'perfecto') { b.plus = 1; b.t = time; }
       else if (result === 'bien') b.t = Math.min(time, b.t + time * 0.5);

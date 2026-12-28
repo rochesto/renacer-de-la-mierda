@@ -107,7 +107,7 @@
     get cargo() {
       const t = R.TRAINS[this.city.id];
       if (!t || !this.city.working('estacion')) return null;
-      const n = 3 + this.list.filter((b) => this.ok(b) && t[1].includes(b.type)).reduce((q, b) => q + (b.lvl || 1), 0) + Math.min(3, this.fullCount);
+      const n = 3 + this.list.filter((b) => this.ok(b) && t[1].includes(b.type)).reduce((q, b) => q + (b.lvl || 1) + (b.big || []).reduce((n, o) => n + (o.lvl || 1), 0), 0) + Math.min(3, this.fullCount);
       return [t[0], Math.min(12, n)];
     },
     leave() { this.save.trains = this.save.trains || {}; const c = this.cargo; if (c) this.save.trains[this.city.id] = c; else delete this.save.trains[this.city.id]; },

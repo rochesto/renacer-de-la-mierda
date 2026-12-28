@@ -759,6 +759,102 @@
     },
   });
 
+  // ---------- fábricas grandes: tres máquinas iguales fundidas en una (js/net.js) ----------
+  // ocupan tres solares. La nave va al fondo y deja delante un patio con lo que fabrica. n: el nivel de la más baja de las tres
+  const BIG_S = 19, NAVE = 15, YARD = 4; // peana, nave y patio
+  const big = (p, t, h, skin, kind, parts, partsR) => { base(p, t, BIG_S, false); hull(p, t, BY - 2 - YARD, NAVE, h, skin, kind, parts, partsR); return [BY - 2, BY - 2 - YARD - h]; };
+  const inYard = (a, b) => on(BY - 2, 0, a, b), panes = (M, t, h, l, dark) => l.map(([u, id]) => (x, y) => glass(x, y, u, 1.4, 2.8, h - 4.4, M[3], id, t, dark));
+  const BIG = {
+    prensa(p, t, n) {
+      const M = tones(METAL, t), K = tones([0xc86830, 0xff8a4c, 0xffb488], t), stone = tones([0x988c80, 0xb8aca0, 0xdcd4c8], t), h = 7, [, y] = big(p, t, h, 'arena', 'trabajo', panes(M, t, h, [[1.6, 3], [5.6, 8]]).concat((u, v) => (v < h - 2.6 && u > 9.6 && u < 13.6 ? (u < 10.1 || u > 13.1 ? M[3] : Math.floor(v * 2) % 2 ? stone[0] : stone[1]) : -1)), panes(M, t, h, [[2, 4], [6.2, 11], [10.4, 6]], true));
+      // tres mazas en fila bajo un solo puente
+      for (const [x, d] of [[-13, 7.5], [13, 7.5], [0, 14]]) prism(p, CX + x, y - d + 1, 1.2, 1.2, 15, M[2], M[0], M[3]);
+      for (const x of [-6, 6, 0]) { const q = y - 6 + (x ? -1 : 2.6); prism(p, CX + x, q, 4, 4, 2.6, stone[1], stone[0], stone[2]); prism(p, CX + x, q - 4.6 - (x ? 1.4 : 0), 3, 3, 4, M[2], M[0], M[3]); }
+      prism(p, CX, y - 14, 14, 14, 4, (u, v) => (v < 1 ? K[0] : Math.floor((u + v) / 2) % 4 ? K[1] : M[3]), (u, v) => (v < 1 ? mix(K[0], INK, 0.2) : Math.floor((u + v) / 2) % 4 ? K[0] : M[2]), (a, b) => (a < 0.9 || b < 0.9 || a > 13.1 || b > 13.1 ? K[2] : K[1]));
+      for (const [a, b] of [[8.5, 8.5], [3.5, 9.5], [9.5, 3.5]].slice(0, n)) { const [x, q] = on(y - 14, 4, a, b); prism(p, x, q, 3, 3, 4, M[2], M[0], M[3]); }
+      // bloques acabados en el patio
+      for (const [a, b, k] of [[13, 0.8, 1], [9.4, 0.8, 2], [0.8, 12, 2], [0.8, 8.4, 1]]) for (let i = 0; i < k; i++) { const [x, q] = inYard(a, b); prism(p, x, q - i * 2, 2.6, 2.6, 2, stone[1], stone[0], stone[2]); }
+    },
+    horno(p, t, n) {
+      const M = tones(METAL, t), hot = tones([0xf0682c, 0xffa83c, 0xffe48c], t), h = 12, W = tones(SKIN.teja, t);
+      const mouth = (c) => (u, v) => { const q = Math.hypot((u - c) / 2.9, Math.max(0, v - 3.2) / 3); return q > 1.25 || v < 0.7 ? -1 : q > 1 ? M[3] : v > 4.6 ? hot[0] : v > 2.4 ? hot[1] : hot[2]; };
+      big(p, t, h, 'teja', 'trabajo', [mouth(4), mouth(11)], panes(M, t, 8, [[1.8, 3], [6, 8], [10.2, 4]], true));
+      const [x0, q0] = on(BY - 2 - YARD, h, 2, 6); prism(p, x0, q0, 8, 8, 4, W[0], W[1], W[2]);
+      for (const [a, b, r, k] of [[12.5, 5, 2.6, 15 + n], [5, 12.5, 2.6, 15 + n], [9, 9, 3.2, 17 + n]]) { const [x, q] = on(BY - 2 - YARD, h, a, b); stack(p, x, q, r, k, t, 'trabajo'); }
+      const [x, q] = on(BY - 2 - YARD, h, 2, 2); prism(p, x, q, 3, 3, 3, M[2], M[0], M[3]);
+      // lingotes en el patio y un canal de metal fundido
+      for (const [a, b] of [[14, 1], [11, 1], [12.5, 1]]) { const [u, v] = inYard(a, b); prism(p, u, v - (a === 12.5 ? 1.4 : 0), 2, 1.4, 1.4, M[2], M[1], M[3]); }
+      for (const [a, b] of [[1, 13], [1, 9.5], [1, 6]]) { const [u, v] = inYard(a, b); prism(p, u, v, 1.4, 2.4, 1.4, M[2], M[1], M[3]); }
+    },
+    fusor(p, t, n) {
+      const M = tones(METAL, t), K = dust(HUE.vida, t), ice = tones([0x8cd0ec, 0xc4ecf8, 0xf4fdff], t), [, y] = big(p, t, 5, 'cielo', 'vida', panes(M, t, 6.4, [[2, 3], [6.2, 8], [10.4, 5]]), panes(M, t, 6.4, [[2, 4], [6.2, 7], [10.4, 9]], true));
+      const melt = (x, q, r, H) => { tank(p, CX + x, q, r, H, WATER, t); hoop(p, CX + x, q, r, H * 0.5, 0.6, K); for (const [a, b, c] of [[-0.45, -0.2, 0.34], [0.2, -0.2, 0.32], [-0.1, 0.1, 0.34]]) prism(p, CX + x + a * r, q - H + b * r + 1, c * r, c * r, c * r, ice[1], ice[0], ice[2]); };
+      melt(0, y - 9.6, 5.6, 17 + n); melt(-8, y - 5.2, 4.4, 11 + n); melt(8, y - 5.2, 4.4, 11 + n);
+      // tuberías entre los tres, y cubos de hielo por fundir
+      for (const s of [-1, 1]) { p.rect(CX + s * 4 - 1.5, y - 4.4, 3, 1.2, M[3]); p.rect(CX + s * 4 - 1.5, y - 3.2, 3, 0.5, M[0]); }
+      tank(p, CX, y - 2, 2, 5, [0x3c9c7c, 0x5cc49c, 0x94e4c0, 0xd4f8e8], t);
+      for (const [a, b, k] of [[13, 0.8, 1], [9.6, 0.8, 1], [11.3, 0.8, 2], [0.8, 12, 1], [0.8, 9, 1]]) { const [x, q] = inYard(a, b); prism(p, x, q - (k > 1 ? 2.4 : 0), 2.4, 2.4, 2.4, ice[1], ice[0], ice[2]); }
+    },
+    hormigonera(p, t, n) {
+      const M = tones(METAL, t), O = tones([0xc86830, 0xf08444, 0xffa468, 0xffcca4], t), white = dust(0xfff8ec, t), [, y] = big(p, t, 5, 'arena', 'trabajo', panes(M, t, 6.4, [[2, 3], [6.2, 8], [10.4, 5]]), panes(M, t, 6.4, [[2, 4], [6.2, 7], [10.4, 9]], true));
+      // silos al fondo y dos bombos
+      for (const x of [-4, 4]) { tube(p, CX + x, y - 11, 3, 17 + n, M, 0, () => 1, M[3]); hoop(p, CX + x, y - 11, 3, 13 + n, 0.8, O[2]); }
+      const drum = (x, q, r) => {
+        for (const s of [-r * 0.8, r * 0.8]) prism(p, CX + x + s, q + 5, 1.2, 1.2, 6, M[2], M[0], M[3]);
+        p.ball(CX + x, q, r, r * 0.86, O, 0);
+        p.draw(CX + x - r, q - r, CX + x + r, q + r, (a, b) => { const e = (a - CX - x) / r, f = (b - q) / (r * 0.86); return e * e + f * f < 0.92 && Math.abs((((a - CX - x) + (b - q) * 0.7 + 40) % 5) - 1) < 0.8; }, white);
+        p.ball(CX + x + r * 0.45, q - r * 0.5, 2.6, 2.1, M[3], 0); p.ball(CX + x + r * 0.45, q - r * 0.5, 1.8, 1.4, dust(0x3c4458, t), 0);
+      };
+      drum(-7.4, y - 9.5, 6); drum(7.4, y - 9.5, 6); drum(0, y - 5.4, 6.2);
+      for (const [a, b] of [[13, 1], [10, 1], [1, 12], [1, 9]]) { const [x, q] = inYard(a, b); prism(p, x, q, 2, 2, 1.6, white, M[1], white); }
+    },
+    electro(p, t, n) {
+      const M = tones(METAL, t), K = dust(HUE.vida, t), E = [0x2c98a0, 0x48c0c0, 0x84e4dc, 0xd4faf4], bolt = key(t, '#c8904c', '#f0c458', '#ffd84c'), strip = (g) => (u, v) => (v > 1 && v < 2.6 && u > 1 && u < 14 ? (u % 2.2 < 1.4 ? tint(GL[g], t) : M[g + 1]) : -1);
+      const [, y] = big(p, t, 6, 'menta', 'vida', [strip(2)], [strip(1)]);
+      for (const [x, d] of [[0, 13], [-6, 9.6], [6, 9.6], [-10.6, 6.6], [10.6, 6.6], [0, 6.6], [-5, 3.8], [5, 3.8]]) {
+        const H = 9 + n; tank(p, CX + x, y - d, 2.7, H, E, t); hoop(p, CX + x, y - d, 2.7, H * 0.55, 0.4, K);
+        p.rect(R.snap(CX + x - 0.5), y - d - H - 3, 1, 3, M[1]); p.ball(CX + x, y - d - H - 3.4, 1.4, 1.4, bolt, 0);
+      }
+      for (const [a, b] of [[13, 1], [9.5, 1], [1, 12], [1, 8.5]]) { const [x, q] = inYard(a, b); tube(p, x, q - 1, 1.3, 4, tones([0x3c9c7c, 0x5cc49c, 0x94e4c0], t), 0, () => 1, M[3]); }
+    },
+    vidrio(p, t, n) {
+      const M = tones(METAL, t), Q = tones(G4, t), hot = tones([0xf0682c, 0xffa83c, 0xffe48c], t), sand = tones([0xd8a85c, 0xf0cc80], t), h = 9;
+      const hole = (c) => (u, v) => { const q = Math.hypot((u - c) / 2.6, (v - 3.8) / 2.5); return q > 1.25 ? -1 : q > 1 ? M[3] : v > 4.4 ? hot[1] : hot[2]; };
+      const [, y] = big(p, t, h, 'arena', 'trabajo', [hole(4), hole(11)], panes(M, t, 8, [[1.8, 3], [6, 8], [10.2, 4]], true));
+      stack(p, CX, y - 12.4, 2.4, 13 + n, t, 'trabajo');
+      for (const [x, d, r] of [[-7, 7, 4.6], [7, 7, 4.6], [0, 4.6, 5.4]]) { tube(p, CX + x, y - d + 1, 2.8, 1.6, M, 0, () => 1, M[3]); p.ball(CX + x, y - d - r * 0.75, r, r * 0.9, Q, 0); p.rect(R.snap(CX + x - r * 0.5), R.snap(y - d - r * 1.2), 1.5, 1.5, 0xffffff); }
+      for (let i = 0; i < 3; i++) { const [x, q] = inYard(12.6 - i * 2, 0.8); prism(p, x, q, 0.6, 2.6, 5, Q[2], Q[1], Q[3]); }
+      { const [x, q] = inYard(2, 11); p.ball(x, q - 1, 3.2, 2, sand, 0); }
+    },
+    caldera(p, t, n) {
+      const M = tones(METAL, t), Q = tones([0xb04c3c, 0xd8684c, 0xf08c6c, 0xffb89c], t), K = dust(HUE.trabajo, t), hot = tones([0xf0682c, 0xffb040, 0xfff0a8], t), coal = tones([0x343c4c, 0x4c5668], t), [, y] = big(p, t, 5, 'gris', 'trabajo', panes(M, t, 6.4, [[2, 3], [6.2, 8], [10.4, 5]]), panes(M, t, 6.4, [[2, 4], [6.2, 7], [10.4, 9]], true));
+      for (const [a, b, k] of [[12.6, 7, 19], [7, 12.6, 19], [10.6, 10.6, 20]]) { const [x, q] = on(y, 0, a, b); stack(p, x, q, 2.2, k + n, t, 'trabajo'); }
+      for (const [x, d, r, H] of [[-7, 6.6, 5, 11], [7, 6.6, 5, 11], [0, 4.4, 6, 12]]) {
+        tube(p, CX + x, y - d, r, H, Q, 0, (v) => 1 - 0.1 * v, M[2]); hoop(p, CX + x, y - d, r, 1, 0.6, M[2]); hoop(p, CX + x, y - d, r * 0.9, H - 1, 0.6, K);
+        p.ball(CX + x, y - d - 1, r * 0.5, r * 0.5, M[3], 0); p.ball(CX + x, y - d - 1, r * 0.37, r * 0.37, hot[1], 0);
+      }
+      for (const [a, b] of [[13, 1.6], [11, 1.8], [12, 1.2], [1.6, 12], [1.8, 10]]) { const [x, q] = inYard(a, b); p.ball(x, q - 1, 1.8, 1.4, coal, 0); }
+    },
+    vivero(p, t, n) {
+      const by = BY - 2, h = 11 + n, s = 16.5, M = tones(METAL, t), K = dust(HUE.vida, t), A = tones([0x2c88b0, 0x48a8cc, 0x74cce8, 0xc4f0fa], t), C = tones([0xd85c6c, 0xff8088, 0xffc4bc], t), O = dust(0xffa86c, t), sand = dust(0xf0d49c, t);
+      const wall = (d) => (u, v) => (v > h - 0.7 ? M[3] : v > h - 2 ? (d ? K : mix(K, INK, 0.2)) : u < 0.7 || u > s - 0.7 || Math.abs(u - s / 2) < 0.4 || v < 0.6 ? M[d ? 3 : 1] : v < 2 + Math.sin(u) * 0.5 ? sand : (u + v) % 8 > 7 ? A[3] : v > h * 0.55 ? A[d ? 2 : 1] : A[d ? 1 : 0]);
+      base(p, t, BIG_S, false);
+      prism(p, CX, by - 2, s, s, h, wall(1), wall(0), (a, b) => (a < 1 || b < 1 || a > s - 1 || b > s - 1 ? M[3] : noise(a, b * 1.6, 2, 8) > 0.66 ? A[3] : A[2]));
+      [[-13, 1], [-9.5, 1.5], [-5, 1.1], [5, 1.4], [9.5, 1.1], [13, 1]].forEach(([x, k], i) => { for (const [a, b, c, d] of [[-0.5, -5, 1, 5], [-2, -3.5, 1, 2], [-2, -2, 2, 1], [1, -4.5, 1, 2.5], [0, -2.5, 2, 1]]) p.rect(CX + x + a * k, by - 2 - Math.abs(x) / 2 + b * k - 1, c * k, d * k, i % 2 ? O : C[1]); });
+      for (const [x, d, r] of [[-7, 8, 2.6], [7, 8.4, 2.6], [0, 4.4, 2.8], [0, 12, 2.4]]) p.ball(CX + x, by - 2 - h - d, r, r * 0.8, C, 0);
+      if (t > 0.4) for (const [x, y] of [[-6, 7], [-7, 9], [7, 8], [8, 5.5]]) p.rect(R.snap(CX + x), R.snap(by - 2 - Math.abs(x) / 2 - y), 0.5, 0.5, 0xffffff);
+    },
+    ensambla(p, t) {
+      const M = tones(METAL, t), O = tones([0xc86830, 0xff8a4c, 0xffb488], t), neon = key(t, '#a87854', '#60ccb0', '#5cf0c8'), slot = dust(0x2c3c5c, t), C = tones([0x2c9484, 0x48c8a8, 0x8cf4d4, 0xe4fff4], t), lights = (c) => (u, v) => (v > 1 && v < 3.4 && u > 1 && u < 14 ? (u % 2.4 < 1.4 && v > 1.5 && v < 2.9 ? c : slot) : -1), [, y] = big(p, t, 6.4, 'gris', 'trabajo', [lights(neon)], [lights(mix(neon, INK, 0.2))]);
+      // tres núcleos en sus cunas, bajo un pórtico
+      for (const x of [-13, 13]) prism(p, CX + x, y - 6.4, 1.2, 1.2, 17, M[2], M[0], M[3]);
+      for (const [x, d, r] of [[-6.6, 7, 3.6], [6.6, 7, 3.6], [0, 4.2, 4.2]]) { tube(p, CX + x, y - d + 1.6, r + 0.8, 1.4, M, 0, () => 1, slot); p.ball(CX + x, y - d - r * 0.7, r, r, C, 0); p.rect(R.snap(CX + x - 1.5), R.snap(y - d - r * 1.2), 1, 1, 0xffffff); }
+      p.rect(CX - 14, y - 25, 28, 2, O[2]); p.rect(CX - 14, y - 23, 28, 0.75, O[0]);
+      for (const [x, d] of [[-6.6, 14], [6.6, 14], [0, 13]]) { p.rect(CX + x - 0.75, y - 23, 1.5, 23 - d - 2, O[1]); p.rect(CX + x - 2, y - d - 2, 4, 1.5, M[3]); }
+      for (const [a, b] of [[13, 1], [9.5, 1], [1, 12], [1, 8.5]]) { const [x, q] = inYard(a, b); prism(p, x, q, 2.2, 2.2, 2, M[2], M[0], neon); }
+    },
+  };
+
   // lo que queda de un edificio destruido: muros a medias del color que tuvo, cascotes y, cuando vuelve el verde, hierba
   const WAS = { vivienda: 'crema', pisos: 'naranja', nave: 'cielo', mixta: 'naranja', planta: 'gris', mural: 'lila', escuela: 'crema', bomberos: 'teja', horno: 'teja', estufa: 'teja', caldera: 'teja', prensa: 'arena', hormigonera: 'arena', vidrio: 'arena', acueducto: 'arena', fusor: 'cielo', barco: 'cielo', acuario: 'cielo', drones: 'cielo', electro: 'menta', vivero: 'menta', huerto: 'menta', invernadero: 'menta', depuradora: 'menta', cupula: 'menta', jardin: 'menta', farolas: 'lila', teatro: 'lila', molino: 'crema', termas: 'crema', reloj: 'crema', estacion: 'crema', mercado: 'arena' };
   function ruin(p, t, type) {
@@ -780,10 +876,10 @@
 
   // averías: hollín, grietas y agujeros
   function damage(p) {
-    const d = p.d, rnd = R.rng(17), spots = [[-4, -12, 3], [4, -15, 3.4], [1, -7, 2.4]];
+    const d = p.d, rnd = R.rng(17), spots = [[-4, -12, 3], [4, -15, 3.4], [1, -7, 2.4]].concat(p.ox ? [[-12, -14, 3], [11, -18, 3.4], [-3, -26, 3]] : []);
     for (let j = 0; j < p.h; j++) for (let i = 0; i < p.w; i++) {
       const k = (j * p.w + i) * 4; if (!d[k + 3]) continue;
-      const x = (i + 0.5) / R.PX - CX, y = (j + 0.5) / R.PX - BY;
+      const x = (i + 0.5) / R.PX - p.ox - CX, y = (j + 0.5) / R.PX - p.oy - BY;
       let f = 0.66;
       for (const [a, b, r] of spots) { const q = Math.hypot(x - a, y - b) / r + (noise(x + 20, y + 50, 1, 3) - 0.5) * 0.6; if (q < 0.5) f = Math.min(f, 0.14); else if (q < 1) f = Math.min(f, 0.38); }
       d[k] = d[k] * f + 8; d[k + 1] *= f; d[k + 2] *= f;
@@ -792,7 +888,7 @@
       let x = CX + a, y = BY + b; const an = rnd() * 6.3;
       for (let i = 0; i < r * 5; i++) {
         x += Math.cos(an) * 0.5 + (rnd() - 0.5) * 0.7; y += Math.sin(an) * 0.5 + (rnd() - 0.5) * 0.7;
-        const k = Math.floor(y * R.PX) * p.w + Math.floor(x * R.PX);
+        const k = Math.floor((y + p.oy) * R.PX) * p.w + Math.floor((x + p.ox) * R.PX);
         if (d[k * 4 + 3] === 255) p.put(k, i < 4 ? 0xff9a3c : 0x1c1018, 1);
       }
     }
@@ -813,14 +909,15 @@
 
   const cache = new Map();
   R.BUILDING_W = SW; R.BUILDING_H = SH;
-  R.buildingSprite = function (type, state, painted, look, frozen) {
-    const t = Math.round(clamp(look) * 10) / 10, id = [type, state, +painted || 0, t, frozen ? 1 : 0].join('|');
+  const BIG_W = 44, BIG_H = 64; R.BIG_W = BIG_W; R.BIG_H = BIG_H; // una grande: la esquina de delante cae en el mismo sitio de su lienzo
+  R.buildingSprite = function (type, state, painted, look, frozen, huge) {
+    const t = Math.round(clamp(look) * 10) / 10, id = [type, state, +painted || 0, t, frozen ? 1 : 0, huge ? 1 : 0].join('|');
     let c = cache.get(id);
     if (c) return c;
     if (cache.size > 160) cache.clear();
-    const p = new Px(SW, SH), { RUIN, BROKEN } = R.CITY_RULES;
+    const p = huge ? new Px(BIG_W, BIG_H, (BIG_W - SW) / 2, BIG_H - SH) : new Px(SW, SH), { RUIN, BROKEN } = R.CITY_RULES;
     if (state === RUIN) ruin(p, t, type);
-    else { DRAW[type](p, t, painted); if (state === BROKEN) damage(p); }
+    else { (huge ? BIG : DRAW)[type](p, t, painted); if (state === BROKEN) damage(p); }
     if (frozen) freeze(p);
     cache.set(id, (c = p.outline(key(t, '#3c2a24', '#30303c', '#2a3142')).canvas()));
     return c;

@@ -127,12 +127,12 @@
       }
       return (this._geo = g);
     }
-    // piers: los muelles, [{ c, r }]. owns(a, b): si el barrio es tuyo. green(a, b): 0 tierra, 1 hierba. rim(c, r): color del edificio de un solar. kerb(a, b): color del bordillo
+    // piers: los muelles, [{ c, r }]. owns(a, b): si el barrio es tuyo. green(a, b): 0 tierra, 1 hierba. rim(c, r): color del edificio de un solar, o -1 si no hay que pintar el solar. kerb(a, b): color del bordillo
     floor(look, owns, green, rim, kerb, piers) {
       const g = this.geo, t = clamp(look), p = new Px(g.w, g.h), K = R.PX, m = (a, b) => mix(a, b, t), C = this.cells;
       const T = this.theme, DIRT = tones(T.dirt, t), GR = tones(T.grass, t), ASF = tones(T.asf, t), PAV = tones(T.pav, t), LINE = m(...T.line);
       const old = (l) => l.map((c) => mix(c, DIRT[1], 0.5)), OA = old(ASF), OP = old(PAV);
-      const info = C.map((c) => (c.real ? { own: owns(c.a, c.b), g: green(c.a, c.b), k: kerb(c.a, c.b), lots: [0, 1, 2, 3].map((i) => [...this.lots[(c.a * 5 + c.b) * 4 + i], rim(c.a * 2 + (i % 2), c.b * 2 + (i >> 1))]) } : null));
+      const info = C.map((c) => (c.real ? { own: owns(c.a, c.b), g: green(c.a, c.b), k: kerb(c.a, c.b), lots: [0, 1, 2, 3].map((i) => [...this.lots[(c.a * 5 + c.b) * 4 + i], rim(c.a * 2 + (i % 2), c.b * 2 + (i >> 1))]).filter((l) => l[2] >= 0) } : null));
       const D = p.d;
       for (let j = 0, k = 0; j < g.H; j++) for (let i = 0; i < g.W; i++, k++) {
         const d = g.d[k]; if (d > 90) continue;
