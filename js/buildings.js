@@ -276,34 +276,36 @@
     },
 
     cupula(p, t) {
-      const M = ramp(t, '4c443c 746858 a09078 ccbc9c', '4c5870 7488a0 a8bcc8 dcecec', '4468b0 80a8e4 bcdcfc ffffff'), S = smooth(t), y = BY - 7, r = 12.4;
-      const V = ramp(t, '26501c 3c7028 6c9c3c a0c454', '1f6030 38904c 68b858 a4dc6c', '148038 30bc4c 6cec5c c0ff84');
-      tube(p, CX, y, 13, 2.5, M, 0.4 + S * 0.4, undefined, M[3]);
-      p.ball(CX, y - 2.5, 11.6, 5.8, V[1], 0); p.draw(CX - 12, y - 9, CX + 12, y + 4, (a, b) => ((a - CX) / 11.6) ** 2 + ((b - y + 2.5) / 5.8) ** 2 <= 1, (a, b, d) => step(noise(a, b, 2, 4), V, 0.6, d));
-      p.rect(CX + 2.5, y - 8, 1, 5, 0x7a4a38); p.ball(CX + 3, y - 9.5, 3.6, 3.2, V, 0.4, V[0]);
-      p.ball(CX - 5, y - 3.5, 2, 1.5, V, 0.4, V[0]); p.rect(CX - 5.5, y - 4, 1, 1, 0xff6a8c); p.rect(CX - 2, y - 1.5, 1, 1, 0xffd03c); p.rect(CX + 7, y - 2.5, 1, 1, 0xffffff);
-      // cristal: teselas triangulares y brillo
-      const g = key(t, '#a8c0a0', '#90e0d0', '#8cf0ff'), top = y - 2.5, H = 14, on = (a, b) => { const e = (a - CX) / r; return Math.abs(e) <= 1 && b >= top - H * Math.sqrt(1 - e * e) && b <= top + (r / 2) * Math.sqrt(1 - e * e); };
-      p.draw(CX - r, top - H, CX + r, top + 7, on, g, 0.3);
-      p.draw(CX - r, top - H, CX + r, top + 7, on, (a, b) => {
-        const e = (a - CX) / r, v = (top + 6 * Math.sqrt(1 - e * e) - b) / (H + 6 * Math.sqrt(1 - e * e)), q = e / Math.max(0.15, Math.sqrt(1 - clamp(v) ** 2));
-        return Math.abs(((v * 4) % 1) - 0.5) > 0.46 || Math.abs((((q * 2.5 + v * 2) % 1) + 1) % 1 - 0.5) > 0.46 ? 0xffffff : -1;
-      }, 0.45);
-      p.draw(CX - r, top - H, CX + r, top + 7, (a, b) => on(a, b) && Math.hypot(a - CX - 1.5, (b - top) * 0.92 - 0.5) > 11.2 && a < CX - 3 && b < top - 2, 0xffffff, 0.75);
-      p.ball(CX, top - H, 1.4, 1, M, 0.3);
+      const y = BY - 7, r = 12.4, M = tones(METAL, t), K = dust(HUE.vida, t), G = tones([0x5cb058, 0x74c464], t), g = key(t, '#b8b8a0', '#a0dcd0', '#a8ecf4'), top = y - 2.5, H = 14, line = dust(0xffffff, t);
+      tube(p, CX, y, 13, 2.5, M, 0, undefined, M[3]); hoop(p, CX, y, 13, 1.2, 0.6, K);
+      // jardín de dentro
+      p.ball(CX, y - 2.5, 11.6, 5.8, G[0], 0); p.draw(CX - 12, y - 9, CX + 12, y + 4, (a, b) => ((a - CX) / 11.6) ** 2 + ((b - y + 2.5) / 5.8) ** 2 <= 1 && noise(a, b * 2, 2.4, 4) > 0.55, G[1]);
+      if (t > 0.35) { p.rect(CX + 2.5, y - 8, 1, 5, 0x7c5434); p.ball(CX + 1.6, y - 9, 2.6, 2.4, [0x2f7c44, 0x4ca854, 0x78cc68], 0); p.ball(CX + 4.4, y - 9.4, 2.8, 2.6, [0x2f7c44, 0x4ca854, 0x78cc68], 0); }
+      else { p.rect(CX + 2.5, y - 9, 1, 6, 0x6c4c38); p.rect(CX + 3.5, y - 8, 2, 0.5, 0x6c4c38); p.rect(CX + 5, y - 9.5, 0.5, 1.5, 0x6c4c38); }
+      bush(p, CX - 5, y - 2.4, 2, t, 0xff8cb0); bush(p, CX - 1.4, y - 0.4, 1.4, t, 0xffd24d); bush(p, CX + 7.4, y - 1.6, 1.5, t, 0xffffff);
+      // cristal por gajos, con un brillo
+      const cap = (a, b) => { const e = (a - CX) / r, q = Math.sqrt(Math.max(0, 1 - e * e)); return Math.abs(e) <= 1 && b >= top - H * q && b <= top + (r / 2) * q; };
+      p.draw(CX - r, top - H, CX + r, top + 7, cap, g, 0.2);
+      p.draw(CX - r, top - H, CX + r, top + 7, cap, (a, b) => {
+        const e = (a - CX) / r, q = Math.sqrt(1 - e * e), v = clamp((top + 6 * q - b) / ((H + 6) * q + 0.01)), w = Math.sqrt(Math.max(0.02, 1 - (clamp((top + 2 - b) / (H + 2))) ** 2)), m = e / w;
+        if (t < 0.45 && noise(a + 3, b, 2.6, 9) > 0.7) return 0x5c4c40; // cristales rotos
+        return [-0.62, 0, 0.62].some((k) => Math.abs(m - k) < 0.045 / w) || Math.abs(v - 0.42) < 0.02 || Math.abs(v - 0.74) < 0.02 ? line : -1;
+      }, 0.8);
+      p.draw(CX - r, top - H, CX + r, top + 7, (a, b) => cap(a, b) && Math.hypot(a - CX - 1.5, (b - top) * 0.92 - 0.5) > 11.2 && a < CX - 3 && b < top - 2, 0xffffff, 0.6);
+      p.ball(CX, top - H, 1.6, 1.1, K, 0);
     },
 
     estufa(p, t) {
-      const M = ramp(t, '2c2420 4c4038 706050 988470', '343448 54586c 8088a0 b0b8c8', '34488c 5878c0 88b0ec c8e4ff'), k = 0.4, by = BY - 1.5, Y = key(t, '#c8902c', '#f0b838', '#ffd03c');
-      slab(p, t, 12);
-      for (const [x, y] of [[-8, -4], [8, -4], [0, -9]]) { p.rect(CX + x - 0.5, by + y - 5, 1, 5, M[1]); p.ball(CX + x, by + y - 5.5, 1.2, 1.2, [0xc84c1c, 0xff9c38, 0xfff0a0], 0); }
-      tube(p, CX, by - 6, 7, 3, M, k);
-      tube(p, CX, by - 9, 5.6, 11, M, k, (v) => 1 - 0.25 * v, M[1]);
-      // rejilla al rojo
-      p.draw(CX - 4, by - 18, CX + 4, by - 6, (x, y) => ((x - CX) / 3.6) ** 2 + ((y - by + 11.5) / 4.4) ** 2 < 1, 0x3c1410);
-      p.draw(CX - 4, by - 18, CX + 4, by - 6, (x, y) => ((x - CX) / 3) ** 2 + ((y - by + 11.5) / 3.8) ** 2 < 1, (x, y) => { const f = (y - by + 15.3) / 7.6 + (noise(x, y, 1.1, 6) - 0.5) * 0.7; return f > 0.7 ? 0xfff0a0 : f > 0.4 ? 0xffb030 : 0xf0601c; });
-      for (const x of [-1.5, 0.5]) p.rect(CX + x, by - 15, 0.5, 7, 0x3c1410);
-      p.rect(CX - 5.5, by - 18, 11, 1, Y); p.rect(CX - 2, by - 25, 4, 5, M[2]); p.rect(CX - 2, by - 25, 1, 5, M[3]); p.rect(CX - 3, by - 26, 6, 1.5, M[1]);
+      const by = BY - 2, M = tones(METAL, t), K = dust(HUE.vida, t), R3 = tones([0xb84c40, 0xe07058, 0xf49c80, 0xffc8b0], t), fire = [0xf0682c, 0xffb040, 0xfff0a8], dark = dust(0x3c3444, t);
+      base(p, t, 12, false);
+      for (const [x, y] of [[0, -9.4], [-8, -5.4], [8, -5.4]]) { p.rect(CX + x - 0.5, by + y - 4.5, 1, 5, M[0]); p.ball(CX + x, by + y - 5, 1.5, 1.5, fire[1], 0); p.ball(CX + x, by + y - 5, 0.8, 0.8, fire[2], 0); }
+      tube(p, CX, by - 5.6, 7, 2.5, M, 0, () => 1, M[3]); hoop(p, CX, by - 5.6, 7, 1.2, 0.6, K);
+      tube(p, CX, by - 8.4, 5.7, 11.4, R3, 0, (v) => 1 - 0.22 * v, R3[2]);
+      // la boca, con fuego
+      p.ball(CX, by - 11, 4.1, 4.7, M[3], 0); p.ball(CX, by - 11, 3.4, 4, dark, 0);
+      p.draw(CX - 4, by - 16, CX + 4, by - 6, (x, y) => ((x - CX) / 3.4) ** 2 + ((y - by + 11) / 4) ** 2 < 1, (x, y) => { const h = by - 7.2 - y, a = Math.abs(x - CX); return h < 2.6 - a * 0.4 ? fire[2] : h < 4.6 - a * 1.1 + Math.sin(x * 3) * 0.6 ? fire[1] : h < 6.4 - a * 1.5 + Math.sin(x * 2.4 + 1) * 0.8 ? fire[0] : -1; });
+      hoop(p, CX, by - 8.4, 4.6, 10.8, 0.6, M[2]);
+      stack(p, CX, by - 19.4, 1.8, 6.4, t, 'vida');
     },
 
     escuela(p, t) {
@@ -356,81 +358,100 @@
     // antena con anillo
     p.rect(CX - 4, by - 26.5, 0.75, 6, G[1]); p.ball(CX - 3.6, by - 27, 1.6, 1.6, neon, 0); p.ball(CX - 3.6, by - 27, 0.7, 0.7, 0xffffff, 0);
   };
-  DRAW.monumento = function (p, t) {
-    const C = concrete(Math.max(t, 0.5)), by = BY - 0.5, G = pal('8c5410 d89820 ffd040 fff4a8').map(hex), S = pal('44608c 7ca0cc b8d8f0 ffffff').map(hex);
-    prism(p, CX, by, 13, 13, 1.5, C[2], C[1], (a, b, d) => ((Math.floor(a / 2.6) + Math.floor(b / 2.6)) % 2 ? C[3] : C[2]));
-    prism(p, CX, by - 4, 8, 8, 3, C[3], C[1], C[3]);
+  DRAW.monumento = function (p, t0) {
+    const t = Math.max(t0, 0.6), by = BY - 0.5, P = tones([0xb0b6bc, 0xc6cacc, 0xe6e8e6, 0xfafcfc], t), K = tones([0x8458cc, 0xa87cf0, 0xd0b4ff], t), G = tones([0xd89c30, 0xf4c44c, 0xffe48c], t), S = tones([0x8ca4b8, 0xc0d0dc, 0xecf4f8], t);
+    prism(p, CX, by, 13, 13, 1.5, P[1], P[0], (a, b) => ((Math.floor(a / 2.6) + Math.floor(b / 2.6)) % 2 ? P[3] : P[2]));
+    prism(p, CX, by - 4, 8, 8, 3, (u, v) => (v > 1 && v < 2 ? K[1] : P[3]), (u, v) => (v > 1 && v < 2 ? K[0] : P[0]), P[3]);
     // un trozo de cada ciudad en las esquinas
-    for (const [x, y, c, l] of [[-10, -7.5, 0x5cd4bc, 0xe8fff8], [0, -2.6, 0xff6a70, 0xffc8bc], [10, -7.5, 0xff8c38, 0xffee80]]) { p.rect(CX + x - 1.5, by + y - 4, 3, 4, c); p.rect(CX + x - 1.5, by + y - 4, 3, 1, l); p.rect(CX + x - 1.5, by + y - 4, 0.5, 4, l); }
-    const y = by - 10.5;
-    // el robot y el humano, de la mano
-    p.plate(CX - 7.5, y - 6, 6, 6, S, 0, 0x1a1830, 1); p.plate(CX - 8, y - 12, 7, 6, S, 0, 0x1a1830, 1); p.rect(CX - 7, y - 10.5, 5, 3, 0x1c2c58); p.rect(CX - 6.5, y - 10, 1.5, 1.5, 0x5ff4ff); p.rect(CX - 4, y - 10, 1.5, 1.5, 0x5ff4ff);
-    p.rect(CX + 2, y - 4, 1.5, 4, G[0]); p.rect(CX + 4.5, y - 4, 1.5, 4, G[1]); p.plate(CX + 1.5, y - 8.5, 5, 5, G, 0, 0x3c2010, 0.5); p.ball(CX + 4, y - 10.5, 2.2, 2.2, G, 0, 0x3c2010);
-    p.rect(CX - 2, y - 5.5, 4.5, 1.2, G[2]); p.rect(CX - 2, y - 5.5, 2, 1.2, S[2]);
+    for (const [x, y, c, l] of [[-10, -7.5, 0x5cc8b4, 0xc8f4e8], [0, -2.6, 0xff7a80, 0xffccc4], [10, -7.5, 0xffa050, 0xffdc94]]) { p.rect(CX + x - 1.5, by + y - 4, 3, 4, c); p.rect(CX + x - 1.5, by + y - 4, 3, 1, l); p.rect(CX + x - 1.5, by + y - 4, 0.5, 4, l); }
+    const y = by - 10.5, glow = 0x74f0ff;
+    // el robot, flotando, y el humano, de la mano
+    for (const x of [-6.8, -4.8, -2.8]) p.rect(CX + x, y - 1.6, 1, 1.4, glow);
+    p.plate(CX - 7.5, y - 6.2, 6, 4.6, G[0], 0, INK, 1); p.rect(CX - 5.5, y - 4.8, 2, 1, G[2]);
+    p.plate(CX - 8, y - 12, 7, 6, S[2], 0, INK, 1); p.rect(CX - 7, y - 10.7, 5, 3.2, 0x2c4468); p.rect(CX - 6.5, y - 10.2, 1.5, 1.5, glow); p.rect(CX - 4, y - 10.2, 1.5, 1.5, glow);
+    p.rect(CX - 4.75, y - 14, 0.5, 2, S[0]); p.ball(CX - 4.5, y - 14.4, 0.9, 0.9, S[0], 0);
+    p.rect(CX + 2, y - 4, 1.5, 4, G[0]); p.rect(CX + 4.5, y - 4, 1.5, 4, G[0]); p.plate(CX + 1.5, y - 8.5, 5, 5, G[1], 0, INK, 0.5); p.ball(CX + 4, y - 10.5, 2.2, 2.2, G[2], 0, INK);
+    p.rect(CX - 1.5, y - 5.5, 1.8, 1.2, S[1]); p.rect(CX + 0.3, y - 5.5, 1.7, 1.2, G[1]);
     // núcleo encendido encima
-    p.draw(CX - 9, y - 24, CX + 9, y - 8, (x, q) => { const d = Math.hypot(x - CX, q - y + 16), a = Math.atan2(q - y + 16, x - CX); return d > 4 && d < 7 && Math.abs(Math.sin(a * 4)) < 0.25; }, 0xfff0a0);
-    p.ball(CX, y - 16, 3, 3, 0x5cf0c8, 0, 0x14504c); p.ball(CX - 0.6, y - 16.6, 1.4, 1.4, 0xffffff, 0);
+    p.draw(CX - 9, y - 25, CX + 9, y - 10, (x, q) => { const d = Math.hypot(x - CX, q - y + 17.5), a = Math.atan2(q - y + 17.5, x - CX); return d > 3.8 && d < 6.4 && Math.abs(Math.sin(a * 4)) < 0.25 && q < y - 16; }, 0xffe48c);
+    p.ball(CX, y - 17.5, 2.8, 2.8, 0x5cf0c8, 0, 0x2c7c74); p.ball(CX - 0.6, y - 18.1, 1.2, 1.2, 0xffffff, 0);
   };
   DRAW.muelle = function (p, t) {
-    const W = ramp(t, '3a2418 54341f 70482a 8c603a', '54341f 7c5030 a06c40 c08c58', '7c4420 a8642c d08c40 f0b464'), A = [0x1c70a8, 0x2c98c8, 0x8ce0f0], by = BY - 5;
-    p.draw(CX - 14, BY - 14, CX + 14, BY, (x, y) => Math.abs(x - CX) / 2 + Math.abs(y - BY + 7) < 7, (x, y) => (Math.sin(x * 0.9 + y * 2.3) > 0.8 ? A[2] : A[Math.floor(y) % 2]));
-    for (const [x, y] of [[-9, -5], [9, -5], [0, -0.5]]) { p.rect(CX + x - 1, by + y, 2, 5, W[0]); p.rect(CX + x - 1, by + y, 0.5, 5, W[2]); }
+    const W = tones([0x9c6438, 0xc48850, 0xe4b478, 0xf0c894], t), A = tones([0x44a4d0, 0x5cb8dc, 0xc4f0fa], t), by = BY - 5;
+    p.draw(CX - 14, BY - 14, CX + 14, BY, (x, y) => Math.abs(x - CX) / 2 + Math.abs(y - BY + 7) < 7, (x, y) => (Math.sin(x * 0.9 + y * 2.3) > 0.8 ? A[2] : noise(x, y * 2, 3, 6) > 0.5 ? A[1] : A[0]));
+    for (const [x, y] of [[-9, -5], [9, -5], [0, -0.5]]) { p.rect(CX + x - 1, by + y, 2, 5, W[0]); p.rect(CX + x - 1, by + y, 0.5, 5, W[1]); p.rect(CX + x - 2, by + y + 4.5, 4, 0.5, A[2]); }
     prism(p, CX, by, 11, 11, 1.5, W[1], W[0], (a, b) => (a % 2.2 < 0.4 ? W[0] : (Math.floor(a / 2.2) + (b > 5.5 ? 1 : 0)) % 2 ? W[2] : W[3]));
+    // norays y un salvavidas
+    for (const [x, y] of [[-9.6, -6.2], [9.6, -6.2]]) { p.rect(CX + x - 0.75, by + y - 2.5, 1.5, 2.5, W[0]); p.rect(CX + x - 0.75, by + y - 3, 1.5, 1, dust(0xfff8ec, t)); }
   };
   DRAW.faro = function (p, t) {
-    const C = concrete(t), S = smooth(t), k = 0.3 + S * 0.4, by = BY - 1.5, W = ramp(t, '605048 8c7868 b8a48c d8c8ac', '8c8480 bcb4a8 e4dccc fff8ec', '9cb0d0 d0dcf0 f8fcff ffffff'), Q = ramp(t, '481c14 6c2c1c 8c4028 a85c3c', '7c2424 b43c38 dc5448 f48068', 'a01838 dc2c40 ff5050 ff9080');
-    slab(p, t, 12);
-    for (const [x, y, r] of [[-8, -4, 2.4], [7.5, -4, 2.8], [-3, -1.5, 1.8], [4, -1.8, 1.5]]) p.ball(CX + x, by + y, r * 1.2, r, C, 0.4, C[0]);
-    const h = 23, sh = (v) => 1 - 0.38 * v, y0 = by - 6;
-    tube(p, CX, y0, 5.6, h, W, k, sh);
-    // franjas rojas
-    p.draw(CX - 7, y0 - h - 3, CX + 7, y0 + 4, (x, y) => { const v = clamp((y0 - y) / h), q = 5.6 * sh(v), e = (x - CX) / q; if (Math.abs(e) > 1) return false; const u = y0 - y + (q / 2) * Math.sqrt(1 - e * e); return u >= 0 && u < h && Math.floor(u / 4.6) % 2 === 1; }, (x, y, d) => step(0.68 - ((x - CX) / 5) * 0.42, Q, k, d));
-    p.rect(CX - 1.5, y0 - 2, 3, 4.5, Q[0]); p.rect(CX - 1, y0 - 1.5, 2, 4, 0x3c2830);
-    for (const v of [9, 16]) p.rect(CX - 0.5, y0 - v, 1.5, 2, LIT[1]);
-    // linterna
+    const by = BY - 2, W = tones([0xb4c0cc, 0xdce4ea, 0xfafcfd], t), Q = tones([0xb84c48, 0xe46c60, 0xf89484], t), K = tones([0x8458cc, 0xa87cf0, 0xd0b4ff], t), P = tones(METAL, t), stone = tones([0x8c8c94, 0xacacb0, 0xccccc8], t), light = key(t, '#d8a860', '#ffd880', '#fff0b8');
+    base(p, t, 12);
+    for (const [x, y, r] of [[-8, -5, 2.2], [7.8, -5, 2.6], [-3.6, -2.6, 1.7], [4.4, -2.8, 1.5]]) p.ball(CX + x, by + y, r * 1.2, r, stone, 0);
+    const h = 23, sh = (v) => 1 - 0.38 * v, y0 = by - 5.5;
+    tube(p, CX, y0, 5.6, h, W, 0, sh);
+    // franjas de color
+    p.draw(CX - 7, y0 - h - 3, CX + 7, y0 + 4, (x, y) => { const v = clamp((y0 - y) / h), q = 5.6 * sh(v), e = (x - CX) / q; if (Math.abs(e) > 1) return false; const u = y0 - y + (q / 2) * Math.sqrt(1 - e * e); return u >= 0 && u < h && Math.floor(u / 4.6) % 2 === 1; }, (x) => step(0.68 - ((x - CX) / 5) * 0.42, Q, 0, 0.5));
+    p.rect(CX - 1.5, y0 - 2, 3, 4.5, W[2]); p.rect(CX - 1, y0 - 1.5, 2, 4, dust(0x3c6c84, t));
+    for (const [v, id] of [[9.5, 3], [17, 6]]) { p.rect(CX - 1, y0 - v - 0.5, 2.5, 3, W[2]); p.rect(CX - 0.5, y0 - v, 1.5, 2, pane(1, 1, 1.5, 2, id, t)); }
+    // galería y linterna, con tejado morado: es de los de barrio
     const ly = y0 - h;
-    p.ball(CX, ly, 5, 2.2, C[2], 0); p.ball(CX, ly - 0.7, 4.4, 1.8, C[0], 0);
-    p.rect(CX - 2.5, ly - 5.5, 5, 5, LIT[1]); p.rect(CX - 1, ly - 4.5, 2, 3, 0xffffff); for (const x of [-2.5, 2]) p.rect(CX + x, ly - 5.5, 0.5, 5, C[0]);
-    for (let i = 0; i < 3; i += 0.5) p.rect(CX - 3.5 + i, ly - 6 - i, 7 - i * 2, 0.5, Q[i < 1 ? 1 : 2]);
+    p.ball(CX, ly, 5, 2.2, K[1], 0); p.ball(CX, ly - 0.7, 4.4, 1.8, P[2], 0);
+    p.rect(CX - 2.5, ly - 5.5, 5, 5, light); p.rect(CX - 1, ly - 4.5, 2, 3, 0xffffff); for (const x of [-2.5, 2]) p.rect(CX + x, ly - 5.5, 0.5, 5, P[0]);
+    for (let i = 0; i < 3; i += 0.5) p.rect(CX - 3.5 + i, ly - 6 - i, 7 - i * 2, 0.5, K[i < 1 ? 0 : i < 2 ? 1 : 2]);
   };
   // ---------- máquinas de otras ciudades y edificios de la región ----------
-  const G4 = [0x2c8c9c, 0x5cd4dc, 0xb0f8f4, 0xffffff];
+  const G4 = [0x5cb8c4, 0x8cdce0, 0xc4f4f4, 0xffffff];
   Object.assign(DRAW, {
     vidrio(p, t, lv) {
-      const n = lv || 1, by = BY - 1.5, M = STEEL(t), Y = ramp(t, '7c5430 a87c44 d0a864 ecd098', 'a87840 d0a058 f0c880 ffe8b8', 'c8842c f0b048 ffd478 fff0c0');
-      slab(p, t, 12.5);
-      const hole = (u, v) => { const q = Math.hypot((u - 5.5) / 3, (v - 4) / 2.6); return q > 1.2 ? -1 : q > 1 ? M[1] : v > 4.5 ? 0xffa040 : 0xfff0a0; };
-      prism(p, CX, by, 11, 11, 7 + n, over((u, v, b) => step(0.65, Y, 0.4, b), hole), (u, v, b) => step(0.3, Y, 0.4, b), Y[3]);
-      const y = by - 13 - n;
-      p.ball(CX, y - 2, 4.5 + n * 0.6, 4 + n * 0.5, G4, 0.4, G4[0]); p.rect(CX - 2, y - 4, 1.5, 1.5, 0xffffff);
-      for (let i = 0; i < n; i++) prism(p, CX - 6 + i * 6, by - 1 + (i === 1 ? 1.5 : 0), 2, 0.8, 4, G4[2], G4[1], G4[3]);
-      if (n > 2) tube(p, CX + 7, by - 14, 1.6, 8, M, 0.4, () => 1, 0x1c1418);
+      const n = lv || 1, by = BY - 2, h = 7 + n, M = tones(METAL, t), Q = tones(G4, t), hot = tones([0xf0682c, 0xffa83c, 0xffe48c], t), sand = tones([0xd8a85c, 0xf0cc80], t);
+      const hole = (u, v) => { const q = Math.hypot((u - 5.5) / 2.9, (v - 3.4) / 2.4); return q > 1.25 ? -1 : q > 1 ? M[3] : v > 4 ? hot[1] : hot[2]; };
+      base(p, t, 12.5, false);
+      hull(p, t, by, 11, h, 'arena', 'trabajo', [hole], [(u, v) => glass(u, v, 1.6, 1.6, 3, 3, M[3], 3, t, true), (u, v) => glass(u, v, 6.4, 1.6, 3, 3, M[3], 8, t, true)]);
+      if (n > 2) stack(p, CX + 7, by - h - 4.6, 1.7, 8, t, 'trabajo');
+      // la gran bola de vidrio soplado, en su soporte
+      const y = by - h - 6; tube(p, CX, y + 1.4, 3, 1.6, M, 0, () => 1, M[3]);
+      p.ball(CX, y - 2.4, 4.5 + n * 0.5, 4 + n * 0.45, Q, 0); p.rect(R.snap(CX - 2.5), R.snap(y - 4.5), 1.5, 1.5, 0xffffff);
+      // planchas acabadas y un montón de arena
+      for (let i = 0; i < n; i++) prism(p, CX - 8 + i * 2.2, by - 1.6 + i * 1.1, 0.6, 2.6, 4, Q[2], Q[1], Q[3]);
+      p.ball(CX + 8.6, by - 3.4, 2.6, 1.7, sand, 0);
     },
     caldera(p, t, lv) {
-      const n = lv || 1, by = BY - 1.5, M = STEEL(t), Q = ramp(t, '3c1c18 6c3024 98482c bc6c40', '541c24 943038 cc4c44 f07c64', '7c1c30 c43040 f45850 ff9880');
-      slab(p, t, 12.5); prism(p, CX, by, 11, 11, 2.5, M[2], M[1], M[3]);
-      tube(p, CX, by - 7, 6.5, 9 + n, Q, 0.5, (v) => 1 - 0.1 * v, M[2]);
-      p.draw(CX - 5, by - 15, CX + 5, by - 4, (x, y) => Math.hypot(x - CX, y - by + 8.5) < 3.2, (x, y) => (Math.hypot(x - CX, y - by + 8.5) > 2.5 ? M[0] : y > by - 8 ? 0xfff0a0 : 0xff8c30));
-      for (let i = 0; i < n; i++) { const x = CX + [-4, 4, 0][i], y = by - 15 - n + (i === 2 ? 1 : 0); tube(p, x, y, 1.6, 6, M, 0.4, () => 1, 0x1c1418); }
-      for (const [x, y] of [[-8, -4], [-6.5, -3], [-8, -5.5]]) p.ball(CX + x, by + y, 1.4, 1.2, 0x2a2638, 0);
+      const n = lv || 1, by = BY - 2, M = tones(METAL, t), Q = tones([0xb04c3c, 0xd8684c, 0xf08c6c, 0xffb89c], t), K = dust(HUE.trabajo, t), hot = tones([0xf0682c, 0xffb040, 0xfff0a8], t), H = 9 + n;
+      base(p, t, 12.5, false); hull(p, t, by, 11, 4, 'gris', 'trabajo');
+      // chimeneas detrás, una por nivel
+      for (const i of [1, 0, 2].filter((i) => i < n)) stack(p, CX - 4 + i * 4, by - 9.5 - H * 0.6 - (i === 1 ? 1.5 : 0), 1.7, 9, t, 'trabajo');
+      tube(p, CX, by - 8.4, 6.6, H, Q, 0, (v) => 1 - 0.1 * v, M[2]);
+      hoop(p, CX, by - 8.4, 6.6, 1, 0.6, M[2]); hoop(p, CX, by - 8.4, 6, H - 1, 0.6, K);
+      { const y = by - 8.6; p.ball(CX, y, 3.5, 3.5, M[3], 0); p.ball(CX, y, 2.7, 2.7, hot[0], 0); p.draw(CX - 3, y - 1, CX + 3, y + 3, (x, q) => Math.hypot(x - CX, q - y) < 2.7 && q > y + 0.4 + Math.sin(x * 3) * 0.5, hot[1]); p.draw(CX - 3, y, CX + 3, y + 3, (x, q) => Math.hypot(x - CX, q - y) < 2.7 && q > y + 1.6, hot[2]); }
+      // carbón junto a la puerta
+      for (const [x, y] of [[-8.6, -4.4], [-7, -3.4], [-8, -5.6]]) p.ball(CX + x, by + y, 1.5, 1.2, tones([0x343c4c, 0x4c5668], t), 0);
     },
     vivero(p, t, lv) {
-      const n = lv || 1, by = BY - 1.5, M = STEEL(t), A = [0x14648c, 0x2c9cc0, 0x64d0e0];
-      slab(p, t, 12.5);
-      const h = 7 + n * 1.5, glass = (d) => (u, v, b) => (v > h - 0.8 || u < 0.5 || u > 10.5 ? M[3] : step(0.3 + v * 0.05 + d, A, 0.5, b));
-      prism(p, CX, by, 11, 11, h, glass(0.2), glass(0), (a, b, d) => (a < 0.8 || b < 0.8 || a > 10.2 || b > 10.2 ? M[4] : step(0.6 + (noise(a, b, 2, 8) - 0.5) * 0.5, A, 0.6, d)));
-      for (const [x, y, k] of [[-7, -1, 1], [-3, 0, 1.4], [3, 0, 1.2], [7, -2, 1]].slice(0, n + 1)) for (const [a, b, c, d] of [[-0.5, -5, 1, 5], [-2, -3.5, 1, 2], [-2, -2, 2, 1], [1, -4.5, 1, 2.5], [0, -2.5, 2, 1]]) p.rect(CX + x + a * k, by + y - Math.abs(x) / 2 + b * k - 0.5, c * k, d * k, 0xff6a70);
-      if (n > 1) for (const [x, y] of [[-4, 0], [3, -2], [0, 2]]) { p.ball(CX + x, by - h - 5.5 + y, 1.8, 1.4, [0xc83c54, 0xff6a70, 0xffc8bc], 0.4); }
+      const n = lv || 1, by = BY - 2, h = 7 + n * 1.5, M = tones(METAL, t), K = dust(HUE.vida, t), A = tones([0x2c88b0, 0x48a8cc, 0x74cce8, 0xc4f0fa], t), C = tones([0xd85c6c, 0xff8088, 0xffc4bc], t), sand = dust(0xf0d49c, t);
+      const wall = (d) => (u, v) => (v > h - 0.7 ? M[3] : v > h - 1.9 ? (d ? K : mix(K, INK, 0.2)) : u < 0.6 || u > 10.4 || v < 0.6 ? M[d ? 3 : 1] : v < 1.6 + Math.sin(u) * 0.4 ? sand : (u + v) % 7 > 6 ? A[3] : v > h * 0.55 ? A[d ? 2 : 1] : A[d ? 1 : 0]);
+      base(p, t, 12.5, false);
+      prism(p, CX, by, 11, 11, h, wall(1), wall(0), (a, b) => (a < 0.9 || b < 0.9 || a > 10.1 || b > 10.1 ? M[3] : noise(a, b * 1.6, 2, 8) > 0.66 ? A[3] : A[2]));
+      // corales dentro, uno más por nivel
+      [[-7, 1], [-3, 1.4], [3, 1.2], [7, 1]].slice(0, n + 1).forEach(([x, k], i) => { for (const [a, b, c, d] of [[-0.5, -5, 1, 5], [-2, -3.5, 1, 2], [-2, -2, 2, 1], [1, -4.5, 1, 2.5], [0, -2.5, 2, 1]]) p.rect(CX + x + a * k, by - Math.abs(x) / 2 + b * k - 1, c * k, d * k, i % 2 ? dust(0xffa86c, t) : C[1]); });
+      if (n > 1) for (const [x, y] of [[-4, 0], [3, -2], [0, 2]]) p.ball(CX + x, by - h - 5.5 + y, 1.9, 1.5, C, 0);
+      // burbujas
+      if (t > 0.4) for (const [x, y] of [[-5, 4.5], [-4.5, 6.5], [5, 5]]) p.rect(R.snap(CX + x), R.snap(by - Math.abs(x) / 2 - y), 0.5, 0.5, 0xffffff);
     },
     ensambla(p, t, lv) {
-      const n = lv || 1, by = BY - 1.5, M = STEEL(t);
-      slab(p, t, 12.5);
-      prism(p, CX, by, 11, 11, 5, (u, v) => (v > 1.5 && v < 3.5 ? (u % 2.5 < 1.2 ? 0x5cf0c8 : 0x14302c) : M[2]), (u, v) => (v > 1.5 && v < 3.5 ? (u % 2.5 < 1.2 ? 0x2c9c84 : 0x14302c) : M[1]), M[3]);
-      p.ball(CX, by - 11, 3 + n * 0.5, 3 + n * 0.5, [0x14504c, 0x2c9c84, 0x5cf0c8, 0xd0fff0], 0.4);
+      const n = lv || 1, by = BY - 2, M = tones(METAL, t), O = tones([0xc86830, 0xff8a4c, 0xffb488], t), neon = key(t, '#a87854', '#60ccb0', '#5cf0c8'), slot = dust(0x2c3c5c, t), C = tones([0x2c9484, 0x48c8a8, 0x8cf4d4, 0xe4fff4], t);
+      const lights = (c) => (u, v) => (v > 0.9 && v < 2.6 && u > 1 && u < 10 ? (u % 2.4 < 1.4 && v > 1.3 && v < 2.2 ? c : slot) : -1);
+      base(p, t, 12.5, false);
+      hull(p, t, by, 11, 5.4, 'gris', 'trabajo', [lights(neon)], [lights(mix(neon, INK, 0.2))]);
+      // el núcleo en su cuna
+      const y = by - 11; tube(p, CX, y + 1.6, 4.4, 1.4, M, 0, () => 1, slot);
+      p.ball(CX, y - 1.6, 3 + n * 0.5, 3 + n * 0.5, C, 0); p.rect(CX - 1.5, R.snap(y - 3.4), 1, 1, 0xffffff);
+      // brazos que lo montan, uno más por nivel
       for (const [x, d] of [[-8, 1], [8, -1], [0, 0]].slice(0, Math.min(3, n + 1))) {
-        const y0 = by - 10 - (d ? 0 : 6);
-        for (let i = 0; i <= 14; i++) p.rect(R.snap(CX + x + (d * i) / 4), R.snap(y0 - 5 * Math.sin((i / 14) * 2.2) - (d ? 2 : 0)), 1.5, 1.5, i > 11 ? 0xffffff : 0xffc83c);
-        p.rect(CX + x - 1, y0 - 1, 2.5, 2, M[1]);
+        if (!d) { p.rect(CX - 0.75, y - 13.5, 1.5, 6, O[1]); p.rect(CX - 5, y - 14.5, 10, 1.5, O[2]); p.rect(CX - 1.5, y - 8, 3, 1.5, M[3]); p.rect(CX - 5, y - 13, 1, 8, M[1]); p.rect(CX + 4, y - 13, 1, 8, M[0]); continue; }
+        const y0 = by - 10;
+        p.rect(CX + x - 1.5, y0 - 1, 3, 2.5, M[2]); p.rect(CX + x - 1.5, y0 + 1, 3, 0.5, M[0]);
+        for (let i = 0; i <= 14; i++) p.rect(R.snap(CX + x + (d * i) / 4 - 0.75), R.snap(y0 - 5 * Math.sin((i / 14) * 2.2) - 2), 1.5, 1.5, i > 11 ? M[3] : i % 7 === 3 ? O[0] : O[1]);
       }
     },
     drones(p, t) {
@@ -603,18 +624,20 @@
     },
     // flota sobre su casilla de mar: sin losa
     barco(p, t) {
-      const Q = COPPER(t), W = ramp(t, '4c3c30 7c6450 b09878 d8c8a8', '5c7088 98acc0 dce8f0 ffffff', '4c78c0 98c0f0 f0f8ff ffffff'), D = ramp(t, '54341f 7c5030 a06c40', '7c5030 a87444 d0a060', 'a06030 d08c48 f8c078'), by = BY - 5;
+      const by = BY - 5, W = tones(SKIN.crema, t), H = tones([0x2c6c9c, 0x4490c4, 0x74b8e0], t), D = tones([0x9c6438, 0xc48850, 0xe4b478], t), K = tones([0xc86830, 0xff8a4c, 0xffb488], t), M = tones(METAL, t), foam = dust(0xf4fdff, t), copper = tones([0xb06c44, 0xd08c5c], t);
       // agua alrededor
-      p.draw(CX - 13, by - 9, CX + 13, by + 4.5, (x, y) => { const q = ((x - CX) / 13) ** 2 + ((y - by + 2) / 6.2) ** 2; return q < 1 && Math.sin(x * 1.1 + y * 2.6) > 0.35; }, 0xd8fcff, 0.8);
-      // casco: proa a la derecha, forrado de cobre por debajo
-      p.draw(CX - 12, by - 9, CX + 13, by + 2, (x, y) => { const u = x - CX, top = -6 - Math.max(0, u - 3) * 0.32 - (u < -8 ? 0.8 : 0), q = 1 - Math.max(0, u) / 13, v = y - by; return u > -10.5 + Math.max(0, v + 3) * 0.6 && u < 12 - (v + 6) * 0.75 && v > top && v < 1.5 * Math.min(1, q * 2.2); }, (x, y) => { const v = y - by, u = x - CX; return v > -1.2 ? Q[(Math.floor(u / 2) + Math.floor(v)) % 2 ? 2 : 1] : v > -2 ? 0xffffff : v < -5.6 - Math.max(0, u - 3) * 0.32 + 0.8 ? W[3] : key(t, '#3c5c68', '#2c7ca0', '#2070d8'); });
+      p.draw(CX - 13, by - 9, CX + 13, by + 4.5, (x, y) => { const q = ((x - CX) / 13) ** 2 + ((y - by + 2) / 6.2) ** 2; return q < 1 && Math.sin(x * 1.1 + y * 2.6) > 0.35; }, foam, 0.8);
+      // casco: proa a la derecha, con cobre por debajo y franja naranja
+      p.draw(CX - 12, by - 9, CX + 13, by + 2, (x, y) => { const u = x - CX, top = -6 - Math.max(0, u - 3) * 0.32 - (u < -8 ? 0.8 : 0), q = 1 - Math.max(0, u) / 13, v = y - by; return u > -10.5 + Math.max(0, v + 3) * 0.6 && u < 12 - (v + 6) * 0.75 && v > top && v < 1.5 * Math.min(1, q * 2.2); }, (x, y) => { const v = y - by, u = x - CX, rim = -6 - Math.max(0, u - 3) * 0.32; return v > -0.9 ? copper[Math.floor(u / 2.4) % 2 ? 1 : 0] : v > -1.6 ? foam : v < rim + 0.9 ? foam : v < rim + 2.1 ? K[1] : v > -2.8 ? H[0] : H[1]; });
       p.rect(CX - 9, by - 6.2, 15, 0.8, D[2]);
-      // cabina
-      p.plate(CX - 8, by - 13, 8.5, 7, W, 0.3, undefined, 0.5); p.rect(CX - 8.5, by - 14, 9.5, 1.2, Q[2]); for (const x of [-7, -4.2, -1.6]) p.rect(CX + x, by - 11.6, 1.8, 2.2, LIT[1]);
-      p.rect(CX - 6.5, by - 18, 2.6, 4, key(t, '#8c3428', '#d84838', '#ff4c4c')); p.rect(CX - 6.5, by - 17, 2.6, 0.8, 0xffffff);
+      for (const x of [-5, -1.5, 2]) { p.ball(CX + x, by - 2.7, 0.8, 0.8, foam, 0); }
+      // cabina y chimenea
+      stack(p, CX - 5.2, by - 12.6, 1.4, 5.4, t, 'trabajo');
+      p.rect(CX - 8, by - 13, 8.5, 7, W[0]); p.rect(CX - 1.5, by - 13, 2, 7, W[1]); p.rect(CX - 8.5, by - 14, 9.5, 1.3, K[1]); p.rect(CX - 8.5, by - 14, 9.5, 0.5, K[2]);
+      [-7, -4.2, -1.6].forEach((x, i) => p.draw(CX + x, by - 11.6, CX + x + 1.9, by - 9.1, null, (a, b) => pane(a - CX - x, by - 9.1 - b, 1.9, 2.5, i * 3 + 2, t)));
       // palo, red y banderín
-      p.rect(CX + 3, by - 21, 0.8, 15, D[0]); for (let i = 0; i < 8; i += 0.5) { p.rect(CX + 3.5 + i, by - 20 + i * 1.35, 0.5, 0.5, D[1]); if (i % 1.5 === 0) p.rect(CX + 3.5, by - 20 + i * 1.35, i, 0.5, 0xc8d8d0, 0.6); }
-      p.rect(CX + 3.8, by - 21, 3.5, 2, 0xffd03c); p.ball(CX + 8, by - 8.6, 1, 1, 0xff6a70, 0); p.ball(CX + 6, by - 8, 1, 1, 0xff8c50, 0);
+      p.rect(CX + 3, by - 21, 0.75, 15, D[0]); for (let i = 0; i < 8; i += 0.5) { p.rect(CX + 3.5 + i, by - 20 + i * 1.35, 0.5, 0.5, D[1]); if (i % 1.5 === 0) p.rect(CX + 3.5, by - 20 + i * 1.35, i, 0.5, M[2], 0.7); }
+      p.rect(CX + 3.75, by - 21, 3.5, 2, dust(0xffd24d, t)); p.ball(CX + 8, by - 8.8, 1.2, 1.1, dust(0xff8088, t), 0); p.ball(CX + 6, by - 8, 1.1, 1, dust(0xffa86c, t), 0);
     },
     reactor(p, t) {
       const by = BY - 1.5, C = concrete(t), M = STEEL(t), S = smooth(t), G = [0x2c6c14, 0x6cc828, 0xb8f850, 0xf8ffd0];
