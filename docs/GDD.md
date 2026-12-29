@@ -467,7 +467,8 @@ atmósfera el daño sigue siendo alto; hay que probar con personas si molesta.
   luego» y se cumple sola en cuanto se hace. No impide terminar la ciudad ni viajar. No se pueden dejar las que ya dan la receta
   (hasta el primer humano) ni el monumento, que es el final del juego.
 - **En la ciudad** la misión va fija bajo la cabecera, también al elegir un edificio o en las pestañas. Al tocarla se abre entera. Si se hace en el taller, lleva allí con un
-  botón, y al revés. Lo cumplido sale un momento antes de la siguiente.
+  botón, y al revés. Al cumplir una sale un rótulo de «¡Misión completa!» unos 4 s, en cualquier pantalla
+  menos en la lluvia, con la siguiente debajo. Durante el tutorial espera a que acabe.
 - **Qué falta:** si lo que pide la misión está hecho a medias (en otra manzana, averiado, helado), la tarjeta lo dice debajo.
   Si pide construir un edificio, dice el material que falta, y las máquinas no gastan lo que cuesta. Antes la prensa se comía la grava del horno
   y, recogiendo unas 25 por lluvia, se podía pasar cuatro lluvias sin poder construirlo.

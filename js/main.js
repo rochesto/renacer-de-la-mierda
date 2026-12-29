@@ -135,7 +135,7 @@
     save.city = to.city || {};
     save.story = to.story || { step: 0, made: {} };
     city = new R.City(save); plant = new R.Plant(save, city); story = new R.Story(save, city); track();
-    justDone = []; missionKey = ''; clearTable();
+    justDone = []; missionKey = ''; feats = []; hideFeat(); clearTable();
     persist(); refreshMissions();
     R.audio.play('burst');
     showCity();
@@ -146,9 +146,22 @@
   let missionKey = '', justDone = [], wonT = 0;
   // las misiones de la primera casa llevan un tutorial guiado
   const inLesson = () => city.id === 'piedra' && !!story.mission && ['f-bloque', 'f-acero', 'casa'].includes(story.mission.id);
+  // el rótulo de misión completa. Espera a que acabe el tutorial y no sale en mitad de la lluvia; varias a la vez van juntas
+  let feats = [], featT = 0;
+  function showFeat() {
+    if (!feats.length || state === 'rain' || !$('logro').classList.contains('hidden') || $('app').classList.contains('guided')) return;
+    const l = feats.splice(0), m = story.mission, box = $('logro');
+    $('logro-t').textContent = l.length > 1 ? `¡${l.length} misiones completas!` : '¡Misión completa!';
+    $('logro-l').innerHTML = l.slice(-3).map((q) => `<div>✓ ${q.text.split(/: |\. /)[0]}</div>`).join('');
+    $('logro-n').textContent = m ? `Siguiente: ${m.text}` : '¡Has terminado todas las de esta ciudad!';
+    box.classList.remove('hidden');
+    clearTimeout(featT); featT = setTimeout(hideFeat, 4200);
+  }
+  function hideFeat() { clearTimeout(featT); $('logro').classList.add('hidden'); }
   function refreshMissions() {
     const got = story.check();
     if (got.length) {
+      feats.push(...got);
       justDone = got; persist(); R.audio.play('end');
       if (story.finished && !save.story.seen) save.story.runs = save.runs;
     }
@@ -166,7 +179,6 @@
       (m.val ? `<div class="m-p"><span><s style="width:${(100 * n) / m.max}%"></s></span><b>${n}/${m.max}</b></div>` : '') + (why ? `<div class="why">${why}</div>` : '') + (inLesson() ? '<button class="mini teach">Enséñame cómo</button>' : '') + (skip ? '<button class="mini ghost skip">Dejar para luego</button>' : '')) +
       (later.length ? `<details class="later"><summary>Para luego: ${later.length}</summary>${later.map((q) => `<div>${q.text}</div>`).join('')}</details>` : '');
     for (const el of document.querySelectorAll('.mission')) el.innerHTML = html(el.dataset.at);
-    // en la ciudad, lo cumplido sale un momento y deja paso a la misión siguiente
     if (got.length) { const el = $('c-mission'); el.classList.add('won'); clearTimeout(wonT); wonT = setTimeout(() => el.classList.remove('won'), 3500); }
   }
 
@@ -886,7 +898,7 @@
   function useSave(s) {
     save = s; fixSave(); fusion = new R.Fusion(save); city = new R.City(save); plant = new R.Plant(save, city);
     clearTable(); tab = 'mesa';
-    story = new R.Story(save, city); track(); justDone = []; missionKey = ''; cycleT = -1; refreshCycles();
+    story = new R.Story(save, city); track(); justDone = []; missionKey = ''; feats = []; hideFeat(); cycleT = -1; refreshCycles();
     buildRobot(); persist(); refreshStock(); refreshTest(); refreshPiece(); refreshRecord(); startDemo();
   }
 
@@ -1280,6 +1292,7 @@
     skip() { save.story.noGuide = true; persist(); R.audio.play('shield'); },
     next() { newHome = null; view.sel = null; R.audio.play('shield'); refreshCity(); document.querySelector('.c-panel').scrollTop = 0; },
   });
+  $('logro').addEventListener('click', hideFeat);
   // «Enséñame cómo», en la tarjeta de la misión: lleva adonde toca y pone el tutorial
   document.addEventListener('click', (e) => {
     if (!e.target.closest('.teach') || !inLesson()) return;
@@ -1381,7 +1394,7 @@
     updateMusic();
     if (cycleT >= 0) cycleT += dt;
     uiT += dt;
-    if (uiT > 0.25) { uiT = 0; if (state !== 'rain') refreshMissions(); }
+    if (uiT > 0.25) { uiT = 0; if (state !== 'rain') { refreshMissions(); showFeat(); } else hideFeat(); }
     requestAnimationFrame(frame);
   }
 
