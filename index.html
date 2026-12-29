@@ -114,7 +114,7 @@
 
     <section id="taller" class="panel hidden">
       <div class="t-top"><canvas id="t-scene" width="360" height="100"></canvas><h2>TALLER</h2></div>
-      <div class="mission"></div>
+      <div class="mission" data-at="taller"></div>
       <p id="t-news" class="news hidden"></p>
       <div id="t-tabs" role="tablist">
         <button role="tab" id="tab-mesa" data-tab="mesa" aria-controls="p-mesa">Mesa</button>
@@ -152,10 +152,10 @@
         <div class="c-line"><span id="c-atm-text"></span><span id="c-pop"></span></div>
         <canvas id="c-robot" width="54" height="48" aria-hidden="true"></canvas>
       </header>
+      <div id="c-mission" class="mission" data-at="ciudad"></div>
       <div class="c-zoom"><button id="z-in" aria-label="Acercar">+</button><button id="z-out" aria-label="Alejar">−</button></div>
       <div id="c-tabs" class="c-tabs" role="tablist" aria-label="Qué ver en la ciudad"></div>
       <div class="c-panel">
-        <div class="mission"></div>
         <div id="c-stock" class="stock"></div>
         <div id="c-info"></div>
         <div class="actions">

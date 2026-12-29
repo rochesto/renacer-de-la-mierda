@@ -143,7 +143,7 @@
 
   // ---------- misiones ----------
   const WHERE = { lluvia: 'Lluvia', taller: 'Taller', ciudad: 'Ciudad' };
-  let missionKey = '', justDone = [];
+  let missionKey = '', justDone = [], wonT = 0;
   // las misiones de la primera casa llevan un tutorial guiado
   const inLesson = () => city.id === 'piedra' && !!story.mission && ['f-bloque', 'f-acero', 'casa'].includes(story.mission.id);
   function refreshMissions() {
@@ -156,13 +156,18 @@
     const where = m && WHERE[m.el && !fusion.has(m.el) ? 'taller' : m.where]; // lo primero es descubrirlo en la mesa
     const key = [story.d.step, justDone.map((g) => g.id), m && m.val ? m.val(story) : '', where, skip, why, save.story.later].join('|');
     if (key === missionKey) return;
+    if (missionKey.split('|')[0] !== key.split('|')[0]) $('c-mission').classList.remove('open');
     missionKey = key;
-    const html = !m && !later.length ? '' :
+    const there = m && (m.el && !fusion.has(m.el) ? 'taller' : m.where), n = m && m.val ? Math.min(m.max, m.val(story)) : 0, GO = { taller: 'Ir al taller', ciudad: 'Ir a la ciudad' };
+    // at: en qué pantalla está la tarjeta. Si la misión se hace en la otra, lleva allí
+    const html = (at) => !m && !later.length ? '' :
       justDone.map((g) => `<div class="ok">✓ ${g.text}</div>`).join('') +
-      (!m ? '' : `<div class="k"><span>MISIÓN ${story.d.step + 1}/${story.missions.length} · ${where}</span>` +
-      (m.val ? `<span>${Math.min(m.max, m.val(story))}/${m.max}</span>` : '') + `</div>${m.text}` + (why ? `<div class="why">${why}</div>` : '') + (inLesson() ? '<button class="mini teach">Enséñame cómo</button>' : '') + (skip ? '<button class="mini ghost skip">Dejar para luego</button>' : '')) +
+      (!m ? '' : `<div class="k"><i>★</i><span>Misión ${story.d.step + 1} de ${story.missions.length}</span>${at && there !== at && GO[there] && !inLesson() ? `<button class="mini go" data-go="${there}">${GO[there]}</button>` : `<em>${there === at ? 'Aquí mismo' : 'En ' + { lluvia: 'la lluvia', taller: 'el taller', ciudad: 'la ciudad' }[there]}</em>`}</div><div class="m-t">${m.text}</div>` +
+      (m.val ? `<div class="m-p"><span><s style="width:${(100 * n) / m.max}%"></s></span><b>${n}/${m.max}</b></div>` : '') + (why ? `<div class="why">${why}</div>` : '') + (inLesson() ? '<button class="mini teach">Enséñame cómo</button>' : '') + (skip ? '<button class="mini ghost skip">Dejar para luego</button>' : '')) +
       (later.length ? `<details class="later"><summary>Para luego: ${later.length}</summary>${later.map((q) => `<div>${q.text}</div>`).join('')}</details>` : '');
-    for (const el of document.querySelectorAll('.mission')) el.innerHTML = html;
+    for (const el of document.querySelectorAll('.mission')) el.innerHTML = html(el.dataset.at);
+    // en la ciudad, lo cumplido sale un momento y deja paso a la misión siguiente
+    if (got.length) { const el = $('c-mission'); el.classList.add('won'); clearTimeout(wonT); wonT = setTimeout(() => el.classList.remove('won'), 3500); }
   }
 
   // el final se enseña una sola vez, al salir de los resultados o del taller
@@ -1283,6 +1288,10 @@
   });
   // «Dejar para luego»: la misión queda pendiente y se sigue con la siguiente
   document.addEventListener('click', (e) => {
+    const go = e.target.closest('.mission .go');
+    if (go) return go.dataset.go === 'taller' ? showTaller('mesa') : showCity();
+    // en la ciudad se ve recortada para no tapar el mapa: al tocarla se abre entera
+    if (e.target.closest('#c-mission') && !e.target.closest('button, details')) $('c-mission').classList.toggle('open');
     if (!e.target.closest('.mission .skip') || !story.skip()) return;
     if (story.finished) save.story.runs = save.runs;
     justDone = []; R.audio.init(); R.audio.play('shield'); persist(); refreshMissions();
@@ -1337,7 +1346,7 @@
     if (!sel || !city.owns(sel.c, sel.r) || city.at(sel.c, sel.r)) {
       const at = homeSpot(); if (!at) return null; // sin sitio libre: la misión sigue ahí
       let rect = tileRect(...at);
-      if (rect.top < document.querySelector('.c-head').getBoundingClientRect().bottom || rect.top + rect.height > panel.top || rect.left < panel.left || rect.left + rect.width > panel.right) { view.show(...at); rect = tileRect(...at); }
+      if (rect.top < Math.max($('c-mission').getBoundingClientRect().bottom, document.querySelector('.c-head').getBoundingClientRect().bottom) || rect.top + rect.height > panel.top || rect.left < panel.left || rect.left + rect.width > panel.right) { view.show(...at); rect = tileRect(...at); }
       return say('casilla', 7, 'Elige dónde irá. Toca esta casilla.', { rect });
     }
     const gift = guideSupply('poner', city.cost('vivienda')), el = $('c-info').querySelector('[data-type=vivienda]');

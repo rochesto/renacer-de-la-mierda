@@ -489,7 +489,7 @@
   class CityView {
     constructor(city, W, H, atm, look) {
       this.city = city; this.W = W; this.H = H;
-      this.mid = Math.round(H * 0.33); // el zoom se hace alrededor de este punto
+      this.mid = Math.round(H * 0.365); // el zoom se hace alrededor de este punto
       this.plan = R.planOf(city.id); this.size = this.plan.size; // dónde cae cada casilla (js/plan.js)
       this.oy = this.mid - (this.size * TH) / 2;
       this.k = 1; this.px = 0; this.py = 0;
@@ -526,7 +526,7 @@
     fit() {
       let a = 99, b = -99, t = 99, d = -99;
       for (let c = 0; c < SIDE; c++) for (let r = 0; r < SIDE; r++) if (this.city.owns(c, r) && !(this.city.sea(c, r))) { const [u, v] = this.plan.lot(c, r); a = Math.min(a, u - v - 1); b = Math.max(b, u - v + 1); t = Math.min(t, u + v); d = Math.max(d, u + v + 2); }
-      this.k = Math.max(0.85, Math.min(1.8, (this.W * 0.94) / ((b - a) * (TW / 2)), (this.H * 0.38) / ((d - t) * (TH / 2))));
+      this.k = Math.max(0.85, Math.min(1.8, (this.W * 0.94) / ((b - a) * (TW / 2)), (this.H * 0.34) / ((d - t) * (TH / 2))));
       if (this.k === 0.85) { // no cabe todo: en el centro, tus edificios (o tus solares si no hay ninguno)
         const l = this.city.d.buildings.length ? this.city.d.buildings : this.city.d.land.map((q) => { const [x, y] = q.split(',').map(Number); return { c: 2 * x, r: 2 * y }; }).filter((o) => !this.city.sea(o.c, o.r)), at = l.map((o) => this.plan.lot(o.c, o.r)), avg = (f) => at.reduce((n, q) => n + f(q), 0) / at.length;
         a = b = avg(([u, v]) => u - v); t = avg(([u, v]) => u + v) + 0.5; d = t + 1;
