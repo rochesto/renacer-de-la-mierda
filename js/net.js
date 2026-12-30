@@ -17,20 +17,25 @@
 
   const JOBS = 5, SLOW = 3, EXTRA = 1;    // trabajos que hace cada máquina por lluvia, los que hace sin energía y los de más si tiene manos
   const CHAIN = 0.1, CHAIN_MAX = 0.5;     // producto de más por cada máquina que se suma a la cadena
-  const WATTS = { dinamo: 4, generador: 10 }; // energía que da cada generador
+  const WATTS = { dinamo: 4, generador: 10, solar: 15, central: 20, reactor: 60 }; // energía que da cada generador
+  const FAR = 'reactor';                  // el que llega a toda la ciudad
+  const NEXT = { dinamo: 'generador', generador: 'central' }; // en qué se convierte cada uno al mejorarlo
   const USES = { vivienda: 1, pisos: 2, plaza: 1, jardin: 1, planta: 1 }; // la que gastan los edificios; cada máquina, 1
   const HANDS = 2;                        // máquinas a las que ayuda una vivienda con gente (4 camas)
   const BIG = { work: 3, need: 4, smoke: 4, plus: 0.5, cost: { bloque: 6, acero: 3 } }; // la grande trabaja por tres y gasta y ensucia por cuatro
   const SMOKE = [2, 1];                   // humo de una máquina: en su manzana y en cada una de al lado
   const CLEAN = { jardin: 2, invernadero: 2, depuradora: 2, huerto: 1, planta: 1, molino: 1, acueducto: 1 }, WASH = [3, 1]; // lo que limpia lo verde
-  const LEVEL = [0, 0, 1 / 3, 2 / 3], ENGINEER = 0.02, ENGINEER_MAX = 0.5, SCHOOL = 0.1, SCHOOL_MAX = 0.5, REACTOR = 0.5, SOLAR = 0.2;
-  R.NET = { JOBS, SLOW, EXTRA, WATTS, USES, HANDS, BIG, CHAIN, CHAIN_MAX };
+  const LEVEL = [0, 0, 1 / 3, 2 / 3], ENGINEER = 0.02, ENGINEER_MAX = 0.5, SCHOOL = 0.1, SCHOOL_MAX = 0.5;
+  R.NET = { JOBS, SLOW, EXTRA, WATTS, FAR, NEXT, USES, HANDS, BIG, CHAIN, CHAIN_MAX };
 
   // lo que cambia de los textos en estas ciudades
   R.NET_KINDS = { casa: 'Donde se duerme. Con gente dentro, ayudan a las máquinas de su manzana y de las de al lado.', trabajo: 'Hace material con lo que recoges. Echa humo en su manzana y algo en las de al lado.', vida: 'Agua y aire. Lo verde que no es una máquina limpia el humo.', barrio: 'Lo que hace que la gente quiera venir.' };
   R.NET_TEXT = {
     dinamo: [`Da ${WATTS.dinamo}{e}`, `Da ${WATTS.dinamo} de energía a las casas, las máquinas y los parques de su manzana y de las de al lado. No echa humo. Se puede mejorar sin moverlo.`],
-    generador: [`Da ${WATTS.generador}{e}`, `Da ${WATTS.generador} de energía a las casas, las máquinas y los parques de su manzana y de las de al lado. Una fábrica grande gasta ${BIG.need}. No echa humo.`],
+    generador: [`Da ${WATTS.generador}{e}`, `Da ${WATTS.generador} de energía a las casas, las máquinas y los parques de su manzana y de las de al lado. Una fábrica grande gasta ${BIG.need}. No echa humo. Se puede mejorar a central de vapor sin moverlo.`],
+    central: [`Da ${WATTS.central}{e}. Echa humo`, `Da ${WATTS.central} de energía a su manzana y a las de al lado. Echa tanto humo como una máquina: mejor lejos de las casas, o con algo verde cerca.`],
+    solar: [`Da ${WATTS.solar}{e} sin humo`, `Da ${WATTS.solar} de energía a su manzana y a las de al lado, sin humo. Máximo 2.`],
+    reactor: [`Da ${WATTS.reactor}{e} a toda la ciudad`, `Da ${WATTS.reactor} de energía a toda la ciudad, esté donde esté, y no echa humo. Máximo 1.`],
     vivienda: ['Duermen 4{h}', 'Casa para 4 humanos. Si está a oscuras, no se muda nadie nuevo; los que ya viven en ella se quedan.'],
     pisos: ['Duermen 8{h}', 'Casa para 8 humanos en una sola casilla. Si están a oscuras, no se muda nadie nuevo; los que ya viven en ellos se quedan.'],
     plaza: ['2 servicios', 'Vale por dos servicios. Sin energía, la fuente se para y vale por uno.'],
@@ -70,10 +75,10 @@
       // reparto: cada máquina pide unidades a lo que tiene a su alcance. Si hace falta, otra cambia de sitio para que quepan todas
       // users: quién la gasta, por orden: si no hay para todos, los últimos se quedan sin ella
       const share = (sources, users, needs) => {
-        const src = sources.map(([b, cap]) => ({ b, cap, at: at(b), to: [] })), got = new Map();
+        const src = sources.map(([b, cap]) => ({ b, cap, at: at(b), far: b.type === FAR, to: [] })), got = new Map();
         const take = (m, seen) => {
           for (const q of src) {
-            if (seen.has(q) || !reach(q.at, at(m))) continue; // m: quien la gasta
+            if (seen.has(q) || !(q.far || reach(q.at, at(m)))) continue; // m: quien la gasta
             seen.add(q);
             if (q.to.length < q.cap) { q.to.push(m); return true; }
             for (let i = 0; i < q.to.length; i++) if (q.to[i] !== m && take(q.to[i], seen)) { q.to[i] = m; return true; }
@@ -99,11 +104,13 @@
       const smoke = Array(25).fill(0), clean = Array(25).fill(0);
       const spread = (l, i, [here, by], k) => { l[i] += here * k; for (const j of N[i]) l[j] += by * k; };
       for (const b of on) {
-        if (isMachine(b) && D()[b.type].kind === 'trabajo') spread(smoke, at(b), SMOKE, b.big ? BIG.smoke : 1);
+        if (this.dirty(b)) spread(smoke, at(b), SMOKE, b.big ? BIG.smoke : 1);
         if (CLEAN[b.type]) spread(clean, at(b), WASH, CLEAN[b.type] * (b.type === 'jardin' && !power.has(b) ? 0.5 : 1));
       }
       return { chain, chains: chains.filter((l) => l.length > 1), power, hands, users, smoke, clean };
     },
+    // lo que echa humo
+    dirty(b) { return b.type === 'central' || (isMachine(b) && D()[b.type].kind === 'trabajo'); },
     // energía que gasta un edificio, y si le llega. En las demás ciudades no hace falta
     uses(b) { return !this.net ? 0 : isMachine(b) ? (b.big ? BIG.need : 1) : USES[b.type] || 0; },
     served(b) { return !this.uses(b) || this.web.power.has(b); },
@@ -111,12 +118,12 @@
     get dark() { return this.net ? this.web.users.filter((b) => !this.web.power.has(b)) : []; },
     // toda la ciudad: lo que se gasta y lo que dan los generadores
     get watts() { const w = this.web; return { use: w.users.reduce((n, b) => n + this.uses(b), 0), cap: w.power.src.reduce((n, q) => n + q.cap, 0) }; },
-    // un generador pequeño se cambia por uno normal en el mismo sitio
-    upgradeCost(b) { return this.net && b.type === 'dinamo' && this.city.unlocked('generador') ? this.city.cost('generador') : null; },
+    // un generador se cambia por el siguiente en el mismo sitio
+    upgradeCost(b) { const to = this.net && NEXT[b.type]; return to && this.city.unlocked(to) ? this.city.cost(to) : null; },
     upgrade(b) {
       const cost = this.upgradeCost(b);
       if (!cost || !this.ok(b) || !this.city.canPay(cost)) return false;
-      this.city.pay(cost); b.type = 'generador'; this.city.version++;
+      this.city.pay(cost); b.type = NEXT[b.type]; this.city.version++;
       return true;
     },
     chainOf(b) { const l = this.web.chain.get(b) || [b]; return l.reduce((n, o) => n + size(o), 0); },
@@ -129,7 +136,7 @@
       const city = this.city, w = this.web, i = a * 5 + b, list = this.inBlock(a, b), on = list.filter((o) => city.works(o)), kinds = Object.keys(R.KINDS).filter((k) => on.some((o) => D()[o.type].kind === k));
       const homes = on.reduce((n, o) => n + (D()[o.type].beds || 0) / 4, 0), dirt = w.smoke[i], clean = w.clean[i], smoke = homes > 0 && dirt > clean, full = homes >= 2 && !smoke && clean > 0;
       return { a, b, list, on, kinds, lack: Object.keys(R.KINDS).filter((k) => !kinds.includes(k)), homes, dirt, clean, smoke, full, same: null, hands: false, power: false, used: list.reduce((n, o) => n + size(o), 0), humans: (full ? 1 : 0) - (smoke ? 1 : 0),
-        spare: ['power', 'hands'].map((k) => w[k].src.filter((o) => o.at === i || nearOf(city.id)[i].includes(o.at)).reduce((n, o) => n + o.cap - o.to.length, 0)) }; // corriente y manos sin usar que llegan aquí
+        spare: ['power', 'hands'].map((k) => w[k].src.filter((o) => o.far || o.at === i || nearOf(city.id)[i].includes(o.at)).reduce((n, o) => n + o.cap - o.to.length, 0)) }; // corriente y manos sin usar que llegan aquí
     },
     extras(b) {
       if (!this.net) return old('extras').call(this, b);
@@ -139,8 +146,6 @@
       add(b.big ? 'niveles' : `nivel ${lv[0]}`, lv.reduce((q, l) => q + LEVEL[l], 0) / lv.length);
       add('ingenieros', Math.min(ENGINEER_MAX, ENGINEER * (city.d.humans.ingeniero + city.others('ingeniero'))));
       add('escuela', Math.min(SCHOOL_MAX, SCHOOL * city.working('escuela')), 'barrio');
-      add('reactor', city.working('reactor') ? REACTOR : 0, 'trabajo');
-      add('central solar', SOLAR * city.working('solar'), 'trabajo');
       return out;
     },
 
@@ -203,7 +208,7 @@
       if (use && ok) good.push('Le llega energía');
       if (!ok) bad.push(d.beds ? 'A oscuras: nadie se mudará aquí' : 'Sin energía: irá a medias');
       if (d.machine && w.hands.has(b)) good.push('Con manos: trabajará más');
-      if (free) { const k = before.dark.length - after.dark.length; if (k > 0) good.push(`Da energía a ${k} que no tenía${k > 1 ? 'n' : ''}`); if (free.to.length < free.cap) good.push(`Le sobrará${free.cap - free.to.length > 1 ? 'n' : ''} ${free.cap - free.to.length} de energía para lo de alrededor`); }
+      if (free) { const k = before.dark.length - after.dark.length; if (k > 0) good.push(`Da energía a ${k} que no tenía${k > 1 ? 'n' : ''}`); if (free.to.length < free.cap) good.push(`Le sobrará${free.cap - free.to.length > 1 ? 'n' : ''} ${free.cap - free.to.length} de energía para ${type === FAR ? 'el resto de la ciudad' : 'lo de alrededor'}`); }
       if (d.beds) { const N = nearOf(this.city.id), i = this.at25(b), k = this.list.filter((o) => this.ok(o) && !before.w.hands.has(o) && (this.at25(o) === i || N[i].includes(this.at25(o)))).length, m = Math.min(k, (HANDS * d.beds) / 4); if (m) good.push(`Manos para ${m} máquina${s(m)} cuando viva alguien`); }
       const lost = after.dark.find((o) => o !== b && !before.dark.includes(o)); // no hay para todos: otro se queda sin ella
       if (lost) bad.push(`No hay energía para todo: se quedará sin ella otro edificio (${D()[lost.type].short.toLowerCase()})`);
@@ -224,8 +229,8 @@
       if (broken) return { text: `Hay averías (${D()[broken.type].short.toLowerCase()}): mientras no se repare, no funciona ni conecta`, c: broken.c, r: broken.r };
       for (const b of this.dark) {
         const i = this.at25(b), l = [i, ...N[i]], name = D()[b.type].short.toLowerCase(), what = D()[b.type].beds ? 'Hay una casa a oscuras y nadie se mudará a ella' : `Hay un edificio sin energía (${name}) y va a medias`;
-        const small = blds.find((o) => o.type === 'dinamo' && this.ok(o) && l.includes(this.at25(o)) && this.upgradeCost(o) && city.canPay(this.upgradeCost(o)));
-        if (small) return { text: `${what}: mejora este generador pequeño`, c: small.c, r: small.r, kind: 'trabajo' };
+        const small = blds.find((o) => NEXT[o.type] && this.ok(o) && l.includes(this.at25(o)) && this.upgradeCost(o) && city.canPay(this.upgradeCost(o)));
+        if (small) return { text: `${what}: mejora este generador`, c: small.c, r: small.r, kind: 'trabajo' };
         const t = tip(l, `${what}: aquí un generador se la daría`, 'trabajo'); if (t) return t;
       }
       const greens = Object.keys(CLEAN).filter(can);
@@ -255,5 +260,5 @@
   const refund = R.City.prototype.refund;
   R.City.prototype.refund = function (b) { const out = refund.call(this, b); if (b.big) { for (const k in out) out[k] *= BIG.work; for (const [k, v] of Object.entries(BIG.cost)) out[k] = (out[k] || 0) + Math.floor(v / 2); } return out; };
   // un generador averiado apaga medio barrio: se repara sin pasar por la mesa
-  R.City.prototype.repairCost = function (b) { const out = repair.call(this, b); if (this.def.net && b.type === 'generador') { out.hierro = out.cable; delete out.cable; delete out.acero; } if (b.big) for (const k in out) out[k] *= BIG.work; return out; };
+  R.City.prototype.repairCost = function (b) { const out = repair.call(this, b); if (this.def.net && out.cable && WATTS[b.type]) { const { cable, bloque, acero } = out; for (const k in out) delete out[k]; Object.assign(out, bloque ? { bloque } : { acero }, { hierro: cable }); } if (b.big) for (const k in out) out[k] *= BIG.work; return out; };
 })();

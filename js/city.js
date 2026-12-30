@@ -60,7 +60,7 @@
     piedra: [
       ['bld:prensa', 'Máquinas', 'Descubre su producto en la mesa del taller. Se construyen aquí y trabajan solas con lo que recoges. Sobre el panel hay pestañas: «Producción» dice cuánto llevan hecho, y «Energía», «Cadenas» y «Humo» enseñan cada cosa en el mapa.'],
       ['manz:trabajo,trabajo,trabajo,trabajo', 'Cadenas', 'Cada manzana se conecta con las que tiene al otro lado de la calle. Las máquinas iguales conectadas forman una cadena: cada una de más les da un 10% a todas, hasta un 50%.'],
-      ['bld:dinamo', 'Energía', 'Las casas, las máquinas, la planta de atmósfera, la plaza y el jardín botánico gastan energía. La dan los generadores a su manzana y a las de al lado: 4 el pequeño y 10 el normal. Sin ella, una casa se queda a oscuras y no se muda nadie, y lo demás va a medias.'],
+      ['bld:dinamo', 'Energía', 'Las casas, las máquinas, la planta de atmósfera, la plaza y el jardín botánico gastan energía. La dan los generadores a su manzana y a las de al lado: 4 el pequeño, 10 el normal y 20 la central de vapor, que echa humo. Sin ella, una casa se queda a oscuras y no se muda nadie, y lo demás va a medias.'],
       ['bld:horno', 'Humo', 'Lo naranja ensucia su manzana y algo las de al lado; huertos, plantas y jardines limpian. Si llega humo a unas casas, viene un humano menos.'],
       ['manz:casa,casa,vida,casa', 'Aire limpio', 'Con 2 casas en una manzana sin humo y algo verde cerca, viene un humano más en cada lluvia.'],
       ['big:prensa', 'Fábricas grandes', 'Tres máquinas iguales en la misma manzana se pueden fundir en una. Da un 50% más, pero gasta y ensucia por cuatro. Se puede volver a separar.'],
@@ -119,7 +119,7 @@
     ],
     capital: [
       ['vein:sat', 'Uranio', 'Sale de las vetas de los satélites. Pruébalo en la mesa.'],
-      ['bld:reactor', 'Reactor', 'Todas las máquinas de la ciudad dan un 50% más.'],
+      ['bld:reactor', 'Reactor', 'Todas las máquinas de la ciudad dan un 50% más. En Piedra da energía a toda la ciudad.'],
       ['bld:mixta', 'Torre mixta', 'Casa para 4 humanos y 4 máquinas a la vez.'],
     ],
   };
@@ -675,7 +675,7 @@
         ctx.fillStyle = '#fff0b0'; const [x, y] = at(a, b, sag, (this.t * 0.4) % 1); ctx.fillRect(x - 1, y - 1, 2, 2);
       }
       for (const [m, l] of w.power) for (const g of l) {
-        if (sb ? sb !== m && sb !== g : !luz) continue;
+        if (sb ? sb !== m && sb !== g : !luz || g.type === R.NET.FAR) continue; // los del reactor irían a todas partes: solo al elegirlo
         const a = top(g, 18), b = top(m, 11), sag = 3 + Math.abs(b.x - a.x) * 0.06;
         line('cable', a, b, sag, [['#1c2438', 1.5], ['#5cc8ff', 0.5]]);
         { ctx.fillStyle = '#ffffff'; for (const o of [0, 0.5]) { const [x, y] = at(a, b, sag, (this.t * 0.7) % 0.5 + o); ctx.fillRect(x - 1, y - 0.75, 2, 1.5); } }
@@ -783,7 +783,7 @@
       // lo que va de un edificio a otro dentro de cada manzana: manos, corriente, material y humo
       const flows = [], flow = (from, to, what) => flows.push({ z: Math.max(depth(from), depth(to)) + 1.2, from, to, what });
       if (net) {
-        const D = R.BUILDINGS, dirty = plant.list.filter((o) => city.works(o) && D[o.type].kind === 'trabajo');
+        const D = R.BUILDINGS, dirty = city.d.buildings.filter((o) => city.works(o) && plant.dirty(o));
         for (const m of plant.list.filter((o) => o.on && sbNow && lens !== 'humo')) { for (const g of web.power.get(m) || []) if (sbNow === g || sbNow === m) flow(g, m, 'chispa'); for (const h of web.hands.get(m) || []) if (sbNow === h || sbNow === m) flow(h, m, 'manos'); }
         for (const q of qs) if (q.smoke && (lens === 'humo' || (mine && q.a === mine[0] && q.b === mine[1]))) { const near = plant.beside(q.a, q.b).map((o) => o.join()).concat(q.a + ',' + q.b), from = dirty.filter((o) => near.includes(plant.parcel(o.c, o.r).join())); if (from.length) q.on.filter((o) => D[o.type].beds).forEach((h, i) => flow(from[i % from.length], h, 'humo')); }
       } else for (const q of qs) {
@@ -800,10 +800,10 @@
         .concat(flows, domes, this.scenery())
         .sort((a, b) => a.z - b.z);
       // en una vista, lo que no cuenta se apaga
-      const veil = !!lens && !this.sel, tells = { energia: (b) => plant.uses(b) || R.NET.WATTS[b.type], cadenas: (b) => D0[b.type].machine, humo: (b) => D0[b.type].beds || (D0[b.type].machine && D0[b.type].kind === 'trabajo') || D0[b.type].kind === 'vida', produccion: (b) => D0[b.type].machine }[lens] || (() => true);
+      const veil = !!lens && !this.sel, tells = { energia: (b) => plant.uses(b) || R.NET.WATTS[b.type], cadenas: (b) => D0[b.type].machine, humo: (b) => D0[b.type].beds || plant.dirty(b) || D0[b.type].kind === 'vida', produccion: (b) => D0[b.type].machine }[lens] || (() => true);
       if (veil) {
         ctx.fillStyle = 'rgba(28,24,44,0.42)'; ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
-        if (lens === 'energia') { const seen = new Set(); for (const { b: g } of web.power.src) { const [a, b] = plant.parcel(g.c, g.r); for (const [x, y] of [[a, b], ...plant.beside(a, b)]) if (city.owns(2 * x, 2 * y)) seen.add(x + ',' + y); } for (const q of seen) this.ring(ctx, ...q.split(',').map(Number), '#7cd4ff'); }
+        if (lens === 'energia') { const seen = new Set(); for (const { b: g, far } of web.power.src) { if (far) for (let a = 0; a < 5; a++) for (let b = 0; b < 5; b++) if (city.owns(2 * a, 2 * b)) seen.add(a + ',' + b); const [a, b] = plant.parcel(g.c, g.r); for (const [x, y] of [[a, b], ...plant.beside(a, b)]) if (city.owns(2 * x, 2 * y)) seen.add(x + ',' + y); } for (const q of seen) this.ring(ctx, ...q.split(',').map(Number), '#7cd4ff'); }
         if (lens === 'humo') for (let a = 0; a < 5; a++) for (let b = 0; b < 5; b++) if (city.owns(2 * a, 2 * b)) { const n = web.smoke[a * 5 + b] - web.clean[a * 5 + b]; this.ring(ctx, a, b, n > 0 ? '#ff6a5c' : '#5cd890'); }
       }
       for (const it of items) {
@@ -852,7 +852,7 @@
         };
         const soot = this.look > 0.6 ? '#d8d4dc' : '#6c6470';
         if (b.state === BROKEN) puff('#4a4450', p.x, p.y - 6, 0.6);
-        else if (kind === 'trabajo' && b.type !== 'reactor' && b.type !== 'solar' && !(net && R.NET.WATTS[b.type]) && (R.BUILDINGS[b.type].machine ? b.on : on)) {
+        else if (kind === 'trabajo' && b.type !== 'reactor' && b.type !== 'solar' && !(net && R.NET.WATTS[b.type] && !plant.dirty(b)) && (R.BUILDINGS[b.type].machine ? b.on : on)) {
           const n = b.big ? 3 : R.BUILDINGS[b.type].machine ? b.lvl || 1 : 1;
           if (b.big) for (let i = 0; i < 3; i++) puff(soot, p.x + (i - 1) * 8, p.y - 28 - (i % 2) * 4, 0.36 + i * 0.07, 20);
           else for (let i = 0; i < n; i++) puff(soot, p.x - (n > 1 || ['horno', 'caldera', 'barco'].includes(b.type) ? 4 : 0) + i * 4, p.y - 14, 0.4 + i * 0.07, 16);
@@ -912,7 +912,7 @@
         const PLUS = ['..#..', '..#..', '#####', '..#..', '..#..'], X = ['#...#', '.#.#.', '..#..', '.#.#.', '#...#'];
         const q = qOf(sb), D = R.BUILDINGS, helper = (o) => city.occupied(o) || o.type === 'generador';
         if (net) {
-          const near = plant.beside(...mine).map((o) => o.join()).concat(mine.join()), at = (o) => plant.parcel(o.c, o.r).join(), dirt = (o) => D[o.type].machine && D[o.type].kind === 'trabajo';
+          const near = plant.beside(...mine).map((o) => o.join()).concat(mine.join()), at = (o) => plant.parcel(o.c, o.r).join(), dirt = (o) => plant.dirty(o);
           for (const o of city.d.buildings) {
             if (o === sb || !city.works(sb) || !city.works(o)) continue;
             const gives = (a, b) => (web.power.get(b) || []).includes(a) || (web.hands.get(b) || []).includes(a), mates = o.type === sb.type && web.chains.some((l) => l.includes(o) && l.includes(sb));

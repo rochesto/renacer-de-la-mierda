@@ -79,7 +79,7 @@
     cupula: { t: 'ciudad', mix: ['acero', 'vidrio'] }, estufa: { t: 'ciudad', mix: ['acero', 'calor'] },
     muelle: { t: 'ciudad', mix: ['bloque', 'coral'] }, faro: { t: 'ciudad', mix: ['acero', 'coral'] },
     nave: { t: 'ciudad', mix: ['acero', 'nucleo'] }, monumento: { t: 'ciudad', mix: ['nacar', 'vivo'] },
-    generador: { t: 'ciudad', mix: ['cable', 'chispa'] }, mercado: { t: 'ciudad', mix: ['bloque', 'cobre'] },
+    generador: { t: 'ciudad', mix: ['cable', 'chispa'] }, central: { t: 'ciudad', mix: ['cable', 'vapor'] }, mercado: { t: 'ciudad', mix: ['bloque', 'cobre'] },
     pisos: { t: 'ciudad', mix: ['acero', 'ladrillo'] }, molino: { t: 'ciudad', mix: ['cable', 'ladrillo'] },
     laser: { t: 'ciudad', mix: ['cable', 'lente'] }, invernadero: { t: 'ciudad', mix: ['calor', 'vidrio'] },
     hospital: { t: 'ciudad', mix: ['bloque', 'medicina'] }, barco: { t: 'ciudad', mix: ['cobre', 'sal'] },

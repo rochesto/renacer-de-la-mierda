@@ -211,12 +211,12 @@ Además, drones (acero + batería), estación, reloj, acueducto, observatorio y 
 | Farolas de neón | acero + neón | Barrio | 1 servicio |
 | Jardín botánico | agua + tierra | Vida | +2 oxígeno y +1 % de atmósfera por lluvia |
 | Baños termales (Desierto) | cerámica + vapor | Barrio | 2 servicios; no se hielan |
-| Central solar (Desierto) | cable + espejo | Trabajo | Las máquinas de la ciudad dan un 20 % más. Máximo 2 |
+| Central solar (Desierto) | cable + espejo | Trabajo | Las máquinas de la ciudad dan un 20 % más; en Piedra, 15 de energía. Máximo 2 |
 | Depuradora (Helada) | filtro + ladrillo | Vida | +5 agua por lluvia; no se hiela |
 | Acuario (Costa) | alga + vidrio | Barrio | 1 servicio y +3 oxígeno por lluvia |
 | Teatro de hologramas (Capital) | holograma + neón | Barrio | 3 servicios |
 
-Son 82 descubrimientos: 31 en Piedra, 43 al llegar al desierto, 56 en la helada, 68 en la costa y todos en la capital. Probando al
+Son 83 descubrimientos: 32 en Piedra, 44 al llegar al desierto, 57 en la helada, 69 en la costa y todos en la capital. Probando al
 azar sin repetir (simulado, 300 partidas) hacen falta unos 199 intentos para completar Piedra. Dar así con el oxígeno costaba unos 88,
 y sin él no llega el primer humano: por eso su receta y la del agua salen en la misión.
 
@@ -303,7 +303,7 @@ Desierto, Helada, Costa y Capital añaden la suya: horno de vidrio, caldera, viv
 | Invernadero (desde la Helada) | calor + vidrio | 4 vidrio + 2 calor + 4 agua | Vale por dos huertos y no se hiela |
 | Hospital (desde la Costa) | bloques + medicina | 3 medicina + 5 bloques + 2 acero | Vale por 2 servicios y el robot se recupera de los golpes en la mitad de tiempo |
 | Barco (solo en la Costa) | cobre + sal | 5 cobre + 3 acero + 6 sal | Va en el mar, junto a algo firme: +2 coral y +4 sal por lluvia. Máximo 3 |
-| Reactor (Capital) | cable + combustible | 3 combustible + 2 cable + 4 acero | Todas las máquinas de la ciudad dan un 50 % más. Máximo 1 |
+| Reactor (Capital) | cable + combustible | 3 combustible + 2 cable + 4 acero | Todas las máquinas de la ciudad dan un 50 % más; en Piedra, 60 de energía. Máximo 1 |
 | Torre mixta (solo en la Capital) | cable + núcleo | 3 núcleos + 2 cable + 3 acero | Casa para 4 humanos y 4 máquinas a la vez |
 
 #### Manzanas conectadas ← *jugable en Piedra; si gusta, pasará a las demás*
@@ -331,10 +331,18 @@ en azul. Las reglas tiran en sentidos contrarios: la cadena junta las fábricas,
 - El generador no echa humo. Una grande cuenta como tres en la cadena.
 - *La energía se reparte sola*, para que llegue a todo lo posible. Si no hay para todos, primero las casas, luego las máquinas y al final los parques.
 - *Generador pequeño:* 8 grava + 2 hierro, y el primero es gratis. Da justo para la casa, la prensa, el horno y el fusor del principio. Se puede
-  mejorar a generador, pagando lo que cuesta este, sin moverlo de sitio. Repararlo no pide cable: averiado, apaga medio barrio.
+  mejorar a generador, pagando lo que cuesta este, sin moverlo de sitio. Reparar un generador no pide cable: averiado, apaga medio barrio.
 - *Antes* el robot atendía gratis 3 máquinas y la energía no aparecía hasta la misión 16, junto con las manos y con el mismo castigo: no se entendía.
   A las partidas de entonces se les regalan los generadores pequeños que hagan falta para que nada se quede sin energía.
-- *Falta:* una central mayor (20, con humo) y que la central solar y el reactor den energía en Piedra.
+- *Más grandes, en Piedra:*
+
+| Generador | Energía | Alcance | Humo | Cómo |
+|---|---|---|---|---|
+| Central de vapor | 20 | Su manzana y las de al lado | Como una máquina | cable + vapor; 6 bloques + 3 cable + 2 vapor + 3 acero. También mejorando un generador |
+| Central solar (máximo 2) | 15 | Su manzana y las de al lado | No | Desde el desierto |
+| Reactor (máximo 1) | 60 | Toda la ciudad | No | Desde la capital |
+
+- En Piedra la solar y el reactor dan energía **en vez de** su +20 % y +50 % de producto, que siguen en las demás ciudades.
 - *Al construir*, cada edificio avisa de lo que cambiaría en esa casilla. El consejo y «Ordénala por mí» siguen estas reglas.
 - Medido (Piedra entera, un bot, 12 partidas por fila):
 

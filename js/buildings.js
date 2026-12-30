@@ -529,6 +529,18 @@
       // corriente entre las bobinas
       if (live) for (const s of [-1, 1]) for (let i = 1; i < 5.5; i += 0.5) p.rect(R.snap(CX + s * i), R.snap(by - 28.6 + i * 0.9 + (Math.floor(i * 2) % 3) - 1), 1, 0.75, i % 1 ? 0xffffff : blue[1]);
     },
+    // una caldera tumbada con su fuego, dos chimeneas y un volante
+    central(p, t) {
+      const by = BY - 2, M = tones(METAL, t), Q = tones([0x3c5c74, 0x54809c, 0x80b0c8, 0xc8e4f0], t), hot = tones([0xf0682c, 0xffb040, 0xfff0a8], t), K = dust(HUE.trabajo, t), bolt = dust(0xffd84c, t);
+      base(p, t, 12.5, false);
+      const sign = (u, v) => (u > 6.4 && u < 10.2 && v < 4.6 && v > 1.2 ? (Math.abs(u - 8.3 - (v - 2.9) * 0.5) < 0.5 + (Math.abs(v - 2.9) < 0.4 ? 0.7 : 0) ? bolt : dust(0x3c4458, t)) : -1);
+      const fire = (u, v) => (u > 1.2 && u < 5.2 && v > 0.8 && v < 4.2 ? (u < 1.7 || u > 4.7 || v > 3.7 ? M[1] : v < 1.8 + Math.sin(u * 3) * 0.5 ? hot[2] : v < 2.8 ? hot[1] : hot[0]) : -1);
+      hull(p, t, by, 11.5, 7, 'teja', 'trabajo', [fire, (u, v) => (u > 7 && u < 10 && v > 1.4 && v < 4 ? (v % 1 < 0.4 ? M[0] : M[1]) : -1)], [sign, (u, v) => glass(u, v, 1.4, 1.4, 3.4, 2.4, M[3], 5, t, true)]);
+      for (const x of [-5.5, 0.5]) stack(p, CX + x, by - 16 - (x < 0 ? 0 : 2.4), 2, 13, t, 'trabajo');
+      tube(p, CX - 1.5, by - 11.5, 4.6, 7.5, Q, 0, (v) => 1 - 0.18 * v * v, M[2]); hoop(p, CX - 1.5, by - 11.5, 4.6, 1.2, 0.6, M[2]); hoop(p, CX - 1.5, by - 11.5, 4.3, 5.6, 0.6, K);
+      // volante
+      { const x = CX + 6.6, y = by - 14; p.draw(x - 4, y - 4, x + 4, y + 4, (a, b) => { const q = Math.hypot((a - x) * 1.25, b - y); return q < 4 && (q > 2.9 || q < 0.9 || Math.abs(a - x) < 0.4 || Math.abs(b - y) < 0.4); }, (a, b) => (b < y ? M[3] : M[1])); }
+    },
     mercado(p, t) {
       const by = BY - 2, W = tones([0x9c6438, 0xc48850, 0xe4b478], t), P = tones([0xb0b6bc, 0xc6cacc, 0xe6e8e6], t), white = dust(0xfff8ec, t);
       prism(p, CX, BY, 12.5, 12.5, 1.5, (u, v) => (v > 1 ? P[2] : P[1]), (u, v) => (v > 1 ? P[1] : P[0]), (a, b) => ((Math.floor(a / 2.5) + Math.floor(b / 2.5)) % 2 ? P[2] : mix(P[2], dust(HUE.barrio, t), 0.22)));

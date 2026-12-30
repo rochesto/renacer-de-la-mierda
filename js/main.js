@@ -524,7 +524,7 @@
         add('mini', `Reparar: ${costText(cost)}`, city.canPay(cost), () => city.repair(b), 'catch');
       }
       const next = b.state === rules.OK && plant.upgradeCost(b);
-      if (next) add('mini', `Mejorar a generador (${R.NET.WATTS.generador} de energía): ${costText(next)}`, city.canPay(next), () => plant.upgrade(b), 'end');
+      if (next) add('mini', `Mejorar a ${R.BUILDINGS[R.NET.NEXT[b.type]].name.toLowerCase()} (${R.NET.WATTS[R.NET.NEXT[b.type]]} de energía${R.NET.NEXT[b.type] === 'central' ? ', echa humo' : ''}): ${costText(next)}`, city.canPay(next), () => plant.upgrade(b), 'end');
       if (d.machine && b.state === rules.OK) {
         const cost = plant.levelCost(b);
         const low = plant.net ? Math.min(...plant.levels(b)) : b.lvl || 1;
@@ -631,7 +631,7 @@
     else if (view.lens === 'energia') {
       const sum = (l) => l.reduce((n, q) => n + q.to.length, 0) + '/' + l.reduce((n, q) => n + q.cap, 0), poor = plant.dark, all = plant.watts;
       html = `<b>La ciudad gasta ${all.use} de energía y tiene ${all.cap}</b><div class="small">Gastan 1 las casas, las máquinas, la planta de atmósfera, la plaza y el jardín; una fábrica grande, ${N.BIG.need}. Sin energía, una casa se queda a oscuras y no se muda nadie; lo demás va a medias.</div>` +
-        row('#5cc8ff', sum(w.power.src), `<b>Generadores.</b> El pequeño da ${N.WATTS.dinamo} y el normal, ${N.WATTS.generador}. Llegan a su manzana y a las que la tocan, con borde azul.`) + row('#ffd24d', sum(w.hands.src), `<b>Manos.</b> Son un extra: cada casa con gente ayuda a ${N.HANDS} máquinas cercanas, que hacen ${N.JOBS + N.EXTRA} trabajos por lluvia en vez de ${N.JOBS}.`) +
+        row('#5cc8ff', sum(w.power.src), `<b>Generadores.</b> ${listed(Object.entries(N.WATTS).filter(([t]) => city.known(t) && city.offers(t)).map(([t, n]) => `${R.BUILDINGS[t].name.toLowerCase()} ${n}`)).replace(/^./, (c) => c.toUpperCase())}. Llegan a las manzanas con borde azul.`) + row('#ffd24d', sum(w.hands.src), `<b>Manos.</b> Son un extra: cada casa con gente ayuda a ${N.HANDS} máquinas cercanas, que hacen ${N.JOBS + N.EXTRA} trabajos por lluvia en vez de ${N.JOBS}.`) +
         `<div class="small ${poor.length ? 'no' : 'yes'}">${poor.length ? `Sin energía: ${many(poor.length, 'edificio', 'edificios')}. ${all.cap >= all.use ? 'Hay de sobra, pero lejos: acércalos a un generador.' : 'Hace falta otro generador cerca.'}` : 'Hay energía para todo.'}</div>`;
       for (const o of poor) see(o, R.BUILDINGS[o.type].kind, `${name(o)}: ${R.BUILDINGS[o.type].beds ? 'a oscuras' : 'va a medias'}`);
     } else if (view.lens === 'cadenas') {
@@ -639,7 +639,7 @@
       for (const l of w.chains) { const n = plant.chainOf(l[0]), fuse = l.find((o) => plant.mates(o).length >= 3); see(fuse || l[0], 'trabajo', `${R.BUILDINGS[l[0].type].name}: cadena de ${n}, +${Math.round(Math.min(N.CHAIN_MAX, N.CHAIN * (n - 1)) * 100)}% cada una${fuse ? '. Tres se pueden fundir en una grande' : ''}`); }
     } else {
       const homes = plant.quarters.filter((q) => q.homes), bad = homes.filter((q) => q.smoke), good = homes.filter((q) => q.full);
-      html = `<b>El humo espanta a la gente</b><div class="small">Las máquinas naranjas ensucian su manzana y algo las que la tocan. Huertos, plantas y jardines limpian. Aleja las casas del borde rojo.</div>` +
+      html = `<b>El humo espanta a la gente</b><div class="small">Las máquinas naranjas y la central de vapor ensucian su manzana y algo las que la tocan. Huertos, plantas y jardines limpian. Aleja las casas del borde rojo.</div>` +
         row('#ff6a5c', bad.length, `<b>${bad.length === 1 ? 'Manzana' : 'Manzanas'} con casas y humo.</b> ${bad.length ? `Viene${bad.length > 1 ? 'n' : ''} ${many(bad.length, 'humano menos', 'humanos menos')} en cada lluvia.` : 'Ninguna.'}`) + row('#ffd24d', good.length, `<b>${good.length === 1 ? 'Manzana' : 'Manzanas'} con aire limpio.</b> 2 casas, algo verde cerca y sin humo: un humano más en cada lluvia.`);
       for (const q of bad) see(q.list.find((o) => R.BUILDINGS[o.type].beds), 'casa', `Aquí llega ${q.dirt} de humo y se limpia ${q.clean}`);
     }

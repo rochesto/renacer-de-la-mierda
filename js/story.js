@@ -13,13 +13,13 @@
   // ---------- en las manzanas conectadas de Piedra ----------
   const NEAR = 'Al elegir una casilla, las manzanas conectadas salen en azul. Mover es gratis.';
   function noCurrent({ city }) {
-    const gens = city.list('generador');
+    const gens = Object.keys(R.NET.WATTS).filter((t) => t !== 'dinamo').flatMap((t) => city.list(t));
     if (!gens.length) return city.list('dinamo').length ? 'Construye uno, o toca un generador pequeño y mejóralo: se queda en el mismo sitio.' : 'Falta construirlo, cerca de lo que gaste energía.';
     if (!gens.some(ok)) return 'El generador está averiado: tócalo y repáralo.';
     return `El generador no llega a nada que gaste energía: muévelo más cerca. ${NEAR}`;
   }
   function noLight({ city }) {
-    const gens = city.list('dinamo').concat(city.list('generador'));
+    const gens = Object.keys(R.NET.WATTS).flatMap((t) => city.list(t));
     if (!city.houses.length) return 'Antes hace falta una casa.';
     if (!city.houses.some(ok)) return 'La casa está averiada: tócala y repárala.';
     if (!gens.length) return 'Toca una casilla libre junto a la casa y elige el generador pequeño: el primero es gratis.';
@@ -78,7 +78,7 @@
     { id: 'humano', where: 'lluvia', text: 'Acaba una lluvia con casa, 2 agua y 1 oxígeno: llegará el primer humano', done: (s) => s.city.pop >= 1 },
     { id: 'huerto', where: 'ciudad', el: 'huerto', text: 'Descubre el huerto y constrúyelo: da agua y aire en cada lluvia, y limpia el humo de alrededor', done: has('huerto') },
     { id: 'm-air', why: noAir, where: 'ciudad', text: 'Pon 2 casas en la misma manzana, con algo verde cerca y sin humo: vendrá un humano más en cada lluvia', done: (s) => s.city.plant.fullCount >= 1 },
-    { id: 'm-cable', why: noCurrent, where: 'ciudad', el: 'generador', text: 'Descubre el generador y constrúyelo: da 10 de energía. El cobre que pide sale de las rocas con vetas', done: (s) => s.city.plant.web.power.src.some((q) => q.b.type === 'generador' && q.to.length) },
+    { id: 'm-cable', why: noCurrent, where: 'ciudad', el: 'generador', text: 'Descubre el generador y constrúyelo: da 10 de energía. El cobre que pide sale de las rocas con vetas', done: (s) => s.city.plant.web.power.src.some((q) => q.b.type !== 'dinamo' && q.to.length) },
     { id: 'm-mural', where: 'ciudad', el: 'mural', text: 'Descubre el mural y constrúyelo: también atrae a un humano más en cada lluvia', done: has('mural') },
     { id: 'planta', where: 'ciudad', el: 'planta', text: 'Descubre la planta de atmósfera y constrúyela', done: has('planta') },
     { id: 'f-pieza', where: 'taller', el: 'cohete', text: 'Descubre un final dorado: es una pieza para el robot', done: (s) => Object.keys(R.PIECES).some((id) => s.knows(id)) },
