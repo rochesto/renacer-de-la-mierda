@@ -10,7 +10,7 @@
   // Devuelven una frase corta, o '' si no hay nada que explicar. Solo se miran cuando ya se ha descubierto lo que piden.
   const STREET = 'Con una calle en medio ya es otra manzana.';
   const ok = (b) => b.state === 'ok';
-  // ---------- en las manzanas conectadas de Piedra ----------
+  // ---------- manzanas conectadas ----------
   const NEAR = 'Al elegir una casilla, las manzanas conectadas salen en azul. Mover es gratis.';
   function noCurrent({ city }) {
     const gens = Object.keys(R.NET.WATTS).filter((t) => t !== 'dinamo').flatMap((t) => city.list(t));
@@ -18,6 +18,9 @@
     if (!gens.some(ok)) return 'El generador está averiado: tócalo y repáralo.';
     return `El generador no llega a nada que gaste energía: muévelo más cerca. ${NEAR}`;
   }
+  // la del desierto. La misión se sigue llamando «huertos», que es lo que pedía antes: las partidas guardadas usan ese nombre
+  const sunny = (city) => city.plant.web.power.src.some((q) => q.b.type === 'solar' && q.to.length);
+  const noSun = (s) => (!s.city.list('solar').length ? s.short : s.city.list('solar').some(ok) ? `La central no llega a nada que gaste energía: muévela más cerca. ${NEAR}` : 'La central está averiada: tócala y repárala.');
   function noLight({ city }) {
     const gens = Object.keys(R.NET.WATTS).flatMap((t) => city.list(t));
     if (!city.houses.length) return 'Antes hace falta una casa.';
@@ -94,7 +97,7 @@
     { id: 'vidrio', where: 'ciudad', el: 'vidrio', text: 'Descubre el vidrio, construye su horno y haz 4', max: 4, val: (s) => s.made('vidrio') },
     { id: 'cupula', where: 'ciudad', el: 'cupula', text: 'Descubre la cúpula y constrúyela: protege toda su manzana', done: has('cupula') },
     { id: 'abrigo', why: besides('cupula', 'la cúpula', 'a'), needs: ['cupula'], where: 'ciudad', text: 'Ten 2 viviendas en manzanas con cúpula', max: 2, val: (s) => s.city.houses.filter((b) => s.city.covered(b)).length },
-    { id: 'huertos', where: 'ciudad', text: 'Haz un distrito: 4 edificios del mismo color en una manzana. Con 4 verdes, un pulmón que da agua y aire', done: (s) => s.city.plant.districts.length >= 1 },
+    { id: 'huertos', why: noSun, where: 'ciudad', el: 'solar', text: 'Descubre la central solar y constrúyela: da 15 de energía sin humo. Las casas, las máquinas y los parques la gastan, como en Piedra', done: Object.assign((s) => sunny(s.city), { type: 'solar' }) },
     { id: 'm-pisos', where: 'ciudad', el: 'pisos', text: 'La arenisca con vetas suelta arcilla. Descubre los pisos y constrúyelos: caben 8 humanos', done: has('pisos') },
     { id: 'm-back', why: broken('estacion'), where: 'ciudad', el: 'estacion', text: 'Descubre la estación, vuelve a Piedra y constrúyela allí: te mandará bloques', done: (s) => !!(s.save.trains || {}).piedra || all('estacion')(s) },
     { id: 'atm', where: 'lluvia', text: 'Sube la atmósfera del desierto al 25%', max: 25, val: (s) => s.city.atm },

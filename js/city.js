@@ -25,17 +25,10 @@
 
   const OK = 'ok', BROKEN = 'averiado', RUIN = 'destruido';
 
-  // las reglas de las manzanas, para quien viene de una versión sin ellas a una ciudad que aún las usa
-  R.BLOCK_RULES = [
-    ['manz:casa,trabajo,vida,barrio', 'Los 4 colores', 'Amarillo: casas. Naranja: trabajo. Verde: agua y aire. Morado: lo que atrae a la gente. Con los 4 en una manzana viene un humano más en cada lluvia.'],
-    ['manz:vida,vida,vida,vida', 'O 4 iguales', 'Forman un distrito. Amarillo: cabe uno más en cada casa. Naranja: sus máquinas dan un 50% más. Verde: agua, oxígeno y atmósfera. Morado: 2 humanos más por lluvia.'],
-    ['bld:vivienda', 'Manos', 'Una casa con gente ayuda a las máquinas de su manzana: dan un 50% más.'],
-    ['bld:horno', 'Humo', 'Lo naranja echa humo a las casas de su manzana y viene un humano menos. Con algo verde en la manzana, se limpia.'],
-  ];
   // cada ciudad tiene su atmósfera, sus edificios y su lluvia; el almacén viaja con el robot
   R.CITIES = {
     piedra: {
-      name: 'Ciudad de piedra', short: 'Piedra', next: 'desierto', net: true, meteors: [['rock', 50], ['metal', 25], ['ice', 15], ['gas', 10]],
+      name: 'Ciudad de piedra', short: 'Piedra', next: 'desierto', meteors: [['rock', 50], ['metal', 25], ['ice', 15], ['gas', 10]],
       ending: 'Los humanos han vuelto a encender las ventanas. Uno de ellos ha pintado un sol en la chapa del robot.', gift: 'UN SOL',
     },
     desierto: {
@@ -71,26 +64,27 @@
       ['wind', 'Viento', 'De vez en cuando empuja lo que cae y arrastra tus montones hacia un lado.'],
       ['bld:vidrio', 'Vidrio', 'Descúbrelo en la mesa y construye su horno. Aquí casi todos los edificios lo piden.'],
       ['bld:cupula', 'Cúpula', 'Protege de los meteoritos lo que haya en su manzana.'],
+      ['bld:solar', 'Central solar', 'Las reglas de Piedra valen aquí, y el primer generador pequeño vuelve a ser gratis. Con espejos se hace uno nuevo: da 15 de energía sin humo.'],
       ['bld:estacion', 'Vuelve a Piedra', 'Con lo que descubras aquí se abren cosas en la anterior: la estación te mandará bloques en cada lluvia.'],
     ],
     helada: [
       ['met:coal', 'Carbón', 'Al lanzarlo, lo que rompe explota también.'],
       ['snow', 'Ventisca', 'El viento arrastra al robot: frena antes de llegar.'],
-      ['bld:estufa', 'Gran estufa', 'Lo que está helado no funciona. Una estufa deshiela su manzana entera.'],
-      ['bld:caldera', 'Caldera', 'Hace calor con carbón. Las máquinas, los drones y las estaciones no se hielan: van bien en manzanas sin estufa.'],
+      ['bld:estufa', 'Gran estufa', 'Lo que está helado no funciona. Una estufa deshiela su manzana entera. La energía y el humo sí pasan de una a otra.'],
+      ['bld:caldera', 'Caldera', 'Hace calor con carbón. Las máquinas y los generadores no se hielan: ponlos en manzanas sin estufa, y las casas al calor.'],
       ['bld:reloj', 'Grandes obras', 'En las ciudades anteriores puedes levantar una obra que ayuda en todas.'],
     ],
     costa: [
       ['met:salt', 'Sal', 'Al romperse suelta cristales que persiguen a otros meteoritos.'],
       ['tide', 'Marea alta', 'Vas más lento, pero mientras dura nada aplasta tus montones ni daña la ciudad.'],
-      ['bld:muelle', 'Muelle', 'Hay poca tierra. Toca una casilla de mar junto a la orilla para ganarla.'],
+      ['bld:muelle', 'Muelle', 'Hay poca tierra. Toca una casilla de mar junto a la orilla para ganarla. Hasta ahí también llega la energía.'],
       ['bld:faro', 'Faro', 'Con él, la marea ya no te frena.'],
-      ['bld:vivero', 'Vivero', 'Hace coral y es de los verdes: limpia el humo de su manzana.'],
+      ['bld:vivero', 'Vivero', 'Hace coral y no echa humo: puede ir junto a las casas.'],
     ],
     capital: [
       ['met:sat', 'Satélite', 'Al romperse atrae lo que tiene cerca y lo hace chocar. Deja circuitos.'],
       ['sentry', 'Centinela', 'Tira rocas a tus montones. No es malo: dale con cualquier tiro y se hará amigo.'],
-      ['bld:nave', 'Nave', 'Casa para máquinas. Los humanos solo vienen si hay más máquinas que ellos.'],
+      ['bld:nave', 'Nave', 'Casa para máquinas. Los humanos solo vienen si hay más máquinas que ellos. Gasta energía, pero el humo no les molesta.'],
       ['bld:ensambla', 'Ensambladora', 'Hace núcleos con los circuitos de los satélites.'],
       ['bld:estacion', 'Algo de cada ciudad', 'El monumento pide vidrio, calor y coral. Si te faltan, pon estaciones en esas ciudades o vuelve y juega allí una lluvia.'],
     ],
@@ -99,7 +93,7 @@
   R.NEWS_VEINS = {
     piedra: [
       ['vein:rock', 'Vetas', 'Algunos meteoritos llevan gemas de color. Al romperlos sueltan, además de lo suyo, otro material: en las rocas, cobre.'],
-      ['bld:generador', 'Generador', 'En Piedra da 10 de energía. En las demás ciudades, las máquinas de su manzana dan un 50% más.'],
+      ['bld:generador', 'Generador', 'Da 10 de energía a su manzana y a las de al lado. Un generador pequeño se puede mejorar sin moverlo.'],
       ['bld:mercado', 'Mercado', 'Es un servicio y, además, cambia lo que te sobra por lo que te falta.'],
     ],
     desierto: [
@@ -119,13 +113,11 @@
     ],
     capital: [
       ['vein:sat', 'Uranio', 'Sale de las vetas de los satélites. Pruébalo en la mesa.'],
-      ['bld:reactor', 'Reactor', 'Todas las máquinas de la ciudad dan un 50% más. En Piedra da energía a toda la ciudad.'],
+      ['bld:reactor', 'Reactor', 'Da 60 de energía a toda la ciudad, esté donde esté.'],
       ['bld:mixta', 'Torre mixta', 'Casa para 4 humanos y 4 máquinas a la vez.'],
     ],
   };
   for (const id in R.NEWS_VEINS) R.NEWS[id] = R.NEWS[id].concat(R.NEWS_VEINS[id]);
-  // mientras solo Piedra tenga las manzanas conectadas, al salir de ella hay que contar las otras reglas
-  R.NEWS.desierto = R.NEWS.desierto.concat([['bld:mural', 'Aquí las manzanas van solas', 'En el desierto no se conectan: solo cuenta lo que hay dentro de cada una, las máquinas no paran mientras tengan material y no hace falta energía.']], R.BLOCK_RULES);
   R.cityVisited = (save, id) => save.at === id || !!(save.cities && save.cities[id]);
   // beds: humanos que caben; robots: máquinas que caben
   R.BUILDINGS = {
@@ -175,7 +167,7 @@
       const d = save.city && typeof save.city === 'object' ? save.city : (save.city = {});
       if (!Array.isArray(d.buildings)) d.buildings = [];
       d.buildings = d.buildings.filter((b) => b && R.BUILDINGS[b.type] && b.c >= 0 && b.c < this.n && b.r >= 0 && b.r < this.n);
-      for (const b of d.buildings) if (b.big && !(this.def.net && Array.isArray(b.big) && b.big.length === 2 && b.big.every((o) => o && o.c >> 1 === b.c >> 1 && o.r >> 1 === b.r >> 1))) delete b.big;
+      for (const b of d.buildings) if (b.big && !(Array.isArray(b.big) && b.big.length === 2 && b.big.every((o) => o && o.c >> 1 === b.c >> 1 && o.r >> 1 === b.r >> 1))) delete b.big;
       d.piers = (Array.isArray(d.piers) ? d.piers : []).filter((p) => p && p.c >= 0 && p.c < this.n && p.r >= 0 && p.r < this.n);
       if (!Array.isArray(d.land)) d.land = R.landStart(this.id);
       for (const b of d.buildings) { if (this.sea(b.c, b.r)) continue; const k = Math.floor(b.c / 2) + ',' + Math.floor(b.r / 2); if (!d.land.includes(k)) d.land.push(k); }
@@ -218,8 +210,8 @@
     // donde viven los humanos y donde viven las máquinas
     get houses() { return this.d.buildings.filter((b) => R.BUILDINGS[b.type].beds); }
     get docks() { return this.d.buildings.filter((b) => R.BUILDINGS[b.type].robots); }
-    // plazas de un edificio: en un vecindario cabe uno más
-    places(b, what) { const n = R.BUILDINGS[b.type][what] || 0; return n && this.plant.district(...this.plant.parcel(b.c, b.r)) === 'casa' ? n + 1 : n; }
+    // plazas de un edificio
+    places(b, what) { return R.BUILDINGS[b.type][what] || 0; }
     room(what, ready) { return this.d.buildings.reduce((n, b) => n + (!ready || this.works(b) ? this.places(b, what) : 0), 0); }
     get berths() { return this.room('robots'); }
     works(b) { return b.state === OK && !this.frozen(b); }
@@ -237,17 +229,20 @@
     // un edificio del árbol, o el producto de una máquina, hay que descubrirlo antes en la mesa de fusiones
     known(type) { const m = R.BUILDINGS[type].machine && R.MACHINES.find((q) => q.id === type); return R.knows(this.save, m ? m.opens : type); }
     unlocked(type) { return this.offers(type) && this.known(type) && this.totalPop >= (R.BUILDINGS[type].pop || 0); }
-    // plazas libres. En una casa a oscuras no se muda nadie nuevo, así que las suyas no cuentan
-    get free() {
-      const all = Math.max(0, this.room('beds', true) - this.pop); let left = this.pop, off = 0;
-      if (all && this.plant.net) for (const b of this.houses) { const n = this.places(b, 'beds'), k = Math.min(n, left); left -= k; if (this.light(b) === 2) off += n - k; }
+    // plazas libres. A una casa a oscuras no se muda nadie nuevo, así que las suyas no cuentan
+    vacant(what, living) {
+      const all = Math.max(0, this.room(what, true) - living); let left = living, off = 0;
+      if (all) for (const b of this.d.buildings) { const n = this.places(b, what), k = Math.min(n, left); left -= k; if (n && this.light(b) === 2) off += n - k; }
       return Math.max(0, all - off);
     }
+    get free() { return this.vacant('beds', this.pop); }
+    get newRobots() { return this.def.peace ? Math.min(3, this.vacant('robots', this.machines)) : 0; } // máquinas que se mudan en cada lluvia
     get beds() { return this.room('beds'); }
     // aspecto: el nivel de una máquina o los colores de una casa, que dependen de su solar; con 10 más, la han pintado
     skin(b) { return R.BUILDINGS[b.type].machine ? Math.min(b.lvl || 1, ...(b.big || []).map((o) => o.lvl || 1)) : b.type === 'vivienda' || b.type === 'pisos' ? (b.c + b.r * 2 + (b.r >> 1)) % 4 + (this.painted(b) ? 10 : 0) : 0; }
-    // los humanos ocupan las viviendas en el orden en que se construyeron
-    occupied(b) { if (!R.BUILDINGS[b.type].beds) return false; let n = 0; for (const o of this.houses) { if (o === b) return n < this.pop; n += this.places(o, 'beds'); } return false; }
+    // se ocupan en el orden en que se construyeron, las de humanos y las de máquinas
+    lives(b, what, living) { if (!this.places(b, what)) return false; let n = 0; for (const o of this.d.buildings) { if (o === b) return n < living; n += this.places(o, what); } return false; }
+    occupied(b) { return this.lives(b, 'beds', this.pop) || this.lives(b, 'robots', this.machines); }
     painted(b) { return b.type === 'vivienda' && this.list('vivienda').indexOf(b) < this.d.humans.artista; }
 
     // coste en esta ciudad: algunas piden un material de más. El primer generador pequeño es gratis (d.lit: ya se ha puesto)
@@ -346,18 +341,18 @@
 
     // lo que da la ciudad en cada lluvia, antes de que lleguen los humanos
     yields() {
-      const orch = this.working('huerto') + 2 * this.working('invernadero'), green = this.plant.green, far = R.countAll(this.save, 'acueducto') ? 1 : 0;
+      const orch = this.working('huerto') + 2 * this.working('invernadero'), far = R.countAll(this.save, 'acueducto') ? 1 : 0;
       return {
-        agua: orch * 2 + Math.min(orch * 2, this.d.humans.agricultor) + this.working('molino') * WELL * (this.def.wind ? 2 : 1) + this.working('depuradora') * CLEAN + green.agua + 3 * far,
-        oxigeno: orch + this.working('jardin') * JARDIN.oxigeno - this.dim('jardin') * (JARDIN.oxigeno / 2) + this.working('acuario') * ALGAE + green.oxigeno + 2 * far,
-        atm: (this.working('jardin') - this.dim('jardin')) * JARDIN.atm + green.atm,
+        agua: orch * 2 + Math.min(orch * 2, this.d.humans.agricultor) + this.working('molino') * WELL * (this.def.wind ? 2 : 1) + this.working('depuradora') * CLEAN + 3 * far,
+        oxigeno: orch + this.working('jardin') * JARDIN.oxigeno - this.dim('jardin') * (JARDIN.oxigeno / 2) + this.working('acuario') * ALGAE + 2 * far,
+        atm: (this.working('jardin') - this.dim('jardin')) * JARDIN.atm,
       };
     }
     // cuántos llegarán al acabar la próxima lluvia: tantos como el más bajo de los tres, uno por color.
     // casa: dónde duermen; vida: agua y aire; barrio: cuántos quieren venir
     forecast() {
       const s = this.save.stock, y = this.yields(), INF = 99;
-      const bots = this.def.peace ? this.machines + Math.max(0, Math.min(3, this.room('robots', true) - this.machines)) - this.pop : INF;
+      const bots = this.def.peace ? this.machines + this.newRobots - this.pop : INF;
       const agua = Math.floor((s.aguaL + y.agua) / WATER), aire = this.atm >= BREATHABLE ? INF : s.oxigeno + y.oxigeno;
       const f = { free: this.free, bots, agua, aire, casa: Math.max(0, Math.min(this.free, bots)), vida: Math.max(0, Math.min(agua, aire)), barrio: this.coming };
       f.low = ['casa', 'vida', 'barrio'].reduce((a, k) => (f[k] < f[a] ? k : a), 'casa'); f.n = f[f.low];
@@ -396,7 +391,7 @@
 
       const plus = Math.min(100 - this.d.atm, y.atm); this.d.atm += plus; rep.atm += plus;
 
-      if (this.def.peace) { rep.robots = Math.max(0, Math.min(3, this.room('robots', true) - this.machines)); this.d.machines += rep.robots; }
+      if (this.def.peace) { rep.robots = this.newRobots; this.d.machines += rep.robots; }
       let coming = this.coming;
       while (coming-- > 0) {
         const n = this.arrivalNeeds();
@@ -614,19 +609,16 @@
       }
     }
     // borde de una manzana, por fuera del bordillo
-    ring(ctx, a, b, col) { const e = this.plan.edge(a, b, col); R.blit(ctx, e.img, this.W / 2 - (this.size * TW) / 2 + e.x, this.oy + e.y); }
-    // el cartel de una manzana, en su esquina de delante: los colores que tiene y los humanos que atrae o espanta
-    sign(ctx, q) {
-      if (this.city.plant.net) return this.airSign(ctx, q);
-      const p = this.iso(...this.plan.front(q.a, q.b)), kinds = Object.keys(R.KINDS), n = q.humans, w = 17 + (n ? 15 : 0), X = R.snap(p.x - w / 2), Y = R.snap(p.y - 1.5);
-      const key = ['cartel', q.same || q.kinds.join('.'), n, q.full].join();
-      R.blit(ctx, stamp(key, w + 1, 8, (c) => this.signArt(c, q, kinds, n, w)), X - 0.5, Y - 0.5);
+    ring(ctx, a, b, col) { const e = this.plan.edge(a, b, col); if (e) R.blit(ctx, e.img, this.W / 2 - (this.size * TW) / 2 + e.x, this.oy + e.y); }
+    // el cartel de una manzana, en su esquina de delante: el humo que le llega, lo que limpia lo verde y la gente que gana o pierde
+    foot(q) {
+      const wet = this.city.sea(2 * q.a + 1, 2 * q.b + 1) && q.list.length, b = wet && q.list.reduce((x, o) => (this.depth(o) > this.depth(x) ? o : x)); // si la esquina es mar, al pie del edificio de delante
+      return b ? { x: this.spot(b).x, y: this.spot(b).y + TH + 4 } : this.iso(...this.plan.front(q.a, q.b));
     }
-    // en las manzanas conectadas: el humo que le llega, lo que limpia lo verde y la gente que gana o pierde
     airSign(ctx, q, full = true) {
       const n = q.humans;
-      if (!full) { if (n) { const p = this.iso(...this.plan.front(q.a, q.b)); this.tag(ctx, p.x, p.y + 2, (n > 0 ? '+' : '-') + Math.abs(n), n > 0 ? '#ffe58a' : '#ff9a8c', 'gente'); } return; }
-      const num = (v) => String(v), a = num(q.dirt), b = num(q.clean), wa = 8 + 4 * a.length, w = wa + 8 + 4 * b.length + (n ? 15 : 0), p = this.iso(...this.plan.front(q.a, q.b)), X = R.snap(p.x - w / 2), Y = R.snap(p.y - 1.5);
+      if (!full) { if (n) { const p = this.foot(q); this.tag(ctx, p.x, p.y + 2, (n > 0 ? '+' : '-') + Math.abs(n), n > 0 ? '#ffe58a' : '#ff9a8c', 'gente'); } return; }
+      const num = (v) => String(v), a = num(q.dirt), b = num(q.clean), wa = 8 + 4 * a.length, w = wa + 8 + 4 * b.length + (n ? 15 : 0), p = this.foot(q), X = R.snap(p.x - w / 2), Y = R.snap(p.y - 1.5);
       R.blit(ctx, stamp(['aire', a, b, n].join(), w + 1, 8, (c) => {
         c.fillStyle = n > 0 ? '#ffd24d' : n < 0 ? '#ff6a5c' : '#5a5670'; c.fillRect(0, 0.5, w + 1, 7); c.fillRect(0.5, 0, w, 8);
         c.fillStyle = '#181220'; c.fillRect(0.5, 0.5, w, 7);
@@ -708,21 +700,6 @@
       }
       ctx.globalAlpha = 1;
     }
-    signArt(ctx, q, kinds, n, w) {
-      const x = 0.5, y = 0.5;
-      const edge = q.full || q.same === 'barrio' ? '#ffd24d' : n < 0 ? '#ff6a5c' : q.same ? R.KINDS[q.same].color : '#5a5670';
-      ctx.fillStyle = edge; ctx.fillRect(x - 0.5, y, w + 1, 7); ctx.fillRect(x, y - 0.5, w, 8);
-      ctx.fillStyle = '#181220'; ctx.fillRect(x, y, w, 7);
-      kinds.forEach((k, i) => {
-        const on = q.same || q.kinds.includes(k), col = R.KINDS[q.same || k].color;
-        ctx.globalAlpha = on ? 1 : 0.32; ctx.fillStyle = col; ctx.fillRect(x + 1.5 + i * 3.75, y + 2, 3, 3);
-        if (!on) { ctx.globalAlpha = 1; ctx.fillStyle = '#181220'; ctx.fillRect(x + 2 + i * 3.75, y + 2.5, 2, 2); } else { ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.fillRect(x + 1.5 + i * 3.75, y + 2, 3, 0.5); }
-        ctx.globalAlpha = 1;
-      });
-      if (!n) return;
-      R.drawText(ctx, (n > 0 ? '+' : '-') + Math.abs(n), x + 17.5, y + 1, n > 0 ? '#ffe58a' : '#ff9a8c');
-      ctx.fillStyle = n > 0 ? '#ffe58a' : '#ff9a8c'; ctx.fillRect(x + w - 4.5, y + 1, 2, 2); ctx.fillRect(x + w - 5.5, y + 3.5, 4, 2.5);
-    }
 
     draw(ctx) {
       const city = this.city, plant = city.plant;
@@ -733,7 +710,7 @@
       const F = R.FIELD, img = R.fieldTile(this.look, city.id), [x0, y0] = this.toWorld(0, 0), [x1, y1] = this.toWorld(this.W, this.H);
       for (let y = Math.floor(y0 / F) * F; y < y1; y += F) for (let x = Math.floor(x0 / F) * F; x < x1; x += F) ctx.drawImage(img, x, y, F + 0.5, F + 0.5);
       if (this.plan.shore) R.drawSea(ctx, this.plan, this.W / 2 - (this.size * TW) / 2, this.oy, [x0, y0, x1, y1], this.look, this.t);
-      const net = plant.net, web = net && plant.web, qs = plant.quarters, qOf = (b) => qs.find((q) => q.a === b.c >> 1 && q.b === b.r >> 1);
+      const web = plant.web, qs = plant.quarters, qOf = (b) => qs.find((q) => q.a === b.c >> 1 && q.b === b.r >> 1);
       // el suelo solo se rehace cuando cambia algo que se ve en él
       const lens = this.lens, sbNow = this.sel && city.at(this.sel.c, this.sel.r), D0 = R.BUILDINGS;
       const key = [city.d.buildings.map((b) => b.type + b.c + b.r + b.state + (b.big ? 'g' : '')), city.d.land.length, city.d.piers.length, Math.round(this.atm * 20)].join('|');
@@ -744,13 +721,11 @@
         const green = (c, r) => {
           let g = this.atm * 0.5 + this.look * 0.12;
           for (const o of orch) g += Math.max(0, 0.7 - 0.22 * Math.hypot(o.c - c, o.r - r));
-          const q = qs.find((o) => o.a === c >> 1 && o.b === r >> 1);
-          if (q && q.same === 'vida') g += 0.6;
           if (city.def.cold) return city.warm(c, r) ? Math.min(1, 0.6 + g * 0.5) : 0; // el resto es nieve
           return Math.min(1, g);
         };
         const rim = (c, r) => { const b = city.at(c, r); return b && b.big ? -1 : b ? tone(R.BUILDINGS[b.type].kind) : 0; };
-        const kerb = (a, b) => { const q = qs.find((o) => o.a === a && o.b === b); return !q ? 0 : q.full ? 0xffd24d : q.same ? tone(q.same) : net && q.smoke ? 0xff6a5c : 0; };
+        const kerb = (a, b) => { const q = qs.find((o) => o.a === a && o.b === b); return !q ? 0 : q.full ? 0xffd24d : q.smoke ? 0xff6a5c : 0; };
         this.floor = this.plan.floor(this.look, (a, b) => city.owns(2 * a, 2 * b), (a, b) => Math.min(1, this.look * this.plan.theme.lush + green(2 * a, 2 * b)), rim, kerb, city.def.sea && city.d.piers);
       }
       R.blit(ctx, this.floor, this.W / 2 - (this.size * TW) / 2, this.oy);
@@ -777,22 +752,15 @@
         ctx.globalAlpha = 1;
         if (own && !(city.def.sea && this.sel.c + this.sel.r > SHORE)) this.ring(ctx, ...mine, '#ffffff');
         // con cuáles se conecta
-        if (own && net) { ctx.globalAlpha = 0.75; for (const [x, y] of plant.beside(...mine)) if (city.owns(2 * x, 2 * y)) this.ring(ctx, x, y, '#7cd4ff'); ctx.globalAlpha = 1; }
+        if (own) { ctx.globalAlpha = 0.75; for (const [x, y] of plant.beside(...mine)) if (city.owns(2 * x, 2 * y)) this.ring(ctx, x, y, '#7cd4ff'); ctx.globalAlpha = 1; }
       }
 
-      // lo que va de un edificio a otro dentro de cada manzana: manos, corriente, material y humo
+      // lo que va de un edificio a otro: manos, corriente y humo
       const flows = [], flow = (from, to, what) => flows.push({ z: Math.max(depth(from), depth(to)) + 1.2, from, to, what });
-      if (net) {
+      {
         const D = R.BUILDINGS, dirty = city.d.buildings.filter((o) => city.works(o) && plant.dirty(o));
         for (const m of plant.list.filter((o) => o.on && sbNow && lens !== 'humo')) { for (const g of web.power.get(m) || []) if (sbNow === g || sbNow === m) flow(g, m, 'chispa'); for (const h of web.hands.get(m) || []) if (sbNow === h || sbNow === m) flow(h, m, 'manos'); }
         for (const q of qs) if (q.smoke && (lens === 'humo' || (mine && q.a === mine[0] && q.b === mine[1]))) { const near = plant.beside(q.a, q.b).map((o) => o.join()).concat(q.a + ',' + q.b), from = dirty.filter((o) => near.includes(plant.parcel(o.c, o.r).join())); if (from.length) q.on.filter((o) => D[o.type].beds).forEach((h, i) => flow(from[i % from.length], h, 'humo')); }
-      } else for (const q of qs) {
-        const busy = q.on.filter((o) => o.on && R.BUILDINGS[o.type].machine), kind = (k) => q.on.filter((o) => R.BUILDINGS[o.type].kind === k);
-        const home = q.on.find((o) => city.occupied(o)) || kind('casa')[0], gen = q.on.find((o) => o.type === 'generador');
-        if (q.hands) for (const m of busy) flow(home, m, 'manos');
-        if (gen) for (const m of busy) flow(gen, m, 'chispa');
-        if (q.same === 'trabajo') busy.forEach((m) => { const l = q.on, to = l[(l.indexOf(m) + 1) % l.length]; flow(m, to, Object.keys(R.MACHINES.find((o) => o.id === m.type).out)[0]); });
-        if (q.smoke) for (const h of kind('casa')) flow(kind('trabajo')[0], h, 'humo');
       }
       const domes = city.list('cupula').filter((b) => b.state === OK).map((b) => ({ z: Math.max(...plant.tilesOf(b.c >> 1, b.r >> 1).map(([c, r]) => depth({ c, r }))) + 1.5, dome: [b.c >> 1, b.r >> 1] }));
       const items = city.d.buildings.map((b) => ({ z: depth(b) + 1, b }))
@@ -852,7 +820,7 @@
         };
         const soot = this.look > 0.6 ? '#d8d4dc' : '#6c6470';
         if (b.state === BROKEN) puff('#4a4450', p.x, p.y - 6, 0.6);
-        else if (kind === 'trabajo' && b.type !== 'reactor' && b.type !== 'solar' && !(net && R.NET.WATTS[b.type] && !plant.dirty(b)) && (R.BUILDINGS[b.type].machine ? b.on : on)) {
+        else if (kind === 'trabajo' && !(R.NET.WATTS[b.type] && !plant.dirty(b)) && (R.BUILDINGS[b.type].machine ? b.on : on)) {
           const n = b.big ? 3 : R.BUILDINGS[b.type].machine ? b.lvl || 1 : 1;
           if (b.big) for (let i = 0; i < 3; i++) puff(soot, p.x + (i - 1) * 8, p.y - 28 - (i % 2) * 4, 0.36 + i * 0.07, 20);
           else for (let i = 0; i < n; i++) puff(soot, p.x - (n > 1 || ['horno', 'caldera', 'barco'].includes(b.type) ? 4 : 0) + i * 4, p.y - 14, 0.4 + i * 0.07, 16);
@@ -867,13 +835,13 @@
         else if (on && b.type === 'planta' && city.save.stock.gas > 0) puff('#f0e4ff', p.x - 3.5, p.y - 13, 0.45);
       }
       // en el plano libre, el cartel solo sale en el barrio elegido y donde el humo espanta; lo demás lo dice el color del bordillo
-      if (net && (!veil || lens === 'humo')) for (let a = 0; a < 5; a++) for (let b = 0; b < 5; b++) { const n = web.smoke[a * 5 + b] - web.clean[a * 5 + b]; if (n > 0 && city.owns(2 * a, 2 * b)) this.haze(ctx, a, b, n); }
-      if (net && mine && city.owns(this.sel.c, this.sel.r) && !qs.some((q) => q.a === mine[0] && q.b === mine[1])) this.sign(ctx, plant.quarter(...mine));
-      if (net && lens === 'humo' && veil) { for (const q of qs) this.airSign(ctx, q); }
-      else if (!veil) for (const q of qs) if (net && !(mine && q.a === mine[0] && q.b === mine[1])) { if (q.humans < 0) this.airSign(ctx, q, false); } else if (q.humans < 0 || (mine && q.a === mine[0] && q.b === mine[1])) this.sign(ctx, q);
-      if (net) this.wires(ctx, sb);
+      if ((!veil || lens === 'humo')) for (let a = 0; a < 5; a++) for (let b = 0; b < 5; b++) { const n = web.smoke[a * 5 + b] - web.clean[a * 5 + b]; if (n > 0 && city.owns(2 * a, 2 * b)) this.haze(ctx, a, b, n); }
+      if (mine && city.owns(this.sel.c, this.sel.r) && !city.sea(this.sel.c, this.sel.r)) this.airSign(ctx, plant.quarter(...mine));
+      if (lens === 'humo' && veil) { for (const q of qs) this.airSign(ctx, q); }
+      else if (!veil) for (const q of qs) if (q.humans < 0 && !(mine && q.a === mine[0] && q.b === mine[1])) this.airSign(ctx, q, false);
+      this.wires(ctx, sb);
       // máquinas: lo que acaba de salir sube, y si le falta material se ve cuál
-      if (net && (lens === 'energia' && veil)) {
+      if (lens === 'energia' && veil) {
         const src = (l, icon, col) => { for (const q of l) { const p = this.spot(q.b); this.tag(ctx, p.x, p.y - 24, `${q.to.length}/${q.cap}`, col, icon); } };
         src(web.power.src, 'rayo', '#7cd4ff'); src(web.hands.src, 'gente', '#ffd24d');
         for (const b of web.users) if (web.power.has(b) && !city.occupied(b)) { const p = this.spot(b); this.tag(ctx, p.x, p.y - 21 - p.up, 'OK', '#5cff9c', ''); }
@@ -910,8 +878,8 @@
           for (const [c, g] of [['#120c18', 0.75], [col, 0]]) { ctx.fillStyle = c; rows.forEach((l, j) => [...l].forEach((ch, i) => { if (ch === '#') ctx.fillRect(x0 + i * px - g, y + j * px - g, px + 2 * g, px + 2 * g); })); }
         };
         const PLUS = ['..#..', '..#..', '#####', '..#..', '..#..'], X = ['#...#', '.#.#.', '..#..', '.#.#.', '#...#'];
-        const q = qOf(sb), D = R.BUILDINGS, helper = (o) => city.occupied(o) || o.type === 'generador';
-        if (net) {
+        const q = qOf(sb), D = R.BUILDINGS;
+        {
           const near = plant.beside(...mine).map((o) => o.join()).concat(mine.join()), at = (o) => plant.parcel(o.c, o.r).join(), dirt = (o) => plant.dirty(o);
           for (const o of city.d.buildings) {
             if (o === sb || !city.works(sb) || !city.works(o)) continue;
@@ -919,10 +887,6 @@
             if (mates || gives(o, sb) || gives(sb, o)) mark(o, '#5cff9c', PLUS);
             else if (near.includes(at(o)) && ((dirt(o) && D[sb.type].beds && q.smoke) || (dirt(sb) && D[o.type].beds && qOf(o).smoke))) mark(o, '#ff6a5c', X);
           }
-        } else for (const o of q.on) {
-          if (o === sb || !city.works(sb)) continue;
-          if ((D[sb.type].machine && helper(o)) || (helper(sb) && D[o.type].machine)) mark(o, '#5cff9c', PLUS);
-          else if (q.smoke && [D[sb.type].kind, D[o.type].kind].sort().join() === 'casa,trabajo') mark(o, '#ff6a5c', X);
         }
         mark(sb, '#ffd24d', ['#####', '.###.', '..#..']);
       }

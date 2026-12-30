@@ -211,7 +211,7 @@ Además, drones (acero + batería), estación, reloj, acueducto, observatorio y 
 | Farolas de neón | acero + neón | Barrio | 1 servicio |
 | Jardín botánico | agua + tierra | Vida | +2 oxígeno y +1 % de atmósfera por lluvia |
 | Baños termales (Desierto) | cerámica + vapor | Barrio | 2 servicios; no se hielan |
-| Central solar (Desierto) | cable + espejo | Trabajo | Las máquinas de la ciudad dan un 20 % más; en Piedra, 15 de energía. Máximo 2 |
+| Central solar (Desierto) | cable + espejo | Trabajo | 15 de energía, sin humo. Máximo 2 |
 | Depuradora (Helada) | filtro + ladrillo | Vida | +5 agua por lluvia; no se hiela |
 | Acuario (Costa) | alga + vidrio | Barrio | 1 servicio y +3 oxígeno por lluvia |
 | Teatro de hologramas (Capital) | holograma + neón | Barrio | 3 servicios |
@@ -295,7 +295,7 @@ Desierto, Helada, Costa y Capital añaden la suya: horno de vidrio, caldera, viv
 
 | Edificio | Fusión | Coste | Efecto |
 |---|---|---|---|
-| Generador | cable + chispa | 3 bloques + 2 cable + 1 acero | En Piedra, 10 de energía; en las demás, las máquinas de su manzana dan un 50 % más |
+| Generador | cable + chispa | 3 bloques + 2 cable + 1 acero | 10 de energía |
 | Mercado | bloques + cobre | 4 bloques + 6 cobre | Servicio. Tras cada lluvia cambia 10 de lo que más sobra (desde 25) por 5 de lo que menos hay |
 | Pisos (desde el Desierto) | acero + ladrillos | 3 ladrillos + 3 acero + 3 bloques | Casa para 8 humanos |
 | Molino (desde el Desierto) | cable + ladrillos | 2 ladrillos + 1 cable + 2 acero | +3 agua por lluvia; +6 en el desierto |
@@ -303,13 +303,13 @@ Desierto, Helada, Costa y Capital añaden la suya: horno de vidrio, caldera, viv
 | Invernadero (desde la Helada) | calor + vidrio | 4 vidrio + 2 calor + 4 agua | Vale por dos huertos y no se hiela |
 | Hospital (desde la Costa) | bloques + medicina | 3 medicina + 5 bloques + 2 acero | Vale por 2 servicios y el robot se recupera de los golpes en la mitad de tiempo |
 | Barco (solo en la Costa) | cobre + sal | 5 cobre + 3 acero + 6 sal | Va en el mar, junto a algo firme: +2 coral y +4 sal por lluvia. Máximo 3 |
-| Reactor (Capital) | cable + combustible | 3 combustible + 2 cable + 4 acero | Todas las máquinas de la ciudad dan un 50 % más; en Piedra, 60 de energía. Máximo 1 |
+| Reactor (Capital) | cable + combustible | 3 combustible + 2 cable + 4 acero | 60 de energía a toda la ciudad. Máximo 1 |
 | Torre mixta (solo en la Capital) | cable + núcleo | 3 núcleos + 2 cable + 3 acero | Casa para 4 humanos y 4 máquinas a la vez |
 
-#### Manzanas conectadas ← *jugable en Piedra; si gusta, pasará a las demás*
+#### Manzanas conectadas ← *jugable en las cinco ciudades*
 
-Con las reglas de abajo, repetir una fábrica no servía de nada y cada manzana era un mundo aparte. En Piedra
-(`js/net.js`) cada manzana cuenta con lo suyo y con lo de las que tiene **al otro lado de la calle**. Al elegir una casilla, esas salen
+Antes cada manzana iba sola: los 4 colores juntos atraían gente y 4 iguales hacían un distrito. Repetir una fábrica no servía de nada y
+cada manzana era un mundo aparte. Ahora (`js/net.js`) cada manzana cuenta con lo suyo y con lo de las que tiene **al otro lado de la calle**. Al elegir una casilla, esas salen
 en azul. Las reglas tiran en sentidos contrarios: la cadena junta las fábricas, el humo aleja las casas y las manos las acercan.
 
 | Regla | Qué pasa | Cómo se ve |
@@ -337,7 +337,7 @@ en azul. Las reglas tiran en sentidos contrarios: la cadena junta las fábricas,
   mejorar a generador, pagando lo que cuesta este, sin moverlo de sitio. Reparar un generador no pide cable: averiado, apaga medio barrio.
 - *Antes* el robot atendía gratis 3 máquinas y la energía no aparecía hasta la misión 16, junto con las manos y con el mismo castigo: no se entendía.
   A las partidas de entonces se les regalan los generadores pequeños que hagan falta para que nada se quede sin energía.
-- *Más grandes, en Piedra:*
+- *Más grandes:*
 
 | Generador | Energía | Alcance | Humo | Cómo |
 |---|---|---|---|---|
@@ -345,7 +345,13 @@ en azul. Las reglas tiran en sentidos contrarios: la cadena junta las fábricas,
 | Central solar (máximo 2) | 15 | Su manzana y las de al lado | No | Desde el desierto |
 | Reactor (máximo 1) | 60 | Toda la ciudad | No | Desde la capital |
 
-- En Piedra la solar y el reactor dan energía **en vez de** su +20 % y +50 % de producto, que siguen en las demás ciudades.
+- La solar y el reactor dan energía **en vez de** su +20 % y +50 % de producto de antes.
+- **Lo propio de cada ciudad:**
+  - *Desierto:* la misión del distrito pide ahora construir la central solar y que llegue a algo.
+  - *Helada:* lo helado no gasta energía, no ayuda ni limpia. Las máquinas y los generadores no se hielan.
+  - *Costa:* las manzanas de la orilla y los muelles se conectan igual que las de tierra.
+  - *Capital:* la nave gasta 1 y la torre mixta, 2. A oscuras no se muda ninguna máquina nueva. Una nave con máquinas ayuda como una casa con gente, y el humo no le molesta.
+- El primer generador pequeño es gratis en cada ciudad.
 - *Al construir*, cada edificio avisa de lo que cambiaría en esa casilla. El consejo y «Ordénala por mí» siguen estas reglas.
 - Medido (Piedra entera, un bot, 12 partidas por fila):
 
@@ -365,49 +371,35 @@ en azul. Las reglas tiran en sentidos contrarios: la cadena junta las fábricas,
 - Con 23 edificios al azar en 28 solares (60 repartos), las máquinas dan 53 de producto por lluvia y las casas espantan gente (−1,4). Los mismos
   edificios ordenados por el juego dan 65 y atraen a 2.
 
-#### Las manzanas ← *jugable en el Desierto, la Helada, la Costa y la Capital*
+- Medido al llevar las reglas a las otras cuatro (un bot que empieza en cada ciudad, 6 partidas por casilla, mismas semillas). Lluvias de media, antes → ahora:
 
-**Una sola regla: lo que comparte manzana trabaja junto; lo de fuera no cuenta.** El terreno va en manzanas de 2 × 2 con
-calles entre ellas. Cada edificio tiene un color que dice para qué sirve, y se ve al pie del edificio, en el cartel de su
-manzana, en la lista de construir y en su ficha:
+| Lo que se recoge | Desierto | Helada | Costa | Capital |
+|---|---|---|---|---|
+| Poco | 15,8 → 12,7 | 15,2 → 18,8 | 16,3 → 21,7 | 22,3 → 17,8 |
+| Mucho | 13,2 → 8,8 | 11,8 → 15,0 | 13,8 → 16,0 | 12,7 → 13,8 |
+
+  Ninguna se atascó. En el Desierto influye el cambio de misión. En la Helada, «poco» se midió recogiendo un poco más (0,9 en vez de 0,85). Son pocas partidas y falta probarlo con personas.
+
+#### Lo común de las manzanas
+
+El terreno va en manzanas de 2 × 2 con calles entre ellas. El color al pie de cada edificio dice para qué sirve:
 
 | Color | Para qué | Edificios |
 |---|---|---|
 | Amarillo, **casas** | Donde se duerme | Vivienda, pisos, nave, torre mixta |
-| Naranja, **trabajo** | Hace material | Prensa, horno, hormigonera, vidrio, caldera, ensambladora, generador, reactor, drones, estación, barco |
+| Naranja, **trabajo** | Hace material o energía | Prensa, horno, hormigonera, vidrio, caldera, ensambladora, generadores, reactor, drones, estación, barco |
 | Verde, **vida** | Agua, aire y abrigo | Fusor, electrolizador, vivero, huerto, invernadero, molino, planta, cúpula, estufa, acueducto |
 | Morado, **barrio** | Por qué quiere venir la gente | Mural, escuela, mercado, bomberos, faro, plaza, hospital, torre láser, monumento, reloj, observatorio, puerto |
 
-| En la misma manzana | Pasa |
-|---|---|
-| Los 4 colores | +1 humano por lluvia |
-| 4 del mismo color: un **distrito** | *Vecindario* (casas): cabe uno más en cada una. *Polígono* (trabajo): sus máquinas, +50% de producto. *Pulmón verde* (vida): +2 agua, +2 oxígeno y +2% de atmósfera por lluvia. *Centro* (barrio): +2 humanos por lluvia |
-| Casa con gente y máquina: **manos** | +50% de producto |
-| Generador y máquina | +50% de producto |
-| Casa y trabajo sin nada de vida: **humo** | −1 humano por lluvia. Siempre llega al menos uno |
-
-- Lo averiado o helado no cuenta. La cúpula protege su manzana y la estufa deshiela la suya.
-- *Humanos por lluvia:* tantos como el más bajo de tres números, uno por color: sitio (casas), agua y aire (vida) y
-  atractivo (barrio). La ciudad enseña los tres y marca cuál frena; al tocarlo explica de qué sale.
-- *Producto, no prisa:* nivel 2 (+33%), nivel 3 (+67%), ingenieros (+2% cada uno, hasta +50%), escuela (+10% cada una,
-  hasta +50%) y reactor (+50%) dan producto de más y se suman. Antes daban velocidad, que no se notaba: las máquinas
-  pasan más de la mitad del tiempo paradas esperando material.
-- *Lo que se ve:* calles y bordillos; un cartel por manzana con sus colores y los humanos que atrae o espanta; de un
-  edificio a otro van las manos, la corriente, el material y el humo; la cúpula cubre las cuatro casillas.
-- *Consejo:* la ciudad dice qué manzana arreglar primero y lleva hasta la casilla. Al construir, cada edificio avisa de lo que
-  cambiaría en esa manzana, y salen antes los colores que le faltan.
+- Lo averiado o helado no cuenta. La cúpula protege su manzana y la estufa deshiela la suya; ninguna pasa la calle.
+- *Humanos por lluvia:* tantos como el más bajo de tres números: sitio (casas), agua y aire (vida) y atractivo (barrio).
+  La ciudad enseña los tres y marca cuál frena; al tocarlo explica de qué sale.
+- *Producto, no prisa:* nivel 2 (+33%), nivel 3 (+67%), ingenieros (+2% cada uno, hasta +50%) y escuela (+10% cada una,
+  hasta +50%) dan producto de más y se suman.
 - Mover es gratis. Mover sobre otro edificio los cambia de sitio.
-- *Partidas de antes:* conservan todos sus edificios. La primera vez se ofrece ordenarlos solos o a mano. La ciudad helada se
-  recoloca siempre y regala las estufas que falten, para que no se hiele nada que funcionaba. Se guarda una copia de la partida.
-- Medido (12 partidas completas de un bot por fila, ninguna atascada):
-
-| | Lluvias hasta el final | Piedra | Desierto | Helada | Costa | Capital |
-|---|---|---|---|---|---|---|
-| Reglas de antes (vecinas pegadas) | 38 | 9 | 8 | 7 | 7 | 7 |
-| Manzanas, colocando bien | 35 | 9 | 7 | 7 | 6 | 7 |
-| Manzanas, colocando al azar | 38 | 9 | 9 | 7 | 7 | 7 |
-
-  Colocar bien ahorra unas 3 lluvias; colocar mal cuesta lo mismo que antes. Falta probarlo con personas.
+- *Partidas de antes:* conservan todos sus edificios y se les regalan los generadores pequeños que falten para que nada se apague. La
+  primera vez que se entra en cada ciudad se explican las reglas y se ofrece ordenarla. En la helada se regalan también las estufas que
+  falten. Se guarda una copia de la partida.
 
 **Lo demás de la ciudad:**
 
@@ -601,8 +593,8 @@ azul pizarra en vez de negro (marrón al principio), esquinas redondas y sin tra
 
 - **El plano (`js/plan.js`) solo dice dónde se dibuja cada casilla.** Las reglas, las misiones y las partidas siguen contando
   casillas y manzanas de 2 × 2: en Piedra, cada manzana es un barrio con 4 solares, entre calles curvas y con una plaza en medio.
-- El cartel de una manzana sale al elegirla, o si el humo espanta gente. En Piedra el bordillo es dorado donde las casas tienen aire limpio y
-  rojo donde les llega humo; en las demás, dorado con los 4 colores y del color del distrito con 4 iguales.
+- El cartel de una manzana sale al elegirla, o si el humo espanta gente. El bordillo es dorado donde las casas tienen aire limpio y
+  rojo donde les llega humo.
 - Los árboles reviven en los barrios comprados y los coches vuelven con la gente cuando el mundo pasa de la mitad.
 
 - Los murales y las viviendas pintadas tienen color desde el principio: el color lo traen los humanos.
@@ -649,7 +641,7 @@ cadena durante 0,7 s en vez de 2.
   huerto, escuela y bomberos 3, mural 2.
 - **Cúpula de cristal** (4 vidrio + 2 acero): protege de los meteoritos lo que haya en su manzana.
   Ella sí se puede romper. Una vez abierta, también se construye en Piedra.
-- **9 misiones:** 40 arena → 4 vidrio → cúpula → 2 viviendas protegidas → un distrito → pisos → estación en Piedra →
+- **9 misiones:** 40 arena → 4 vidrio → cúpula → 2 viviendas protegidas → central solar → pisos → estación en Piedra →
   25% de atmósfera → 12 humanos.
 - No hay límite de tutorial: cada lluvia puede dañar hasta un tercio de los edificios.
 
@@ -854,8 +846,8 @@ dos partidas se pueden comparar de verdad: sin atmósfera, sin bodega y sin las 
 9. ✅ Mesa de fusiones y máquinas que trabajan solas, sin encargos, colas ni brazos.
 10. ✅ Las máquinas son edificios de la ciudad: humo, terreno, trenes, grandes obras y drones.
 11. ✅ Vetas: un material más por ciudad y diez edificios con efectos propios.
-12. ✅ Ciudad por manzanas: cuatro colores, distritos y consejo. Falta probarla con personas.
+12. ✅ Ciudad por manzanas, con consejos. Sus reglas de colores y distritos se cambiaron por las del punto 14.
 13. ✅ Puntos, combos y récords por ciudad y dificultad. Falta probarlos con personas.
     La lluvia de récord está pendiente de pensar (§8.1).
-14. ✅ Manzanas conectadas y fábricas grandes en Piedra. Falta probarlas con personas y, si gustan, pasarlas a las otras cuatro ciudades.
+14. ✅ Manzanas conectadas, energía y fábricas grandes en las cinco ciudades. Falta probarlas con personas.
 15. Empaquetado con Capacitor y pruebas en dispositivos reales.

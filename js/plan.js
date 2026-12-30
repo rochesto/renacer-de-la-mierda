@@ -95,9 +95,9 @@
     }
     // árboles: donde no hay solar ni calle, siempre los mismos
     plant() {
-      const rnd = R.rng(77), out = [];
-      for (let i = 0; i < 2600; i++) {
-        const u = 1 + rnd() * (this.size - 2), v = 1 + rnd() * (this.size - 2), o = this.look(u, v);
+      const rnd = R.rng(77), out = [], span = this.size + 7; // los barrios de los lados se salen del cuadro
+      for (let i = 0; i < 2600 * (span / 21.5) ** 2; i++) {
+        const u = rnd() * span - 6, v = rnd() * span - 6, o = this.look(u, v);
         if (this.wet(u, v) > -5) continue;
         if (o.ring || !o.c.real || o.d < 0.2) continue;
         const k = (o.c.a * 5 + o.c.b) * 4; if ([0, 1, 2, 3].some((q) => { const [x, y] = this.lots[k + q]; return [0, 0.3, 0.55].some((k) => u - k > x - 0.16 && u - k < x + 1.16 && v - k > y - 0.16 && v - k < y + 1.16); })) continue; // ni lo pisa ni lo tapa
@@ -115,7 +115,6 @@
       const K = R.PX, w = this.size * 2 * U, h = this.size * U, W = Math.ceil(w * K), H = Math.ceil(h * K), n = W * H, g = { w, h, W, H, d: new Float32Array(n).fill(99), s: new Float32Array(n), w1: new Float32Array(n), w2: new Float32Array(n), r: new Float32Array(n), c: new Uint8Array(n), n: new Uint8Array(n), ring: new Uint8Array(n) }, o = {}, B = 16;
       for (let y0 = 0; y0 < H; y0 += B) for (let x0 = 0; x0 < W; x0 += B) {
         const X = (i) => ((i + 0.5) / K - w / 2) / U, Y = (j) => (((j + 0.5) / K) * 2) / U, mx = X(x0 + B / 2), my = Y(y0 + B / 2), cu = (my + mx) / 2, cv = (my - mx) / 2;
-        if (cu < 0 || cv < 0 || cu > this.size || cv > this.size) continue;
         const [bu, bv] = bend(cu, cv, this.shift), near = this.cells.map((c) => [(c.u - bu) ** 2 + (c.v - bv) ** 2, c]).sort((p, q) => p[0] - q[0]).slice(0, 10).map((q) => q[1]);
         if (!near.some((c) => c.real)) continue;
         for (let j = y0; j < Math.min(H, y0 + B); j++) for (let i = x0; i < Math.min(W, x0 + B); i++) {
@@ -192,6 +191,7 @@
       const id = (a + 1) * 7 + b + 1, key = id + col; this._edge = this._edge || {}; if (this._edge[key]) return this._edge[key];
       const g = this.geo, on = (k) => g.c[k] === id && !(g.ring[k] && g.r[k] < this.ringR) && g.d[k] > -0.05 && g.d[k] < 0.1; let x0 = 1e9, x1 = 0, y0 = 1e9, y1 = 0;
       for (let j = 0, k = 0; j < g.H; j++) for (let i = 0; i < g.W; i++, k++) if (on(k)) { x0 = Math.min(x0, i); x1 = Math.max(x1, i); y0 = Math.min(y0, j); y1 = Math.max(y1, j); }
+      if (x1 < x0) return null; // en el mar no hay acera
       const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = x1 - x0 + 1; c.height = y1 - y0 + 1; x.fillStyle = col;
       for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) if (on(j * g.W + i)) x.fillRect(i - x0, j - y0, 1, 1);
       return (this._edge[key] = { img: c, x: x0 / R.PX, y: y0 / R.PX });
@@ -277,7 +277,7 @@
   // ---------- los planos dibujados ----------
   // La plaza está en un cruce del centro, distinto en cada ciudad
   const DRAWN = {
-    piedra: () => new FreePlan({ id: 'piedra', size: 23.5, plaza: [13.7, 13.7], ring: 1.75, cells: `
+    piedra: () => new FreePlan({ id: 'piedra', size: 31, plaza: [13.7, 13.7], ring: 1.75, cells: `
       -1.2,1.19 -1,3.64 -1.22,7.05 -0.54,9.96 -1.16,16.57 -1.46,19.64 0.39,23.41
       2.87,-1.16 3.28,4.17 2.09,7.8 2.61,12.87 2.48,16.32 3.2,19.96 4.65,23.88
       5.79,-0.87 9.49,0.79 8.03,5.27 9.99,10.03 8.52,17.8 7.61,21.79 12.01,29.19
@@ -298,7 +298,7 @@
       21.61,-6.12 23.46,-5.65 22.86,-3.21 24.66,-2.59 18.91,1.29 21.08,1.43 18.9,2.38 19.95,2.36
       19.74,5.48 21.31,4.69 19.11,6.76 21.33,6.42 19.47,12.64 20.55,12.62 18.5,13.69 21.07,14.59
       18.4,18.35 20.03,16.81 18.67,20.2 19.78,19.83` }),
-    desierto: () => new FreePlan({ id: 'desierto', size: 23.5, shift: 11, plaza: [13.7, 9.8], ring: 1.75, cells: `
+    desierto: () => new FreePlan({ id: 'desierto', size: 27.5, shift: 11, plaza: [13.7, 9.8], ring: 1.75, cells: `
       0.26,-0.22 -0.61,3.2 -1.13,9.58 -1.63,8.89 2.75,15.51 -0.01,22.5 1.24,24.74
       4.08,-0.52 1.35,3.42 4.42,8.36 0.59,11.45 0.73,18.76 3.98,20.05 2.53,26.4
       8.27,0.13 7.32,2.23 6.68,8.04 5.74,11.48 5.76,16.56 7.22,22.94 5.89,26.61
@@ -319,7 +319,7 @@
       16.34,-6.73 20.11,-3.4 16.99,-3.28 18.19,-1.83 18.66,3.29 19.86,3.41 19.07,5.12 20.24,5.2
       21.72,9.25 23.42,10.25 21.14,11.09 23.55,11.88 16.43,8.62 19.01,8.31 16.89,11.23 18.88,9.63
       18.92,18.31 19.98,18.01 19.12,19.39 20.18,19.74` }),
-    helada: () => new FreePlan({ id: 'helada', size: 23.5, shift: 23, plaza: [9.8, 13.7], ring: 1.75, cells: `
+    helada: () => new FreePlan({ id: 'helada', size: 31, shift: 23, plaza: [9.8, 13.7], ring: 1.75, cells: `
       0.73,-0.22 -0.4,3.28 -0.38,7.86 -2.86,9.89 -1.64,20.34 -2.47,9.77 -1.06,25.86
       4,0.44 4.17,3.7 3.17,8.81 3.43,13.97 0.57,16.58 2.45,22.2 2.57,24.25
       8.1,-0.58 7.16,2.45 7.6,7.58 7.22,10.35 6.1,17.03 7.41,23.3 7.22,25.48

@@ -2,7 +2,8 @@
 // Antes la ciudad tenía 6 × 6 casillas y las máquinas estaban en el taller: con colas y brazos, y luego solas.
 // save.map dice cómo es la partida: 2, con las máquinas en la ciudad; 3, además con vetas y sus edificios; 4, por manzanas;
 // 5, con la casa como primera construcción; 6, con las manzanas de Piedra conectadas (js/net.js);
-// 7, con la energía también en las casas y los parques, y sin el robot atendiendo máquinas.
+// 7, con la energía también en las casas y los parques, y sin el robot atendiendo máquinas;
+// 8, con las reglas de Piedra en las cinco ciudades.
 (function () {
   const R = (window.R = window.R || {});
 
@@ -75,7 +76,7 @@
       for (const [c, r] of free()) {
         const b = { type, c, r, state: 'ok' };
         d.buildings.push(b);
-        const v = plant.appeal * 10 + plant.quarterOf(b).kinds.length * 3 - Math.abs(c - 4.5) - Math.abs(r - 4.5);
+        const v = plant.appeal * 10 - Math.abs(c - 4.5) - Math.abs(r - 4.5);
         d.buildings.pop();
         if (!best || v > best.v) best = { v, b };
       }
@@ -110,18 +111,25 @@
 
   // deja la partida como las de ahora. Si ya se había jugado, save.note cuenta qué ha cambiado
   R.migrate = function (save) {
-    if (save.map === 7) return;
+    if (save.map === 8) return;
     const was = save.map;
-    if (was !== 5 && was !== 6) { if (was === 2) addMissions(save); else if (was !== 3 && was !== 4) toCity(save); }
-    newOrder(save, was === 6 ? JOINED : was === 5 ? COLORS : BEFORE);
-    save.map = 7;
+    if (was !== 7) {
+      if (was !== 5 && was !== 6) { if (was === 2) addMissions(save); else if (was !== 3 && was !== 4) toCity(save); }
+      newOrder(save, was === 6 ? JOINED : was === 5 ? COLORS : BEFORE);
+    }
+    save.map = 8;
     if (!(save.runs > 0)) return;
-    const note = (save.note = save.note || {}), { city } = piedraOf(save);
-    if (city && Array.isArray(city.buildings) && city.buildings.length > 2) { if (was !== 6) note.net = true; else note.power = 0; }
-    const gifts = powerUp(save); if (note.power !== undefined) note.power = gifts;
-    if (was === 6 || was === 5 || was === 4) return;
-    if (was !== 3) note.veins = true;
-    note.blocks = toBlocks(save);
+    const note = (save.note = save.note || {}), older = ![7, 6, 5, 4].includes(was);
+    if (older) { if (was !== 3) note.veins = true; note.blocks = toBlocks(save); }
+    // joined: las ciudades que estrenan reglas y cuántos generadores se les regalan. Piedra ya las tenía en la 6
+    const joined = {};
+    if (note.net) { joined.piedra = note.power || 0; delete note.net; } // de la 7, sin haberlo visto
+    eachCity(save, (city, plant) => {
+      if (city.id === 'piedra' && was === 7) return;
+      const big = city.d.buildings.length > 2, n = powerUp(city, plant);
+      if (city.id === 'piedra' && was === 6) { if (big) note.power = n; } else if (big) joined[city.id] = n;
+    });
+    note.joined = joined;
   };
 
   // ---------- por manzanas ----------
@@ -136,30 +144,29 @@
     }
   }
   // Antes el robot atendía tres máquinas y las casas no gastaban energía: se regalan los generadores que falten para que nada se apague
-  function powerUp(save) {
+  function powerUp(city, plant) {
     let n = 0;
-    eachCity(save, (city, plant) => {
-      if (!plant.net) return;
-      if (city.d.buildings.length) city.d.lit = true;
-      const l = city.d.buildings, tiles = () => { const q = []; for (let c = 0; c < city.n; c++) for (let r = 0; r < city.n; r++) if (city.owns(c, r) && !city.at(c, r)) q.push([c, r]); return q; };
-      const fed = () => plant.dark.reduce((k, b) => k - plant.uses(b), 0);
-      // lo averiado también cuenta: al repararlo tiene que haber energía
-      const off = l.filter((b) => b.state !== 'ok').map((b) => [b, b.state]); for (const [b] of off) b.state = 'ok';
-      for (let i = 0; i < 20 && plant.dark.length; i++) {
-        const was = fed(); let best = null;
-        for (const [c, r] of tiles()) { l.push({ type: 'dinamo', c, r, state: 'ok' }); const v = fed(); l.pop(); city.version++; if (v > was && (!best || v > best[0])) best = [v, c, r]; }
-        if (!best) { // sin sitio cerca, se regala un terreno
-          const w = plant.dark[0], [a, b] = plant.parcel(w.c, w.r), t = plant.beside(a, b).find(([x, y]) => plant.canClear(x, y)) || [...Array(25).keys()].map((k) => [Math.floor(k / 5), k % 5]).find(([x, y]) => plant.canClear(x, y));
-          if (!t) break;
-          city.d.land.push(t.join()); continue;
-        }
-        l.push({ type: 'dinamo', c: best[1], r: best[2], state: 'ok' }); city.version++; n++;
+    const l = city.d.buildings, tiles = () => { const q = []; for (let c = 0; c < city.n; c++) for (let r = 0; r < city.n; r++) if (city.owns(c, r) && !city.sea(c, r) && !city.at(c, r)) q.push([c, r]); return q; };
+    if (l.length) city.d.lit = true;
+    const fed = () => plant.dark.reduce((k, b) => k - plant.uses(b), 0);
+    // lo averiado también cuenta: al repararlo tiene que haber energía
+    const off = l.filter((b) => b.state !== 'ok').map((b) => [b, b.state]); for (const [b] of off) b.state = 'ok';
+    city.version++;
+    for (let i = 0; i < 40 && plant.dark.length; i++) {
+      const was = fed(); let best = null;
+      for (const [c, r] of tiles()) { l.push({ type: 'dinamo', c, r, state: 'ok' }); const v = fed(); l.pop(); city.version++; if (v > was && (!best || v > best[0])) best = [v, c, r]; }
+      if (!best) { // sin sitio cerca, se regala un terreno
+        const w = plant.dark[0], [a, b] = plant.parcel(w.c, w.r), t = plant.beside(a, b).find(([x, y]) => plant.canClear(x, y)) || [...Array(25).keys()].map((k) => [Math.floor(k / 5), k % 5]).find(([x, y]) => plant.canClear(x, y));
+        if (!t) break;
+        city.d.land.push(t.join()); continue;
       }
-      for (const [b, st] of off) b.state = st;
-    });
+      l.push({ type: 'dinamo', c: best[1], r: best[2], state: 'ok' }); city.version++; n++;
+    }
+    for (const [b, st] of off) b.state = st;
+    city.version++;
     return n;
   }
-  R.powerUp = powerUp;
+  R.powerUp = (save) => eachCity(save, powerUp);
   // Antes una estufa calentaba las 8 casillas de alrededor y ahora solo su manzana: se regalan las que falten
   // y se colocan bien, para que siga funcionando todo lo que funcionaba.
   function toBlocks(save) {
@@ -185,11 +192,9 @@
     const rnd = (k) => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return Math.floor((seed / 0x80000000) * k); };
     const worth = () => {
       let v = 0;
-      if (plant.net) {
-        for (const q of plant.quarters) v += q.humans * 10 + (q.homes ? Math.min(3, q.clean - q.dirt) * 0.5 : 0);
-        for (const b of plant.list) v += (plant.web.hands.has(b) ? 1.5 : 0) + 1.2 * Math.min(6, plant.chainOf(b)) + (b.big ? 0 : 0.4 * Math.min(3, plant.mates(b).length));
-        for (const b of plant.web.users) v += plant.served(b) ? 6 * plant.uses(b) : 0;
-      } else for (const q of plant.quarters) v += q.humans * 10 + q.kinds.length * 0.5 + (q.same ? 5 : 0) + (q.hands || q.power || q.same === 'trabajo' ? 2 * q.on.filter((o) => D[o.type].machine).length : 0);
+      for (const q of plant.quarters) v += q.humans * 10 + (q.homes ? Math.min(3, q.clean - q.dirt) * 0.5 : 0);
+      for (const b of plant.list) v += (plant.web.hands.has(b) ? 1.5 : 0) + 1.2 * Math.min(6, plant.chainOf(b)) + (b.big ? 0 : 0.4 * Math.min(3, plant.mates(b).length));
+      for (const b of plant.web.users) v += plant.served(b) ? 6 * plant.uses(b) : 0;
       v += 4 * Math.min(city.room('beds', true), city.pop); // que nadie se quede sin casa
       for (const b of l) v += (city.frozen(b) ? 0 : 16) + (D[b.type].beds && city.covered(b) ? 2 : 0) + (city.def.peace && D[b.type].beds && city.mixed(b) ? 1 : 0);
       return v;
