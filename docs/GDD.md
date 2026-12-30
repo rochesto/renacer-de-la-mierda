@@ -525,6 +525,31 @@ se pagan una vez en el Taller y son para siempre.
 Medición (12 partidas de un bot): la primera llega en las lluvias 3–6 y luego cae una por
 lluvia, más o menos. La quinta queda para después del tutorial. El Laboratorio puede activarlas gratis.
 
+### 3.7 Brazos y habilidades del robot ← *en prueba, solo en el Laboratorio*
+
+El robot deja de mejorar al acabar Piedra: las cinco mejoras de arriba se abren con 12 humanos y se pagan con materiales de allí. La idea es que
+gane algo en cada ciudad. Antes de montar esa progresión se prueban tres cosas en una **lluvia de prueba**, que se juega con una copia de la partida: no
+gasta, no guarda material, no daña la ciudad y no cuenta para misiones, logros ni récords. Las últimas 8 marcas quedan en una tabla para comparar.
+
+| En prueba | Cómo va |
+|---|---|
+| **Pala** (en vez del tirachinas) | Lo que cae rebota al tocarla. Sale hacia el lado de la pala en el que da, y más tumbado si el robot corre. Al romper algo, la piedra vuelve a rebotar; si se devuelve otra vez conserva el combo, aguanta un golpe más y corre un 6% más (hasta 5 seguidos). El metal atraviesa y el gas, el hielo, la sal y el satélite hacen lo suyo al primer golpe. No hay cámara lenta. Tarda 0,3 s entre golpe y golpe, y ahí lo mediano y lo grande aturden |
+| **Impulso** | Gesto rápido de lado: 0,2 s a toda velocidad, sin recibir golpes, y rompe lo pequeño y lo mediano que toca. Vuelve en 2 s. No sale con algo atrapado |
+| **Tiro dirigido** | Durante 1,3 s, lo lanzado se curva hacia donde se mueve el dedo. Con el tirachinas, el tiempo va mientras tanto al 55%; el robot también sigue al dedo |
+
+Medición (mediana de 20 lluvias de un bot por fila, reacción de 0,35 s, sin mejoras, Normal, 0% de atmósfera; no sabe usar el tiro dirigido):
+
+| Con | Piedra: material · puntos · combo | Capital: material · puntos · combo |
+|---|---|---|
+| Tirachinas | 120 (llena) · 6.583 · 11 | 120 · 17.073 · 23 |
+| Pala | 81 · 6.181 · 11 | 120 · 14.239 · 23 |
+| Pala + Impulso | 87 · 6.983 · 13 | — |
+
+La Pala da menos material en Piedra con puntos parecidos. Son pocas lluvias y un bot no dice si divierte: eso hay que probarlo con el dedo.
+
+**Si gustan**, la propuesta es repartirlos: la Pala al terminar Piedra, el Impulso en el Desierto, y los niveles de las mejoras con materiales de cada ciudad.
+Faltan por probar la Honda (lo atrapado gira alrededor), el Cargador (guarda hasta 3) y la Onda (empuja hacia arriba lo cercano). Los récords tendrían que ir por brazo.
+
 ## 4. Materiales
 
 | Meteorito | Material que deja al romperlo del todo |

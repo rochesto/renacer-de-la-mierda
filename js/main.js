@@ -99,7 +99,7 @@
   // ---------- estado ----------
   let state = 'title';
   let game = null;
-  const SCREENS = ['title', 'results', 'taller', 'gesture', 'ciudad', 'final', 'novedades', 'pausa', 'logros'];
+  const SCREENS = ['title', 'results', 'taller', 'gesture', 'ciudad', 'final', 'novedades', 'pausa', 'logros', 'trial'];
   // mejoras del robot: las compradas y, para probar, las del Laboratorio
   function activeUpgrades() {
     const out = {};
@@ -275,10 +275,64 @@
     });
   }
 
+  // ---------- lluvia de prueba: brazos y habilidades del Laboratorio ----------
+  // se juega con una copia de la partida, que se tira al acabar. settings.trials guarda las últimas marcas, para comparar
+  const armNow = () => (R.ARMS[save.settings.arm] ? save.settings.arm : 'pala');
+  const skillsNow = () => { const o = save.settings.skills || {}; return Object.fromEntries(Object.keys(R.SKILLS).map((k) => [k, o[k] !== false])); };
+  const armName = (t) => R.ARMS[t.arm].name + Object.keys(R.SKILLS).filter((k) => t.skills[k]).map((k) => ' + ' + R.SKILLS[k].name).join('');
+  const trialList = () => (Array.isArray(save.settings.trials) ? save.settings.trials : []).filter((t) => t && R.ARMS[t.arm] && t.skills);
+  const trialTable = () => { const l = trialList(); return !l.length ? '' : `<table><tr><th>Con</th><th>Puntos</th><th>Combo</th><th>Material</th><th>Golpes</th></tr>${l.map((t) => `<tr><td>${armName(t)}</td><td>${points(+t.pts || 0)}</td><td>x${+t.combo || 0}</td><td>${+t.load || 0}</td><td>${+t.hits || 0}</td></tr>`).join('')}</table>`; };
+  function startTrial() {
+    R.audio.init();
+    const z = rainZoom(), s = JSON.parse(JSON.stringify(save)), town = new R.City(s), arm = armNow(), skills = skillsNow();
+    new R.Plant(s, town);
+    H = computeH(); sizeCanvas(z);
+    state = 'rain'; countT = 0;
+    showOnly(null);
+    R.setPaint(gifts());
+    game = new R.Rain(Math.round(W * z), Math.round(H * z), {
+      zoom: z, atm: totalAtm(), look: lookNow(), city: town, townMax: 1, upgrades: activeUpgrades(), control: 'tiro', mode: mode(), piece: null, record: null,
+      tips: save.settings.trialTips || (save.settings.trialTips = {}), arm, skills,
+      onEnd: (res) => showTrial(res, { arm, skills }),
+    });
+  }
+  function showTrial(res, t) {
+    state = 'trial';
+    const now = Object.assign({ pts: res.score ? res.score.total : 0, combo: res.combo, load: res.load, hits: res.stats.hits }, t);
+    save.settings.trials = [now].concat(trialList()).slice(0, 8); persist();
+    $('tr-arm').textContent = armName(t);
+    $('tr-res').innerHTML = `<b>${points(now.pts)}</b> puntos · combo x${now.combo}<br>${now.load} de material · ${now.hits} golpe${now.hits === 1 ? '' : 's'}` +
+      (t.arm === 'pala' ? `<br>${many(res.stats.bats, 'rebote', 'rebotes')}` + (res.stats.rally ? ` · hasta ${res.stats.rally + 1} seguidos con la misma piedra` : '') : '') + (t.skills.impulso ? `<br>${many(res.stats.dashes, 'impulso', 'impulsos')}` : '');
+    $('tr-all').innerHTML = '<b>Tus últimas pruebas</b>' + trialTable();
+    $('tr-swap').textContent = 'Probar con ' + (t.arm === 'pala' ? 'Tirachinas' : 'Pala');
+    showOnly('trial');
+  }
+  function refreshArms() {
+    for (const el of $('arm-list').children) el.setAttribute('aria-pressed', el.dataset.arm === armNow());
+    $('arm-text').textContent = R.ARMS[armNow()].text;
+    for (const el of $('skill-list').querySelectorAll('input')) el.checked = skillsNow()[el.dataset.k];
+    $('trial-last').innerHTML = trialTable();
+  }
+  for (const [id, a] of Object.entries(R.ARMS)) {
+    const el = document.createElement('button');
+    el.className = 'mini'; el.textContent = a.name; el.dataset.arm = id;
+    el.addEventListener('click', () => { save.settings.arm = id; persist(); refreshArms(); });
+    $('arm-list').appendChild(el);
+  }
+  for (const [k, u] of Object.entries(R.SKILLS)) {
+    const l = document.createElement('label');
+    l.innerHTML = `<input type="checkbox" data-k="${k}"> <span><b>${u.name}.</b> ${u.text}</span>`;
+    l.querySelector('input').addEventListener('change', (e) => { save.settings.skills = Object.assign(skillsNow(), { [k]: e.target.checked }); persist(); refreshArms(); });
+    $('skill-list').appendChild(l);
+  }
+  for (const id of ['btn-trial', 'tr-again']) $(id).addEventListener('click', startTrial);
+  $('tr-swap').addEventListener('click', () => { save.settings.arm = armNow() === 'pala' ? 'tiro' : 'pala'; persist(); startTrial(); });
+  $('tr-menu').addEventListener('click', showTitle);
+
   function showTitle() {
     state = 'title';
     showOnly('title');
-    refreshStock(); refreshTest(); refreshPiece(); refreshRecord(); checkWins(); refreshWins();
+    refreshStock(); refreshTest(); refreshPiece(); refreshRecord(); checkWins(); refreshWins(); refreshArms();
     refreshCycles();
     startDemo();
   }
@@ -1460,7 +1514,7 @@
     updateMusic();
     if (cycleT >= 0) cycleT += dt;
     uiT += dt;
-    if (uiT > 0.25) { uiT = 0; if (state !== 'rain') { refreshMissions(); if (++winT % 4 === 0) checkWins(); showFeat(); } else hideFeat(); }
+    if (uiT > 0.25) { uiT = 0; if (state !== 'rain' && state !== 'trial') { refreshMissions(); if (++winT % 4 === 0) checkWins(); showFeat(); } else hideFeat(); }
     requestAnimationFrame(frame);
   }
 
@@ -1472,7 +1526,7 @@
   refreshTest();
   refreshPiece();
   refreshCycles();
-  refreshMissions(); checkWins(); refreshWins();
+  refreshMissions(); checkWins(); refreshWins(); refreshArms();
   requestAnimationFrame(frame);
 
   // botón o gesto «atrás» del móvil (lo llama la app). Devuelve false si no hay adónde volver: la app se cierra.

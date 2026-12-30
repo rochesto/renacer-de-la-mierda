@@ -447,3 +447,16 @@ h3 { margin: 0; font-size: 17px; color: var(--title); }
 .feat .m-p { margin-top: 5px; }
 @keyframes logro { from { transform: scale(0.6); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { #logro { animation: none; } }
+
+/* lluvia de prueba (Laboratorio) */
+#arm-list button[aria-pressed=true] { background: var(--accent); border-color: var(--accentd); }
+#arm-list button { background: var(--card); border-color: var(--edge); }
+#skill-list label { display: flex; gap: 8px; align-items: flex-start; margin: 6px 0; font-size: 12.5px; line-height: 1.35; }
+#btn-trial { margin: 4px 0 8px; }
+#tr-res { width: 100%; max-width: 340px; background: var(--card); border: 2px solid var(--edge); padding: 10px 14px; font-size: 14px; line-height: 1.6; }
+#tr-res b { font-size: 24px; color: var(--title); }
+#tr-all { width: 100%; max-width: 340px; font-size: 12px; }
+#trial-last table, #tr-all table { width: 100%; border-collapse: collapse; margin-top: 4px; }
+#trial-last th, #tr-all th { color: var(--soft); font-weight: normal; }
+#trial-last :is(td, th), #tr-all :is(td, th) { padding: 3px 2px; border-bottom: 1px solid var(--hi); text-align: right; }
+#trial-last tr > :first-child, #tr-all tr > :first-child { text-align: left; }

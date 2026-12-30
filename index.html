@@ -81,6 +81,13 @@
 
       <details id="lab">
         <summary>Laboratorio (pruebas de diseño)</summary>
+        <p><b>Brazos y habilidades nuevas</b></p>
+        <p class="small">Juega una lluvia de prueba en tu ciudad. No gasta ni guarda nada en tu partida.</p>
+        <div id="arm-list" class="cities"></div>
+        <p id="arm-text" class="small"></p>
+        <div id="skill-list"></div>
+        <button id="btn-trial" class="mini">Probar una lluvia</button>
+        <div id="trial-last" class="small"></div>
         <p><b>Partidas de prueba</b></p>
         <p class="small">Empieza en:</p>
         <div id="test-cities" class="cities"></div>
@@ -111,6 +118,16 @@
         <button id="btn-again" class="ghost">Otra lluvia</button>
         <button id="btn-menu" class="ghost">Menú</button>
       </div>
+    </section>
+
+    <section id="trial" class="screen hidden">
+      <h2>LLUVIA DE PRUEBA</h2>
+      <p id="tr-arm" class="lore"></p>
+      <div id="tr-res"></div>
+      <div id="tr-all"></div>
+      <p class="small">Nada de esto se ha guardado en tu partida.</p>
+      <button id="tr-again" class="big">Otra vez</button>
+      <div class="actions"><button id="tr-swap" class="ghost"></button><button id="tr-menu" class="ghost">Menú</button></div>
     </section>
 
     <section id="taller" class="panel hidden">
