@@ -795,6 +795,25 @@ aplasta mucho menos material (§3.1).
 - ¿Cuánto daño es demasiado? (Ver §3.4: evitar que una mala lluvia borre varias sesiones.)
 - ¿Hay fallo o derrota? Ahora mismo no: solo rindes más o menos.
 
+### 8.0 Logros ← *jugable en el prototipo*
+
+24 logros con hasta tres estrellas cada uno (70 en total), en el menú (`js/logros.js`). Cada estrella pide más de lo mismo y la ficha enseña
+cuánto falta. No dan material ni ventajas: son para proponer otras formas de jugar.
+
+| Grupo | Logros (lo que piden sus estrellas) |
+|---|---|
+| Lluvia | Combo (8, 15, 25) · puntos (5.000, 12.000, 25.000) · lluvias sin golpes, sin material aplastado y en Difícil (1, 5, 15) · material recogido (1.000, 5.000, 15.000) · centinelas (1, 6, 15) · lluvias (10, 30, 60) |
+| Taller | Elementos (15, 45, todos) · piezas del robot (1, 6, todas) · materiales de las vetas (1, 3, 5) · mejoras del robot (1, 3, 5) |
+| Ciudad | Humanos entre todas (12, 50, 100) · atmósfera (25, 50, 100 %) · energía gastada sin que falte (10, 25, 45) · cadena (3, 4, 6) · fábricas grandes (1, 3, 6) · manzanas de aire limpio (1, 2, 4) · edificios (15, 30, 50) · terrenos (1, 6, 15) |
+| El mundo | Ciudades terminadas (1, 3, 5) · estaciones (1, 2, 4) · grandes obras (1, 2, 4) · el monumento a la paz (1) |
+
+- Se guarda lo máximo que se ha llegado a tener, así que una estrella no se pierde aunque se rompa algo.
+- El rótulo es pequeño, no sale durante la lluvia ni el tutorial, espera al de la misión y junta varios logros en uno.
+- Las partidas de antes reciben de golpe lo ya ganado. Lo que no se apuntaba (golpes, material aplastado, Difícil, material total) empieza de cero, y las
+  metas que miran las calles (energía, cadenas, aire limpio) se comprueban al entrar en cada ciudad.
+- En las partidas de prueba no hay logros, y las ayudas del Laboratorio no suman en los de la lluvia, salvo en el de lluvias jugadas y el de centinelas.
+- Los números de las estrellas son una primera propuesta, sacada de las mediciones de los récords. Falta verlos con personas.
+
 ### 8.1 Pendiente de pensar: lluvia de récord
 
 Un modo aparte, solo para puntuar. **No está decidido ni empezado**: es la opción que quedó fuera al hacer los puntos (§3.1).
@@ -850,4 +869,5 @@ dos partidas se pueden comparar de verdad: sin atmósfera, sin bodega y sin las 
 13. ✅ Puntos, combos y récords por ciudad y dificultad. Falta probarlos con personas.
     La lluvia de récord está pendiente de pensar (§8.1).
 14. ✅ Manzanas conectadas, energía y fábricas grandes en las cinco ciudades. Falta probarlas con personas.
-15. Empaquetado con Capacitor y pruebas en dispositivos reales.
+15. ✅ Logros con estrellas (§8.0). Falta ajustar las metas con personas.
+16. Empaquetado con Capacitor y pruebas en dispositivos reales.

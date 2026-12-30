@@ -35,6 +35,7 @@ Prototipo jugable de las fases de **Lluvia**, **Taller** y **Ciudad**, sin motor
 - **Regalos**: al terminar cada ciudad, los humanos pintan algo en el robot, y se queda.
 - **Mejoras del robot**: cinco, que se abren al crecer la población y se pagan en el Taller.
 - **Aspecto que cambia**: el mundo pasa de ruinas oxidadas a una ciudad limpia y verde según avanzas.
+- **Logros**: 24, con hasta tres estrellas cada uno, en el menú. Las partidas de antes reciben los que ya se habían ganado.
 - **Laboratorio** en el menú: deslizadores de atmósfera extra y de aspecto, mejoras del robot y el escudo original, para probar el
   riesgo principal del diseño. Cada partida guarda sus unidades por minuto.
 
@@ -101,6 +102,7 @@ js/audio.js     efectos sintetizados con WebAudio
 js/music.js     la música: un tema por ciudad, por capas
 js/fx.js        efectos de romper y recoger (solo dibujo y sonido)
 js/score.js     puntos, combos y récords de la lluvia
+js/logros.js    los logros: qué piden, cuánto se lleva y las estrellas
 js/rain.js      la fase de Lluvia (reglas, física, dibujo)
 js/workshop.js  las recetas de las máquinas y las reglas de los gestos
 js/plant.js     las máquinas de la ciudad: trabajo, niveles y mover edificios

@@ -99,7 +99,7 @@
   // ---------- estado ----------
   let state = 'title';
   let game = null;
-  const SCREENS = ['title', 'results', 'taller', 'gesture', 'ciudad', 'final', 'novedades', 'pausa'];
+  const SCREENS = ['title', 'results', 'taller', 'gesture', 'ciudad', 'final', 'novedades', 'pausa', 'logros'];
   // mejoras del robot: las compradas y, para probar, las del Laboratorio
   function activeUpgrades() {
     const out = {};
@@ -149,14 +149,49 @@
   // el rótulo de misión completa. Espera a que acabe el tutorial y no sale en mitad de la lluvia; varias a la vez van juntas
   let feats = [], featT = 0;
   function showFeat() {
-    if (!feats.length || state === 'rain' || !$('logro').classList.contains('hidden') || $('app').classList.contains('guided')) return;
+    if (!(feats.length || wins.length) || state === 'rain' || state === 'logros' || !$('logro').classList.contains('hidden') || $('app').classList.contains('guided')) return;
+    if (!feats.length) return showWins();
     const l = feats.splice(0), m = story.mission, box = $('logro');
+    box.classList.remove('win');
     $('logro-t').textContent = l.length > 1 ? `¡${l.length} misiones completas!` : '¡Misión completa!';
     $('logro-l').innerHTML = l.slice(-3).map((q) => `<div>✓ ${q.text.split(/: |\. /)[0]}</div>`).join('');
     $('logro-n').textContent = m ? `Siguiente: ${m.text}` : '¡Has terminado todas las de esta ciudad!';
     box.classList.remove('hidden');
     clearTimeout(featT); featT = setTimeout(hideFeat, 4200);
   }
+  // ---------- logros (js/logros.js) ----------
+  // no cuentan en las partidas de prueba. El rótulo es pequeño y sale después del de la misión; varios a la vez van juntos
+  let wins = [], winT = 0;
+  function checkWins() {
+    if (mine) return;
+    const old = !save.feats && save.runs > 0, got = R.checkFeats(save, city, plant); // old: partida de antes de que hubiera logros
+    if (!got.length) return;
+    if (old) wins = [null]; else wins = wins.filter((f) => !got.includes(f)).concat(got);
+    persist();
+    if (state === 'title') refreshWins();
+  }
+  const starsOf = (f) => { const n = R.featStars(save, f); return `<span class="stars" role="img" aria-label="${n} de ${f.steps.length} estrellas">${'★'.repeat(n)}<i>${'★'.repeat(f.steps.length - n)}</i></span>`; };
+  function showWins() {
+    const l = wins.splice(0), box = $('logro'), all = R.featTotal(save);
+    $('logro-t').textContent = !l[0] ? 'Ahora hay logros' : l.length > 1 ? `¡${l.length} logros!` : '¡Logro!';
+    $('logro-l').innerHTML = !l[0] ? `<div>Por lo que ya has hecho tienes ${all.got} de ${all.all} estrellas</div>` : l.slice(0, 3).map((f) => `<div>${starsOf(f)} ${f.name}</div>`).join('') + (l.length > 3 ? `<div>y ${l.length - 3} más</div>` : '');
+    $('logro-n').textContent = l[0] && l.length === 1 ? l[0].text(l[0].goals[R.featStars(save, l[0]) - 1]) : 'Míralos en el menú.';
+    box.classList.add('win'); box.classList.remove('hidden'); R.audio.play('catch');
+    clearTimeout(featT); featT = setTimeout(hideFeat, 3600);
+  }
+  function refreshWins() { const n = R.featTotal(save); $('btn-logros').classList.toggle('hidden', !!mine); $('btn-logros').innerHTML = `<i>★</i> Logros: ${n.got} de ${n.all}`; }
+  function showLogros() {
+    checkWins(); wins = []; hideFeat(); state = 'logros';
+    const n = R.featTotal(save);
+    $('l-sum').innerHTML = `<b>★ ${n.got} de ${n.all}</b><br>Una estrella ganada no se pierde.`;
+    $('l-list').innerHTML = R.FEATS.map(([name, l]) => `<h3>${name}</h3>` + l.map((f) => {
+      const goals = f.goals, k = R.featStars(save, f), end = k === goals.length, goal = goals[Math.min(k, goals.length - 1)], v = Math.min(goal, R.featValue(save, f));
+      return `<div class="feat${end ? ' end' : ''}"><div><b>${f.name}</b>${starsOf(f)}</div><p>${f.text(goal)}</p>${end ? '' : `<div class="m-p"><span><s style="width:${(100 * v) / goal}%"></s></span><b>${points(v)}/${points(goal)}</b></div>`}</div>`;
+    }).join('')).join('');
+    showOnly('logros'); $('logros').scrollTop = 0;
+  }
+  $('btn-logros').addEventListener('click', () => { R.audio.init(); R.audio.play('shield'); showLogros(); });
+  $('l-ok').addEventListener('click', () => { R.audio.play('shield'); showTitle(); });
   function hideFeat() { clearTimeout(featT); $('logro').classList.add('hidden'); }
   function refreshMissions() {
     const got = story.check();
@@ -243,7 +278,7 @@
   function showTitle() {
     state = 'title';
     showOnly('title');
-    refreshStock(); refreshTest(); refreshPiece(); refreshRecord();
+    refreshStock(); refreshTest(); refreshPiece(); refreshRecord(); checkWins(); refreshWins();
     refreshCycles();
     startDemo();
   }
@@ -260,6 +295,7 @@
     showScore(res, res.score && !labHelp() ? R.setRecord(save, city.id, mode(), res.score.total, res.combo) : null);
     for (const m of R.MATS) { save.stock[m] += res.cargo[m]; story.add(m, res.cargo[m]); }
     story.add('amigo', res.stats.friends);
+    if (!labHelp()) R.tallyRain(save, res, mode());
     const ups = Object.keys(activeUpgrades());
     const perMin = res.time > 0 ? Math.round((res.load / res.time) * 60) : 0;
     save.history.unshift({ ctl: control() === 'tiro' ? R.MODES[mode()].name.toLowerCase() : 'escudo', atm: Math.round(res.atm * 100), ups: ups.join(','), load: res.load, perMin, combo: res.combo, pts: res.score ? res.score.total : 0 });
@@ -922,8 +958,8 @@
   function useSave(s) {
     save = s; fixSave(); fusion = new R.Fusion(save); city = new R.City(save); plant = new R.Plant(save, city);
     clearTable(); tab = 'mesa';
-    story = new R.Story(save, city); track(); justDone = []; missionKey = ''; feats = []; hideFeat(); cycleT = -1; refreshCycles();
-    buildRobot(); persist(); refreshStock(); refreshTest(); refreshPiece(); refreshRecord(); startDemo();
+    story = new R.Story(save, city); track(); justDone = []; missionKey = ''; feats = []; wins = []; hideFeat(); cycleT = -1; refreshCycles();
+    buildRobot(); persist(); refreshStock(); refreshTest(); refreshPiece(); refreshRecord(); refreshWins(); startDemo();
   }
 
   // ---------- pasar la partida: un código de texto que se copia y se pega ----------
@@ -1424,7 +1460,7 @@
     updateMusic();
     if (cycleT >= 0) cycleT += dt;
     uiT += dt;
-    if (uiT > 0.25) { uiT = 0; if (state !== 'rain') { refreshMissions(); showFeat(); } else hideFeat(); }
+    if (uiT > 0.25) { uiT = 0; if (state !== 'rain') { refreshMissions(); if (++winT % 4 === 0) checkWins(); showFeat(); } else hideFeat(); }
     requestAnimationFrame(frame);
   }
 
@@ -1436,7 +1472,7 @@
   refreshTest();
   refreshPiece();
   refreshCycles();
-  refreshMissions();
+  refreshMissions(); checkWins(); refreshWins();
   requestAnimationFrame(frame);
 
   // botón o gesto «atrás» del móvil (lo llama la app). Devuelve false si no hay adónde volver: la app se cierra.
