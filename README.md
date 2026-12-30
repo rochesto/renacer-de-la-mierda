@@ -20,13 +20,13 @@ Prototipo jugable de las fases de **Lluvia**, **Taller** y **Ciudad**, sin motor
   Se empieza con los materiales de la lluvia y hay 82 descubrimientos, sin pistas: piezas para el robot (en dorado) y
   edificios (en azul).
 - **Ciudad**: barrios isométricos con calles curvas, máquinas, planta de atmósfera, vivienda, huerto y mural.
-  En Piedra las manzanas están conectadas por sus calles: las máquinas iguales hacen cadenas y necesitan cerca generadores y casas, su humo
+  En Piedra las manzanas están conectadas por sus calles: las máquinas iguales hacen cadenas, los generadores dan energía a casas, máquinas y parques, el humo
   espanta a la gente y lo verde lo limpia. Tres iguales se pueden fundir en una fábrica grande.
   En las demás ciudades, de momento, cada manzana va sola: los cuatro colores (casas, trabajo, vida y barrio) atraen gente y cuatro iguales hacen un distrito.
   Avanza un turno al acabar cada lluvia: produce, sube la atmósfera y llegan humanos.
   Lo que cae al suelo durante la lluvia avería o destruye edificios, que se reparan aquí.
-- **Ciudad de piedra**: 23 misiones que enseñan el juego, con una primera lluvia guiada, un tutorial que señala paso a paso
-  cómo hacer la primera casa y un final.
+- **Ciudad de piedra**: 24 misiones que enseñan el juego, con una primera lluvia guiada, un tutorial que señala paso a paso
+  cómo hacer la primera casa y darle luz, y un final.
 - **Ciudad del desierto**: arena, horno de vidrio, cúpulas que protegen, bloques de pisos, molinos y viento que arrastra el material.
 - **Ciudad helada**: carbón, caldera, estufas que deshielan su manzana, invernaderos, una torre láser que ayuda en la lluvia y ventiscas en las que el viento arrastra al robot.
 - **Ciudad de la costa**: sal, vivero de coral, muelles que ganan terreno al mar, barcos de pesca, un hospital, un faro y mareas que frenan al robot pero también los golpes.
@@ -106,7 +106,7 @@ js/rain.js      la fase de Lluvia (reglas, física, dibujo)
 js/workshop.js  las recetas de las máquinas y las reglas de los gestos
 js/plant.js     las máquinas de la ciudad: trabajo, niveles y mover edificios
 js/blocks.js    las manzanas: colores, distritos, humo, manos y consejos
-js/net.js       las manzanas conectadas de Piedra: cadenas, corriente, manos, humo y fábricas grandes
+js/net.js       las manzanas conectadas de Piedra: cadenas, energía, manos, humo y fábricas grandes
 js/region.js    lo que une las ciudades: terreno, aleaciones, trenes, grandes obras y drones
 js/migrate.js   convierte las partidas de versiones anteriores
 js/guide.js     el tutorial guiado: oscurece la pantalla y señala lo que hay que tocar

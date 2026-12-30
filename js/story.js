@@ -13,10 +13,17 @@
   // ---------- en las manzanas conectadas de Piedra ----------
   const NEAR = 'Al elegir una casilla, las manzanas conectadas salen en azul. Mover es gratis.';
   function noCurrent({ city }) {
-    const gens = city.list('generador'), plant = city.plant;
-    if (!gens.length) return 'Falta construirlo, en la manzana de una máquina o en una de al lado.';
+    const gens = city.list('generador');
+    if (!gens.length) return city.list('dinamo').length ? 'Construye uno, o toca un generador pequeño y mejóralo: se queda en el mismo sitio.' : 'Falta construirlo, cerca de lo que gaste energía.';
     if (!gens.some(ok)) return 'El generador está averiado: tócalo y repáralo.';
-    return `El generador no llega a ninguna máquina: muévelo más cerca. ${NEAR}`;
+    return `El generador no llega a nada que gaste energía: muévelo más cerca. ${NEAR}`;
+  }
+  function noLight({ city }) {
+    const gens = city.list('dinamo').concat(city.list('generador'));
+    if (!city.houses.length) return 'Antes hace falta una casa.';
+    if (!city.houses.some(ok)) return 'La casa está averiada: tócala y repárala.';
+    if (!gens.length) return 'Toca una casilla libre junto a la casa y elige el generador pequeño: el primero es gratis.';
+    return gens.some(ok) ? `El generador está lejos de la casa: tócalo y muévelo más cerca. ${NEAR}` : 'El generador está averiado: tócalo y repáralo.';
   }
   function noAir({ city }) {
     const q = city.plant.quarters.filter((o) => o.homes).sort((a, b) => b.homes - a.homes || b.clean - b.dirt - a.clean + a.dirt)[0];
@@ -62,18 +69,19 @@
     { id: 'f-bloque', told: true, where: 'taller', el: 'bloque', text: 'Tu primera casa, 1 de 3: en la mesa del taller, junta grava con grava', done: (s) => s.knows('bloque') },
     { id: 'f-acero', told: true, where: 'taller', el: 'acero', text: 'Tu primera casa, 2 de 3: en la mesa, junta hierro y níquel', done: (s) => s.knows('acero') },
     { id: 'casa', told: true, where: 'ciudad', el: 'vivienda', text: 'Tu primera casa, 3 de 3: junta acero y bloque en la mesa, y construye la vivienda en la ciudad', done: has('vivienda') },
+    { id: 'm-luz', told: true, why: noLight, where: 'ciudad', text: 'Da luz a tu casa: pon un generador pequeño a su lado. Da 4 de energía, y la casa y cada máquina gastan 1', done: (s) => s.city.houses.some((b) => s.city.light(b) === 1) },
     { id: 'm-prensa', where: 'ciudad', text: 'Toca una casilla libre y construye una prensa: hará bloques sola', done: has('prensa') },
     { id: 'm-horno', where: 'ciudad', text: 'Construye un horno: hará acero', done: has('horno') },
     { id: 'f-agua', told: true, where: 'taller', el: 'aguaL', text: 'Haz agua en la mesa: junta hielo y gas', done: (s) => s.knows('aguaL') },
-    { id: 'm-link', where: 'ciudad', text: 'Construye un fusor: da agua y aire. El robot atiende él solo tus 3 primeras máquinas', done: has('fusor') },
+    { id: 'm-link', where: 'ciudad', text: 'Construye un fusor: da agua y aire. Con él, tu generador pequeño ya da todo lo que puede', done: has('fusor') },
     { id: 'f-aire', told: true, where: 'taller', el: 'oxigeno', text: 'Haz oxígeno en la mesa: junta agua y níquel para sacar una batería, y luego la batería con más agua', done: (s) => s.knows('oxigeno') },
     { id: 'humano', where: 'lluvia', text: 'Acaba una lluvia con casa, 2 agua y 1 oxígeno: llegará el primer humano', done: (s) => s.city.pop >= 1 },
     { id: 'huerto', where: 'ciudad', el: 'huerto', text: 'Descubre el huerto y constrúyelo: da agua y aire en cada lluvia, y limpia el humo de alrededor', done: has('huerto') },
     { id: 'm-air', why: noAir, where: 'ciudad', text: 'Pon 2 casas en la misma manzana, con algo verde cerca y sin humo: vendrá un humano más en cada lluvia', done: (s) => s.city.plant.fullCount >= 1 },
+    { id: 'm-cable', why: noCurrent, where: 'ciudad', el: 'generador', text: 'Descubre el generador y constrúyelo: da 10 de energía. El cobre que pide sale de las rocas con vetas', done: (s) => s.city.plant.web.power.src.some((q) => q.b.type === 'generador' && q.to.length) },
     { id: 'm-mural', where: 'ciudad', el: 'mural', text: 'Descubre el mural y constrúyelo: también atrae a un humano más en cada lluvia', done: has('mural') },
     { id: 'planta', where: 'ciudad', el: 'planta', text: 'Descubre la planta de atmósfera y constrúyela', done: has('planta') },
     { id: 'f-pieza', where: 'taller', el: 'cohete', text: 'Descubre un final dorado: es una pieza para el robot', done: (s) => Object.keys(R.PIECES).some((id) => s.knows(id)) },
-    { id: 'm-cable', why: noCurrent, where: 'ciudad', el: 'generador', text: 'Las rocas con vetas sueltan cobre. Descubre el generador y constrúyelo: da energía a 4 máquinas de su manzana o de las de al lado', done: (s) => s.city.plant.web.power.size >= 1 },
     { id: 'm-chain', why: noChain, where: 'ciudad', text: 'Haz una cadena: 3 máquinas iguales en manzanas conectadas. Cada una de más les da un 10% a todas', max: 3, val: (s) => s.city.plant.longest },
     { id: 'm-land', where: 'ciudad', text: 'Amplía la ciudad: toca el terreno de fuera y cómpralo', done: (s) => s.city.d.land.length > R.landStart(s.city.id).length },
     { id: 'm-alloy', where: 'taller', el: 'armado', text: 'Descubre el hormigón armado en la mesa y haz 2', max: 2, val: (s) => s.made('armado') },

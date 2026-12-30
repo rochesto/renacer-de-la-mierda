@@ -25,7 +25,7 @@
     for (const m of ALL_MATS) if (typeof save.stock[m] !== 'number') save.stock[m] = 0;
     R.migrate(save); }
   // las partidas de antes se convierten: se guarda una copia de cómo estaban
-  if (save.runs && save.map !== 6) try { localStorage.setItem(SAVE_KEY + (save.map === 5 ? '.conectadas' : save.map === 4 ? '.casa' : save.map === 3 ? '.manzanas' : save.map === 2 ? '.vetas' : '.taller'), localStorage.getItem(SAVE_KEY)); } catch (e) { /* sin almacenamiento */ }
+  if (save.runs && save.map !== 7) try { localStorage.setItem(SAVE_KEY + (save.map === 6 ? '.energia' : save.map === 5 ? '.conectadas' : save.map === 4 ? '.casa' : save.map === 3 ? '.manzanas' : save.map === 2 ? '.vetas' : '.taller'), localStorage.getItem(SAVE_KEY)); } catch (e) { /* sin almacenamiento */ }
   fixSave();
   let fusion = new R.Fusion(save); // antes que lo demás: dice qué está descubierto
   let city = new R.City(save);
@@ -145,7 +145,7 @@
   const WHERE = { lluvia: 'Lluvia', taller: 'Taller', ciudad: 'Ciudad' };
   let missionKey = '', justDone = [], wonT = 0;
   // las misiones de la primera casa llevan un tutorial guiado
-  const inLesson = () => city.id === 'piedra' && !!story.mission && ['f-bloque', 'f-acero', 'casa'].includes(story.mission.id);
+  const inLesson = () => city.id === 'piedra' && !!story.mission && ['f-bloque', 'f-acero', 'casa', 'm-luz'].includes(story.mission.id);
   // el rótulo de misión completa. Espera a que acabe el tutorial y no sale en mitad de la lluvia; varias a la vez van juntas
   let feats = [], featT = 0;
   function showFeat() {
@@ -335,6 +335,8 @@
     cityKey = '';
   }
 
+  const BOLT = '<svg class="bolt" viewBox="0 0 8 12" aria-hidden="true"><path d="M5 0 0 7h3l-1 5 6-7H4z"/></svg>';
+
   // ---------- novedades: lo nuevo de cada ciudad, al llegar ----------
   // en Piedra no: allí lo van enseñando las misiones. A quien viene de una versión anterior se le cuenta el cambio
   const arrived = () => city.id !== 'piedra' && !save.story.news && save.story.step === 0;
@@ -342,7 +344,8 @@
   const veins = () => !!save.note && !!save.note.veins;
   const blocks = () => !!save.note && !!save.note.blocks; // de cuando no había manzanas
   const joined = () => !!save.note && !!save.note.net && city.id === 'piedra'; // de cuando las manzanas de Piedra no se conectaban
-  const newsPending = () => moved() || veins() || blocks() || joined() || arrived();
+  const powered = () => !!save.note && save.note.power !== undefined && city.id === 'piedra'; // de cuando el robot atendía máquinas
+  const newsPending = () => moved() || veins() || blocks() || joined() || powered() || arrived();
   let newsNext = null;
   function newsIcon(cv, id) {
     const c = cv.getContext('2d'), [kind, what] = id.split(':'), look = lookNow();
@@ -366,10 +369,10 @@
   }
   function showNews(next) {
     state = 'novedades'; newsNext = next;
-    const note = moved() && save.note, fresh = !note && veins(), tidy = !note && !fresh && blocks() && save.note.blocks, net = !note && !fresh && !tidy && joined(), list = net ? R.NEWS.piedra.slice(1, 6).concat([['bld:mural', 'Tu ciudad', 'Conservas todo, pero se colocó con las reglas de antes. ¿Lo ordeno yo o prefieres moverlo tú? Mover es gratis.']]) : tidy ? BLOCK_NEWS(tidy) : fresh ? Object.keys(R.CITIES).filter((id) => R.cityVisited(save, id) && !(id === city.id && arrived())).flatMap((id) => R.NEWS_VEINS[id]) : !note ? R.NEWS[city.id] : [['bld:prensa', note.city ? 'Tus máquinas ya están puestas' : 'Las máquinas, en la ciudad', (note.city ? 'Las hemos colocado gratis en sitios libres. Toca una para ver qué hace, mejorarla o moverla.' : 'Se construyen como un edificio y trabajan solas con lo que recoges.') + (note.back ? ` Los brazos ya no hacen falta: te devolvemos ${note.back} bloques.` : '')]].concat(R.NEWS.piedra.slice(6).filter((x) => !R.NEWS_VEINS.piedra.includes(x)));
-    if (note) delete note.city; else if (fresh) delete save.note.veins; else if (tidy) { delete save.note.blocks; if (city.id === 'piedra') delete save.note.net; } else if (net) delete save.note.net; else save.story.news = true;
+    const note = moved() && save.note, fresh = !note && veins(), tidy = !note && !fresh && blocks() && save.note.blocks, net = !note && !fresh && !tidy && joined(), power = !note && !fresh && !tidy && !net && powered(), list = power ? POWER_NEWS(save.note.power) : net ? R.NEWS.piedra.slice(1, 6).concat([['bld:mural', 'Tu ciudad', 'Conservas todo, pero se colocó con las reglas de antes. ¿Lo ordeno yo o prefieres moverlo tú? Mover es gratis.']]) : tidy ? BLOCK_NEWS(tidy) : fresh ? Object.keys(R.CITIES).filter((id) => R.cityVisited(save, id) && !(id === city.id && arrived())).flatMap((id) => R.NEWS_VEINS[id]) : !note ? R.NEWS[city.id] : [['bld:prensa', note.city ? 'Tus máquinas ya están puestas' : 'Las máquinas, en la ciudad', (note.city ? 'Las hemos colocado gratis en sitios libres. Toca una para ver qué hace, mejorarla o moverla.' : 'Se construyen como un edificio y trabajan solas con lo que recoges.') + (note.back ? ` Los brazos ya no hacen falta: te devolvemos ${note.back} bloques.` : '')]].concat(R.NEWS.piedra.slice(6).filter((x) => !R.NEWS_VEINS.piedra.includes(x)));
+    if (note) delete note.city; else if (fresh) delete save.note.veins; else if (tidy) { delete save.note.blocks; if (city.id === 'piedra') delete save.note.net; } else if (net) { delete save.note.net; delete save.note.power; } else if (power) delete save.note.power; else save.story.news = true;
     persist();
-    $('n-title').textContent = note ? 'EL TALLER SALE A LA CALLE' : fresh ? 'VETAS Y EDIFICIOS NUEVOS' : tidy ? 'LA CIUDAD, POR MANZANAS' : net ? 'PIEDRA CAMBIA DE REGLAS' : city.def.name.toUpperCase();
+    $('n-title').textContent = note ? 'EL TALLER SALE A LA CALLE' : fresh ? 'VETAS Y EDIFICIOS NUEVOS' : tidy ? 'LA CIUDAD, POR MANZANAS' : net ? 'PIEDRA CAMBIA DE REGLAS' : power ? 'LUZ EN LA CIUDAD' : city.def.name.toUpperCase();
     $('n-tidy').classList.toggle('hidden', !(tidy || net)); $('n-ok').textContent = tidy || net ? 'La ordeno yo' : 'Entendido';
     const box = $('n-list'); box.innerHTML = '';
     for (const [icon, title, text] of list) {
@@ -382,7 +385,11 @@
     showOnly('novedades');
     $('novedades').scrollTop = 0;
   }
+  $('c-watt').addEventListener('click', () => { view.sel = null; view.moving = null; view.lens = view.lens === 'energia' ? '' : 'energia'; R.audio.play('shield'); refreshCity(); document.querySelector('.c-panel').scrollTop = 0; });
   $('n-tidy').addEventListener('click', () => { R.tidySave(save); city.version++; persist(); R.audio.play('end'); $('n-ok').click(); });
+  const POWER_NEWS = (n) => [R.NEWS.piedra[2], ['bld:generador', 'Generadores', 'El de siempre da ahora 10 en vez de 4. Hay uno pequeño que da 4, y se puede mejorar sin moverlo.'],
+    ['bld:vivienda', 'Manos', 'Ya no son obligatorias: una casa con gente cerca hace que una máquina haga un trabajo más por lluvia. El robot ya no atiende máquinas.'],
+    ['bld:dinamo', 'Tu ciudad', n ? `Te hemos puesto ${n > 1 ? n + ' generadores pequeños' : 'un generador pequeño'} para que nada se quede sin energía.` : 'Con los generadores que tienes hay energía para todo.']];
   const BLOCK_NEWS = ({ stoves, ice }) => (city.id === 'piedra' ? R.NEWS.piedra.slice(1, 6) : R.BLOCK_RULES).concat([['bld:prensa', 'Las mejoras se notan', 'Los niveles, los ingenieros, la escuela, el generador y el reactor ya no dan prisa a las máquinas: dan más producto.']],
     ice ? [['bld:estufa', 'La ciudad helada', `Ahora cada estufa deshiela su manzana. La hemos recolocado${stoves ? ` y te regalamos ${stoves} estufa${stoves > 1 ? 's' : ''}` : ''} para que no se te hiele nada.`]] : [],
     [['bld:mural', 'Tu ciudad', 'Conservas todos tus edificios, pero se colocaron con las reglas de antes. ¿Los ordeno yo o prefieres moverlos tú? Mover es gratis.']]);
@@ -421,6 +428,8 @@
     $('c-name').textContent = (city.def.name.length > 20 ? city.def.short : city.def.name).toUpperCase();
     const face = lookNow() + '|' + gifts();
     if (face !== portrait) { portrait = face; const x = $('c-robot').getContext('2d'); x.clearRect(0, 0, 54, 48); x.imageSmoothingEnabled = false; x.drawImage(R.robotWith(lookNow(), gifts()), -3, 0, 60, 64); }
+    const w = plant.net && plant.watts, wb = $('c-watt'); wb.classList.toggle('hidden', !w || !(w.use || w.cap) || inLesson());
+    if (w) { wb.innerHTML = `${BOLT}${w.use}/${w.cap}`; wb.classList.toggle('low', plant.dark.length > 0); wb.setAttribute('aria-label', `Energía: se gastan ${w.use} de ${w.cap}`); }
     $('c-pop').textContent = `Humanos ${city.pop}/${city.beds}`;
     $('c-atm-bar').style.width = Math.round(totalAtm() * 100) + '%';
     $('c-atm-text').textContent = `Atmósfera ${city.atm}%` + (extra ? ` (+${extra}% del Laboratorio)` : '') + (city.def.peace ? ` · Máquinas ${city.machines}/${city.berths}` : '');
@@ -456,7 +465,7 @@
       const q = plant.quarter(...plant.parcel(sel.c, sel.r)), kinds = Object.keys(R.KINDS), order = sea ? [] : plant.net ? netOrder(q) : [...q.lack, ...q.kinds];
       box.innerHTML = (sea ? '' : blockHtml(q)) + (sea ? kinds : order).map((k) => `<div class="b-h" style="--k:${R.KINDS[k].color}"><b>${R.KINDS[k].name}</b><span>${plant.net ? R.NET_KINDS[k] : R.KINDS[k].does}</span></div><div class="build" data-k="${k}"></div>`).join('') + '<div class="build" data-k="suelo"></div>';
       let secret = 0, any = 0; // lo que se podría construir aquí, pero falta descubrirlo en la mesa
-      const due = inLesson() ? 'vivienda' : story.mission && story.mission.el; // si es lo que pide la misión, se enseña y lleva a la mesa
+      const due = inLesson() ? (story.mission.id === 'm-luz' ? 'dinamo' : 'vivienda') : story.mission && story.mission.el; // si es lo que pide la misión, se enseña y lleva a la mesa
       for (const [type, d] of Object.entries(R.BUILDINGS)) {
         if (!city.offers(type) || !!(d.pier || d.boat) !== !!sea || city.full(type)) continue; // en el mar solo caben muelles y barcos
         if (!city.known(type)) {
@@ -474,7 +483,7 @@
         const open = city.unlocked(type);
         const el = document.createElement('button');
         if (d.kind) el.style.borderLeftColor = R.KINDS[d.kind].color;
-        el.innerHTML = `<canvas width="56" height="64"></canvas><b>${d.short}</b><div class="b-t"><span class="gist">${gist(type)}</span><span class="cost">${open ? costHtml(city.cost(type)) : `Con ${d.pop} humanos`}</span></div>`;
+        el.innerHTML = `<canvas width="56" height="64"></canvas><b>${d.short}</b><div class="b-t"><span class="gist">${gist(type)}</span><span class="cost">${open ? (costHtml(city.cost(type)) || 'Gratis') + (plant.uses({ type }) ? ` <span class="use">Gasta ${plant.uses({ type })}${BOLT}</span>` : '') : `Con ${d.pop} humanos`}</span></div>`;
         el.title = d.desc; el.dataset.type = type;
         el.disabled = !open || !city.canPay(city.cost(type));
         if (open) {
@@ -501,7 +510,7 @@
         if (b.type === 'estacion') { const c = plant.cargo; say.push(['yes', c ? `cuando estés en otra ciudad mandará ${c[1]} ${matLabel(...c)} por lluvia. Sube con el nivel de sus máquinas y con ${plant.net ? 'casas de aire limpio' : 'manzanas completas'}` : 'no funciona hasta que la repares']); }
         if (b.type === 'drones') say.push(['', 'elige su tarea: ' + R.TASKS[b.task || 'recoger'].desc]);
         const cap = (t) => t[0].toUpperCase() + t.slice(1);
-        if (d.machine) machineCard(box, b, act);
+        if (d.machine) machineCard(box, b, act); else if (plant.uses(b) && b.state === rules.OK) row.insertAdjacentHTML('beforebegin', powerLine(b));
         row.insertAdjacentHTML(d.machine ? 'afterend' : 'beforebegin', say.map(([c, t]) => `<div class="small"><span class="${c}">${cap(t)}.</span></div>`).join(''));
       }
       const add = (cls, text, on, fn, snd) => {
@@ -514,6 +523,8 @@
         const cost = city.repairCost(b);
         add('mini', `Reparar: ${costText(cost)}`, city.canPay(cost), () => city.repair(b), 'catch');
       }
+      const next = b.state === rules.OK && plant.upgradeCost(b);
+      if (next) add('mini', `Mejorar a generador (${R.NET.WATTS.generador} de energía): ${costText(next)}`, city.canPay(next), () => plant.upgrade(b), 'end');
       if (d.machine && b.state === rules.OK) {
         const cost = plant.levelCost(b);
         const low = plant.net ? Math.min(...plant.levels(b)) : b.lvl || 1;
@@ -554,17 +565,18 @@
   // en una línea, qué gasta y qué da un edificio
   function gist(type) {
     const own = plant.net && R.NET_TEXT[type] && R.NET_TEXT[type][0], m = R.MACHINES.find((o) => o.id === type), side = (o) => Object.entries(o).map(([k, v]) => `<span class="nb">${v}${little(k)}</span>`).join('');
-    return m ? `${side(m.in)}<span class="nb">→</span>${side(R.machineOut(m, save))}` : (own || R.BUILDINGS[type].gist).replace(/(\S*)\{(\w+)\}/g, (_, n, k) => `<span class="nb">${n}${k === 'h' ? one('agricultor') : k === 'm' ? one('maquina') : little(k)}</span>`);
+    return m ? `${side(m.in)}<span class="nb">→</span>${side(R.machineOut(m, save))}` : (own || R.BUILDINGS[type].gist).replace(/(\S*)\{(\w+)\}/g, (_, n, k) => `<span class="nb">${n}${k === 'h' ? one('agricultor') : k === 'm' ? one('maquina') : k === 'e' ? BOLT : little(k)}</span>`);
   }
   const listed = (l) => l.length > 1 ? l.slice(0, -1).join(', ') + ' y ' + l[l.length - 1] : l[0] || '';
   // una manzana: qué colores tiene, qué consigue y qué le falta
   // con manzanas conectadas: lo que hace el edificio elegido por los demás y cómo está el aire. En un solar vacío, lo que le llegaría
   function netHtml(q, b) {
-    const say = [], [watts, hands] = q.spare.map(Math.floor), free = 4 - q.used, D = R.BUILDINGS, w = plant.web, home = b && D[b.type].beds, air = !b || home || D[b.type].kind === 'vida' && !D[b.type].machine;
-    const from = b && [...w.power.src, ...w.hands.src].find((o) => o.b === b);
-    if (from) say.push([from.to.length ? 'yes' : '', `Da ${home ? 'manos' : 'energía'} a ${from.to.length} de ${many(from.cap, 'máquina', 'máquinas')}${from.to.length ? '' : ': no hay más a su alcance que lo necesiten'}.`]);
-    else if (home && city.works(b)) say.push(['', 'Cuando viva alguien aquí, dará manos a las máquinas cercanas.']);
-    if (!b) say.push(['', `Se conecta con las manzanas de borde azul. Para otra máquina ${watts > 0 && hands > 0 ? 'hay energía y manos' : watts > 0 ? 'hay energía, pero faltan manos: una casa cerca' : hands > 0 ? 'hay manos, pero falta energía: un generador cerca' : 'faltan energía y manos'}${w.left > 0 && !(watts > 0 && hands > 0) ? `. El robot puede llevar ${w.left} más` : ''}.`]);
+    const say = [], [watts] = q.spare.map(Math.floor), free = 4 - q.used, D = R.BUILDINGS, w = plant.web, home = b && D[b.type].beds, air = !b || home || D[b.type].kind === 'vida' && !D[b.type].machine;
+    const gen = b && w.power.src.find((o) => o.b === b), from = b && w.hands.src.find((o) => o.b === b), left = gen && gen.cap - gen.to.length;
+    if (gen) say.push([gen.to.length ? 'yes' : '', `Usan ${gen.to.length} de sus ${gen.cap} de energía. ${left ? `Quedan ${left} para lo que pongas cerca` : 'No le queda más: para seguir creciendo hace falta otro'}.`]);
+    else if (from && from.to.length) say.push(['yes', `Da manos a ${many(from.to.length, 'máquina', 'máquinas')}: hacen un trabajo más por lluvia.`]);
+    else if (home && city.works(b) && !city.occupied(b)) say.push(['', 'Cuando viva alguien aquí, dará manos a las máquinas cercanas.']);
+    if (!b) say.push(['', `Se conecta con las manzanas de borde azul. ${watts > 0 ? `Aquí ${watts > 1 ? 'llegan' : 'llega'} ${watts} de energía libre` : 'Aquí no llega energía libre: haría falta un generador cerca'}.`]);
     if (!air) return say.length ? `<div class="blk">${say.map(([c, t]) => `<div class="small ${c}">${t}</div>`).join('')}</div>` : '';
     if (q.full) say.push(['yes', 'Casas con aire limpio: viene un humano más en cada lluvia.']);
     else if (q.smoke) say.push(['no', `Llega más humo (${q.dirt}) del que se limpia (${q.clean}): viene un humano menos en cada lluvia. Pon algo verde aquí o al lado, o aleja las casas.`]);
@@ -575,8 +587,8 @@
   }
   // qué enseñar primero en una casilla vacía: lo que más falta hace ahí
   function netOrder(q) {
-    const all = ['trabajo', 'casa', 'vida', 'barrio'], near = [[q.a, q.b], ...plant.beside(q.a, q.b)].map((o) => o.join()), poor = plant.list.filter((b) => plant.ok(b) && !plant.served(b) && near.includes(plant.parcel(b.c, b.r).join()));
-    const first = q.smoke || (q.homes >= 2 && !q.full) ? 'vida' : poor.some((b) => !plant.web.power.has(b)) ? 'trabajo' : poor.length || (q.dirt <= q.clean && q.homes === 1) || (story.mission && story.mission.el === 'vivienda') ? 'casa' : story.mission && story.mission.el && (R.BUILDINGS[story.mission.el] || {}).kind;
+    const all = ['trabajo', 'casa', 'vida', 'barrio'], near = [[q.a, q.b], ...plant.beside(q.a, q.b)].map((o) => o.join()), poor = plant.dark.filter((b) => near.includes(plant.parcel(b.c, b.r).join()));
+    const first = q.smoke || (q.homes >= 2 && !q.full) ? 'vida' : poor.length || (story.mission && story.mission.id === 'm-luz') ? 'trabajo' : (q.dirt <= q.clean && q.homes === 1) || (story.mission && story.mission.el === 'vivienda') ? 'casa' : story.mission && story.mission.el && (R.BUILDINGS[story.mission.el] || {}).kind;
     return first ? [first, ...all.filter((k) => k !== first)] : all;
   }
   function blockHtml(q, b) {
@@ -598,7 +610,7 @@
   // ---------- las pestañas: cada una enseña una sola cosa en el mapa y la explica en el panel ----------
   const LENSES = [['', 'Ciudad', ''], ['produccion', 'Producción', '#ff9a4c'], ['energia', 'Energía', '#5cc8ff'], ['cadenas', 'Cadenas', '#ff9a4c'], ['humo', 'Humo', '#8a8494']];
   function drawTabs() {
-    const list = plant.list.length ? LENSES.slice(0, plant.net ? 5 : 2) : [], box = $('c-tabs'), key = list.length + '|' + (view.lens || '');
+    const mach = plant.list.length > 0, list = LENSES.filter(([id]) => (id === 'energia' ? plant.net && (mach || plant.watts.cap) : id === '' ? mach || (plant.net && plant.watts.cap) : mach && (plant.net || id === 'produccion'))), box = $('c-tabs'), key = list.length + '|' + (view.lens || '');
     if (!list.length) view.lens = '';
     if (box.dataset.key === key) return;
     box.dataset.key = key; box.innerHTML = '';
@@ -617,11 +629,11 @@
     let html = '';
     if (view.lens === 'produccion') html = productionHtml();
     else if (view.lens === 'energia') {
-      const sum = (l) => l.reduce((n, q) => n + q.to.length, 0) + '/' + l.reduce((n, q) => n + q.cap, 0), poor = on.filter((o) => !plant.served(o)), size = [...w.robot].reduce((n, o) => n + (o.big ? 3 : 1), 0);
-      html = `<b>Cada máquina necesita energía y manos</b><div class="small">Con las dos hace ${N.JOBS} trabajos por lluvia. Si le falta una, solo ${N.SLOW}. Llegan a su manzana y a las que tocan con ella: se reparten solas.</div>` +
-        row('#5cc8ff', sum(w.power.src), `<b>Energía.</b> Cada generador llega a ${N.WATTS} máquinas de las manzanas con borde azul.`) + row('#ffd24d', sum(w.hands.src), `<b>Manos.</b> Cada casa con gente llega a ${N.HANDS} máquinas.`) + row('#8fa0c8', `${size}/${N.ROBOT}`, `<b>Robot.</b> Lleva él solo ${N.ROBOT} máquinas, sin energía ni manos.`) +
-        `<div class="small ${poor.length ? 'no' : 'yes'}">${poor.length ? `${many(poor.length, 'máquina va', 'máquinas van')} a medias:` : on.length ? 'Todas las máquinas trabajan a tope.' : ''}</div>`;
-      for (const o of poor) see(o, 'trabajo', `${name(o)}: falta ${[!w.power.has(o) && 'energía', !w.hands.has(o) && 'manos'].filter(Boolean).join(' y ')}`);
+      const sum = (l) => l.reduce((n, q) => n + q.to.length, 0) + '/' + l.reduce((n, q) => n + q.cap, 0), poor = plant.dark, all = plant.watts;
+      html = `<b>La ciudad gasta ${all.use} de energía y tiene ${all.cap}</b><div class="small">Gastan 1 las casas, las máquinas, la planta de atmósfera, la plaza y el jardín; una fábrica grande, ${N.BIG.need}. Sin energía, una casa se queda a oscuras y no se muda nadie; lo demás va a medias.</div>` +
+        row('#5cc8ff', sum(w.power.src), `<b>Generadores.</b> El pequeño da ${N.WATTS.dinamo} y el normal, ${N.WATTS.generador}. Llegan a su manzana y a las que la tocan, con borde azul.`) + row('#ffd24d', sum(w.hands.src), `<b>Manos.</b> Son un extra: cada casa con gente ayuda a ${N.HANDS} máquinas cercanas, que hacen ${N.JOBS + N.EXTRA} trabajos por lluvia en vez de ${N.JOBS}.`) +
+        `<div class="small ${poor.length ? 'no' : 'yes'}">${poor.length ? `Sin energía: ${many(poor.length, 'edificio', 'edificios')}. ${all.cap >= all.use ? 'Hay de sobra, pero lejos: acércalos a un generador.' : 'Hace falta otro generador cerca.'}` : 'Hay energía para todo.'}</div>`;
+      for (const o of poor) see(o, R.BUILDINGS[o.type].kind, `${name(o)}: ${R.BUILDINGS[o.type].beds ? 'a oscuras' : 'va a medias'}`);
     } else if (view.lens === 'cadenas') {
       html = `<b>Máquinas iguales, juntas, dan más</b><div class="small">Se unen solas si están en la misma manzana o en dos que se tocan. Cada una de más da un ${N.CHAIN * 100}% a todas, hasta un ${N.CHAIN_MAX * 100}%.</div>` + (w.chains.length ? '' : '<div class="small">Aún no hay ninguna cadena: construye otra máquina igual que una que ya tengas, al lado.</div>');
       for (const l of w.chains) { const n = plant.chainOf(l[0]), fuse = l.find((o) => plant.mates(o).length >= 3); see(fuse || l[0], 'trabajo', `${R.BUILDINGS[l[0].type].name}: cadena de ${n}, +${Math.round(Math.min(N.CHAIN_MAX, N.CHAIN * (n - 1)) * 100)}% cada una${fuse ? '. Tres se pueden fundir en una grande' : ''}`); }
@@ -656,15 +668,15 @@
     const chip = (k, n, text) => `<button data-k="${k}" class="${k === f.low ? 'low' : ''}" aria-pressed="${tip === k}" style="--k:${K[k].color}"><b>${n}</b><span>${text}</span></button>`;
     const murals = city.working('mural'), qs = plant.appeal, plus = (n, t) => (n ? `, ${n > 0 ? '+' : '−'}${Math.abs(n)} ${t}` : '');
     const kinds = Object.entries(R.HUMANS).filter(([k]) => h[k]).map(([k, i]) => `<b class="kt" style="--k:${i.color}">${i.name} ${h[k]}</b>: ${i.desc}.`);
-    const net = plant.net, mach = plant.list.filter((o) => plant.ok(o)), fed = net ? mach.filter((o) => plant.served(o)).length : 0, jobs = net ? mach.reduce((n, o) => n + plant.left(o), 0) : 0, clean = net ? plant.fullCount : 0, dirty = clean - qs;
+    const net = plant.net, mach = plant.list.filter((o) => plant.ok(o)), fed = net ? mach.filter((o) => plant.served(o)).length : 0, jobs = net ? mach.reduce((n, o) => n + plant.left(o), 0) : 0, clean = net ? plant.fullCount : 0, dirty = clean - qs, offs = plant.dark.filter((o) => R.BUILDINGS[o.type].beds).length;
     const lack = plant.list.map((o) => plant.ok(o) && !o.on && plant.block(o)).filter((k) => R.MAT_INFO[k]), trains = costText(plant.arriving);
     const text = {
-      casa: `<b>Dónde duermen.</b> Hay ${city.free} plaza${s(city.free)} libre${s(city.free)} de ${city.beds}.${peace ? ` Aquí solo vienen si hay más máquinas que humanos: ahora, ${city.machines} y ${city.pop}.` : ''} ${kinds.join(' ')}`,
+      casa: `<b>Dónde duermen.</b> Hay ${city.free} plaza${s(city.free)} libre${s(city.free)} de ${city.beds}.${offs ? ` En ${many(offs, 'casa', 'casas')} a oscuras no se muda nadie: necesita${offs > 1 ? 'n' : ''} un generador cerca.` : ''}${peace ? ` Aquí solo vienen si hay más máquinas que humanos: ahora, ${city.machines} y ${city.pop}.` : ''} ${kinds.join(' ')}`,
       vida: `<b>Qué beben y respiran.</b> Hay agua para ${f.agua}${f.aire < 99 ? ` y aire para ${f.aire}` : ' y el aire ya se respira'}, con lo que dará la ciudad en la próxima lluvia. Cada humano gasta ${R.CITY_RULES.WATER} de agua${city.atm < R.CITY_RULES.BREATHABLE ? ` y 1 de oxígeno (con ${R.CITY_RULES.BREATHABLE}% de atmósfera ya no hará falta)` : ''}.`,
       barrio: `<b>Por qué vienen.</b> Uno siempre${plus(murals, murals > 1 ? 'por los murales' : 'por el mural')}${net ? plus(clean, 'por casas con aire limpio') + plus(-dirty, 'por humo en las casas') : plus(qs, 'por las manzanas')}${plus(city.happy ? 1 : 0, 'por los servicios')}${plus(R.countAll(save, 'reloj') ? 1 : 0, 'por el reloj')}.${city.servicesNeeded ? ` Servicios: <span class="${city.happy ? 'yes' : 'no'}">${city.services} de ${city.servicesNeeded}</span>${city.happy ? '' : ' que piden'}.` : ' A partir de 6 humanos pedirán servicios.'}`,
-      trabajo: `<b>Con qué se construye.</b> ${net && mach.length ? `${fed} de ${mach.length} máquinas tienen energía y manos: hacen ${R.NET.JOBS} trabajos por lluvia; las demás, solo ${R.NET.SLOW}. El robot atiende él solo hasta ${R.NET.ROBOT}. Ahora quedan ${jobs} trabajo${s(jobs)} por hacer.${lack.length ? ` Falta ${listed([...new Set(lack)].map((k) => R.MAT_INFO[k].name.toLowerCase()))}.` : ''}` : plant.list.length ? `${running().replace('/', ' de ')} máquinas en marcha.${lack.length ? ` A las demás les falta ${listed([...new Set(lack)].map((k) => R.MAT_INFO[k].name.toLowerCase()))}.` : ''}` : 'Aún no hay máquinas.'}${trains ? ` Trenes por lluvia: ${trains}.` : ''}`,
+      trabajo: `<b>Con qué se construye.</b> ${net && mach.length ? `${fed} de ${mach.length} máquinas tienen energía: hacen ${R.NET.JOBS} trabajos por lluvia, y uno más si tienen cerca una casa con gente; las demás, solo ${R.NET.SLOW}. Ahora quedan ${jobs} trabajo${s(jobs)} por hacer.${lack.length ? ` Falta ${listed([...new Set(lack)].map((k) => R.MAT_INFO[k].name.toLowerCase()))}.` : ''}` : plant.list.length ? `${running().replace('/', ' de ')} máquinas en marcha.${lack.length ? ` A las demás les falta ${listed([...new Set(lack)].map((k) => R.MAT_INFO[k].name.toLowerCase()))}.` : ''}` : 'Aún no hay máquinas.'}${trains ? ` Trenes por lluvia: ${trains}.` : ''}`,
     };
-    const now = { casa: peace && f.bots < f.free ? 'Faltan máquinas: construye una nave.' : 'Falta sitio: construye casas.', vida: f.agua <= f.aire ? 'Falta agua.' : 'Falta oxígeno.', barrio: net ? `Para que quieran venir más: ${dirty ? 'quita el humo de las casas' : 'pon casas con aire limpio'} o algo morado.` : 'Para que quieran venir más: completa manzanas o pon algo morado.' }[f.low];
+    const now = { casa: peace && f.bots < f.free ? 'Faltan máquinas: construye una nave.' : offs ? 'Hay casas a oscuras: pon un generador cerca.' : 'Falta sitio: construye casas.', vida: f.agua <= f.aire ? 'Falta agua.' : 'Falta oxígeno.', barrio: net ? `Para que quieran venir más: ${dirty ? 'quita el humo de las casas' : 'pon casas con aire limpio'} o algo morado.` : 'Para que quieran venir más: completa manzanas o pon algo morado.' }[f.low];
     return `<div class="fc"><div class="fc-h"><span>Próxima lluvia</span><b>${f.n ? `+${f.n} humano${s(f.n)}` : 'no viene nadie'}</b></div><div class="fc-r">${chip('casa', f.casa, 'sitio')}${chip('vida', f.vida, 'agua y aire')}${chip('barrio', f.barrio, 'atractivo')}${net ? chip('trabajo', `${fed}/${mach.length}`, 'a tope') : chip('trabajo', running(), 'trabajando')}</div>` +
       `<div class="small">${tip ? text[tip] : `Vienen tantos como el más bajo de los tres. ${now}`}</div></div>`;
   }
@@ -672,11 +684,12 @@
   // lo que cambia a cada momento en la máquina elegida, sin rehacer los botones
   const machineOf = (b) => R.MACHINES.find((m) => m.id === b.type);
   // si le llega todo lo que necesita
+  const powerLine = (b) => { const on = plant.served(b), n = plant.uses(b); return `<div class="small m-fed"><span class="${on ? 'yes' : 'no'}">${on ? `✓ Tiene energía (gasta ${n})` : `✗ ${R.BUILDINGS[b.type].beds ? 'A oscuras' : 'Sin energía'} (gasta ${n}): pon un generador en esta manzana o en una azul`}</span></div>`; };
   function servedHtml(b) {
     if (!plant.ok(b)) return '';
-    const w = plant.web, x = b.big ? ` (gasta por ${R.NET.BIG.need})` : '', mates = plant.mates(b).length, line = (on, t) => `<div class="small m-fed"><span class="${on ? 'yes' : 'no'}">${on ? '✓' : '✗'} ${t}</span></div>`;
-    return (w.robot.has(b) ? line(true, `La lleva el robot: no necesita energía ni manos`) : line(w.power.has(b), w.power.has(b) ? 'Energía de un generador' + x : `Sin energía${x}: pon un generador en esta manzana o en una azul`) + line(w.hands.has(b), w.hands.has(b) ? 'Manos de una casa' + x : `Sin manos${x}: hace falta una casa con gente en esta manzana o en una azul`)) +
-      `<div class="small"><b>${plant.jobs(b)} trabajos por lluvia</b>${plant.served(b) ? '' : `; con todo haría ${R.NET.JOBS * (b.big ? R.NET.BIG.work : 1)}`}. Lleva hechos ${b.n || 0} ${matLabel(Object.keys(machineOf(b).out)[0], b.n || 0)}.</div>` + (mates === 2 ? '<div class="small">Con otra igual en esta manzana, se podrán fundir en una grande.</div>' : '');
+    const hands = plant.web.hands.has(b), mates = plant.mates(b).length, k = b.big ? R.NET.BIG.work : 1;
+    return powerLine(b) + `<div class="small m-fed"><span class="${hands ? 'yes' : ''}">${hands ? `✓ Manos de una casa: +${R.NET.EXTRA * k} trabajo${k > 1 ? 's' : ''}` : `Con una casa con gente cerca haría ${R.NET.EXTRA * k} trabajo${k > 1 ? 's' : ''} más`}</span></div>` +
+      `<div class="small"><b>${plant.jobs(b)} trabajos por lluvia</b>${plant.served(b) ? '' : `; con energía haría ${plant.jobs(b) + (R.NET.JOBS - R.NET.SLOW) * k}`}. Lleva hechos ${b.n || 0} ${matLabel(Object.keys(machineOf(b).out)[0], b.n || 0)}.</div>` + (mates === 2 ? '<div class="small">Con otra igual en esta manzana, se podrán fundir en una grande.</div>' : '');
   }
   function machineCard(box, b, act) {
     const m = machineOf(b), rec = plant.recipe(b), n = b.lvl || 1, plus = plant.bonus(b), el = document.createElement('div');
@@ -959,7 +972,7 @@
   // llega con las ciudades anteriores terminadas (sin estación ni grandes obras) y lo que suele tener un jugador a esas alturas
   function testSave(id) {
     const s = freshSave(), ids = Object.keys(R.CITIES), n = ids.indexOf(id);
-    s.map = 6; s.runs = n * 9; s.at = id; s.cities = {}; s.story = { step: 0, made: {} }; s.robot = {}; s.mix = { found: n ? R.treeOf(ids.slice(0, n)) : [] };
+    s.map = 7; s.runs = n * 9; s.at = id; s.cities = {}; s.story = { step: 0, made: {} }; s.robot = {}; s.mix = { found: n ? R.treeOf(ids.slice(0, n)) : [] };
     for (const p of ids.slice(0, n)) {
       // tres manzanas, unas completas y otra a medias. En la helada, cada una con su estufa; en la costa, lejos del agua
       const own = { piedra: 'prensa', desierto: 'vidrio', helada: 'caldera', costa: 'vivero' }[p], o = p === 'costa' ? 2 : 4;
@@ -969,6 +982,7 @@
       s.cities[p] = { story: { step: R.MISSIONS[p].length, made: {}, seen: true }, city: { atm: 25, humans: { ingeniero: 5, agricultor: 5, artista: 4 }, buildings: at.map(([type, c, r]) => Object.assign({ type, c, r, state: 'ok' }, R.BUILDINGS[type].machine ? { lvl: 2 } : {})) } };
     }
     if (n) {
+      R.powerUp(s);
       Object.assign(s.stock, { grava: 60, hierro: 12, niquel: 10, bloque: 30, acero: 16, aguaL: 60, oxigeno: 35, armado: 4 });
       s.stock.cobre = 15;
       if (n > 1) Object.assign(s.stock, { vidrio: 20, arcilla: 8 });
@@ -1281,16 +1295,16 @@
 
   // ---------- la primera casa, paso a paso ----------
   // El paso sale de mirar la partida: qué falta por descubrir, qué hay en la mesa y qué casilla está elegida
-  const HOME = ['bloque', 'acero', 'vivienda'], HOME_STEPS = 9;
+  const HOME = ['bloque', 'acero', 'vivienda'], HOME_STEPS = 11;
   const HOME_SAY = {
     bloque: ['grava', 'Vamos a hacer tu primera casa. Toca la grava.', 'Tócala otra vez: grava con grava da un bloque.'],
     acero: ['hierro', 'Ahora hace falta acero. Toca el hierro.', 'Y ahora el níquel: dos metales juntos dan acero.'],
     vivienda: ['bloque', 'Ya hay de todo para una casa. Toca el bloque.', 'Y ahora el acero.'],
   };
-  let guideWait = 0, guideGift = null, guideKey = '', newHome = null;
+  let guideWait = 0, guideGift = null, guideKey = '', newHome = null, newLight = null; // newHome y newLight: lo que se acaba de construir
   const guide = R.makeGuide(app, {
     skip() { save.story.noGuide = true; persist(); R.audio.play('shield'); },
-    next() { newHome = null; view.sel = null; R.audio.play('shield'); refreshCity(); document.querySelector('.c-panel').scrollTop = 0; },
+    next() { newHome = newLight = null; view.sel = null; R.audio.play('shield'); refreshCity(); document.querySelector('.c-panel').scrollTop = 0; },
   });
   $('logro').addEventListener('click', hideFeat);
   // «Enséñame cómo», en la tarjeta de la misión: lleva adonde toca y pone el tutorial
@@ -1323,27 +1337,31 @@
     return { left: q.left + x * s - w / 2, top: q.top + y * s + w / 4 - h, width: w, height: h };
   }
   // dónde proponer la casa: cerca del centro y sin humo
+  // el generador: en la manzana de la casa o, si no cabe, en una de las que toca
   let spotKey = '', spotAt = null;
-  function homeSpot() {
-    const k = save.at + city.version; if (k === spotKey) return spotAt;
+  function homeSpot(type = 'vivienda') {
+    const k = save.at + city.version + type; if (k === spotKey) return spotAt;
     spotKey = k; spotAt = null; let top = -Infinity;
     for (let c = 0; c < city.n; c++) for (let r = 0; r < city.n; r++) {
       if (!city.owns(c, r) || city.at(c, r)) continue;
-      const [good, bad] = plant.preview('vivienda', c, r), v = 3 * good.length - 9 * bad.length - Math.abs(c - 4.2) - Math.abs(r - 4.2);
+      const [good, bad] = plant.preview(type, c, r), h = type === 'dinamo' && city.houses[0], [a, b] = plant.parcel(c, r), v = (h ? (city.together(h, { c, r }) ? 40 : plant.beside(a, b).some(([x, y]) => x === h.c >> 1 && y === h.r >> 1) ? 20 : 0) : 3 * good.length - 9 * bad.length) - Math.abs(c - 4.2) - Math.abs(r - 4.2);
       if (v > top) { top = v; spotAt = [c, r]; }
     }
     return spotAt;
   }
   function guideStep() {
     const of = HOME_STEPS, say = (key, n, text, more) => Object.assign({ key, n, of, text }, more);
-    if (state !== 'ciudad') newHome = null;
+    if (state !== 'ciudad') newHome = newLight = null;
+    else if (guideKey === 'enchufar' && !newLight) newLight = city.houses.find((b) => city.light(b) === 1) || null;
     else if (guideKey === 'poner' && !newHome) newHome = city.list('vivienda')[0] || null; // se acaba de construir
-    if (newHome) return say('fin', of, `¡Tu primera casa! Caben ${R.BUILDINGS.vivienda.beds} humanos. Para que vengan hacen falta agua y aire: las misiones te dirán cómo.`, { rect: tileRect(newHome.c, newHome.r, true), next: 'Seguir' });
+    if (newHome) return say('fin', 9, city.light(newHome) === 2 ? '¡Tu primera casa! Pero está a oscuras: sin energía no se mudará nadie.' : '¡Tu primera casa!', { rect: tileRect(newHome.c, newHome.r, true), next: 'Seguir' });
+    if (newLight) return say('luz', of, `¡Se han encendido las ventanas! Este generador da ${R.NET.WATTS.dinamo} de energía y la casa gasta 1: te quedan ${R.NET.WATTS.dinamo - 1} para tus primeras máquinas.`, { rect: tileRect(newLight.c, newLight.r, true), next: 'Seguir' });
     if (!inLesson() || save.story.noGuide || (state !== 'taller' && state !== 'ciudad')) return null;
     if (fBusy || performance.now() < guideWait) return { wait: true };
     const goal = HOME.find((id) => !fusion.has(id));
+    const luz = story.mission.id === 'm-luz', what = luz ? 'dinamo' : 'vivienda';
     if (state === 'taller') {
-      if (!goal) return say('ir', 6, '¡Ya sabes hacer casas! Vamos a la ciudad a construir la tuya.', { el: $('f-say').querySelector('[data-act=city]') || $('t-ciudad') });
+      if (!goal) return luz ? say('volver', 9, 'Tu casa está a oscuras. Vamos a la ciudad a darle energía.', { el: $('t-ciudad') }) : say('ir', 6, '¡Ya sabes hacer casas! Vamos a la ciudad a construir la tuya.', { el: $('f-say').querySelector('[data-act=city]') || $('t-ciudad') });
       const n = 2 * HOME.indexOf(goal), mix = R.TREE[goal].mix, [first, one, two] = HOME_SAY[goal];
       if (tab !== 'mesa') return say('mesa', n, 'Esto se hace en la mesa.', { el: $('tab-mesa') });
       const on = fOut ? null : fA;
@@ -1354,15 +1372,16 @@
       return el && say(goal + (on ? 2 : 1), n + (on ? 1 : 0), on ? two : gift + one, { el, lit: $('f-play'), band: [$('f-mesa').getBoundingClientRect().bottom, document.querySelector('.t-nav').getBoundingClientRect().top] });
     }
     if (goal) return say('taller', 2 * HOME.indexOf(goal), 'Antes hay que descubrir la casa en la mesa del taller.', { el: $('c-taller') });
-    if (view.moving) return null;
+    if (view.moving || (luz && (plant.watts.cap || !city.houses.some((b) => b.state === 'ok')))) return null;
     const sel = view.sel, panel = document.querySelector('.c-panel').getBoundingClientRect();
     if (!sel || !city.owns(sel.c, sel.r) || city.at(sel.c, sel.r)) {
-      const at = homeSpot(); if (!at) return null; // sin sitio libre: la misión sigue ahí
+      const at = homeSpot(what); if (!at) return null; // sin sitio libre: la misión sigue ahí
       let rect = tileRect(...at);
       if (rect.top < Math.max($('c-mission').getBoundingClientRect().bottom, document.querySelector('.c-head').getBoundingClientRect().bottom) || rect.top + rect.height > panel.top || rect.left < panel.left || rect.left + rect.width > panel.right) { view.show(...at); rect = tileRect(...at); }
-      return say('casilla', 7, 'Elige dónde irá. Toca esta casilla.', { rect });
+      return luz ? say('hueco', 9, 'He encontrado un generador pequeño entre las ruinas. Vamos a ponerlo al lado: toca esta casilla.', { rect }) : say('casilla', 7, 'Elige dónde irá. Toca esta casilla.', { rect });
     }
-    const gift = guideSupply('poner', city.cost('vivienda')), el = $('c-info').querySelector('[data-type=vivienda]');
+    const gift = guideSupply('poner', city.cost(what)), el = $('c-info').querySelector(`[data-type=${what}]`);
+    if (luz) return el && say('enchufar', 10, 'Toca «Gen. pequeño». El primero es gratis.', { el, band: [panel.top, document.querySelector('.c-panel > .actions').getBoundingClientRect().top] });
     return el && say('poner', 8, gift + 'Toca «Vivienda». La primera se hace solo con grava.', { el, band: [panel.top, document.querySelector('.c-panel > .actions').getBoundingClientRect().top] });
   }
   function refreshGuide() { const s = guideStep() || null; if (!s || !s.wait) guideKey = s ? s.key : ''; guide(s); }

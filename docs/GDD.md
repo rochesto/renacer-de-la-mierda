@@ -295,7 +295,7 @@ Desierto, Helada, Costa y Capital añaden la suya: horno de vidrio, caldera, viv
 
 | Edificio | Fusión | Coste | Efecto |
 |---|---|---|---|
-| Generador | cable + chispa | 3 bloques + 2 cable + 1 acero | En Piedra, corriente para 4 máquinas; en las demás, las máquinas de su manzana dan un 50 % más |
+| Generador | cable + chispa | 3 bloques + 2 cable + 1 acero | En Piedra, 10 de energía; en las demás, las máquinas de su manzana dan un 50 % más |
 | Mercado | bloques + cobre | 4 bloques + 6 cobre | Servicio. Tras cada lluvia cambia 10 de lo que más sobra (desde 25) por 5 de lo que menos hay |
 | Pisos (desde el Desierto) | acero + ladrillos | 3 ladrillos + 3 acero + 3 bloques | Casa para 8 humanos |
 | Molino (desde el Desierto) | cable + ladrillos | 2 ladrillos + 1 cable + 2 acero | +3 agua por lluvia; +6 en el desierto |
@@ -316,20 +316,25 @@ en azul. Las reglas tiran en sentidos contrarios: la cadena junta las fábricas,
 |---|---|---|
 | **Trabajos** | Cada máquina hace 5 por lluvia y luego descansa: para hacer más, hacen falta más máquinas | Los que quedan, en su ficha |
 | **Cadena** | Cada máquina igual conectada suma +10% de producto a todas, hasta +50% | Pestaña Cadenas: una cadena naranja con el porcentaje |
-| **Energía** | Un generador llega a 4 máquinas de su manzana o de las de al lado | Pestaña Energía: borde azul, cables y cuántas atiende |
-| **Manos** | Una vivienda con gente llega a 2 máquinas | Pestaña Energía: cables amarillos y cuántas atiende |
-| **Sin energía o sin manos** | La máquina hace 3 trabajos en vez de 5. El robot atiende él solo hasta 3 máquinas | Un aviso rojo encima con lo que falta |
+| **Energía** | La gastan las casas (1; los pisos, 2), las máquinas (1; una grande, 4), la planta de atmósfera, la plaza y el jardín botánico (1). El generador pequeño da 4 y el normal, 10, a su manzana y a las de al lado | Contador en la cabecera, en rojo si algo está sin ella. Pestaña Energía: borde azul, cables y cuánto usa cada generador |
+| **Sin energía** | Una casa se queda a oscuras: no se muda nadie nuevo, pero nadie se marcha. Una máquina hace 3 trabajos en vez de 5. La plaza vale por 1 servicio, el jardín da 1 de oxígeno y limpia la mitad, y la planta solo da su 1% fijo | Ventanas apagadas, edificio en penumbra y un rayo tachado encima |
+| **Manos** | Un premio, no una obligación: una vivienda con gente ayuda a 2 máquinas, que hacen 1 trabajo más | Pestaña Energía: cables amarillos y a cuántas ayuda |
 | **Humo** | Una máquina de trabajo ensucia 2 en su manzana y 1 en cada una de al lado. Huerto, planta, molino y acueducto limpian 3 y 1; jardín, invernadero y depuradora, el doble | Nubes; en la pestaña Humo, bordes rojos o verdes y un cartel con humo y limpieza |
 | **Casas con más humo que limpieza** | −1 humano por lluvia. Nadie se marcha | Bordillo rojo |
 | **Aire limpio** | 2 casas en una manzana sin humo y con algo verde cerca: +1 humano por lluvia | Bordillo dorado |
-| **Fundir** | 3 máquinas iguales de una manzana, más 6 bloques y 3 acero, se convierten en una grande. Trabaja por tres y da +50% de producto, pero gasta corriente y manos, y ensucia, por cuatro. No se puede mover; se puede separar en las tres | Un edificio del tamaño de los tres |
+| **Fundir** | 3 máquinas iguales de una manzana, más 6 bloques y 3 acero, se convierten en una grande. Trabaja por tres y da +50% de producto, pero gasta energía y manos, y ensucia, por cuatro. No se puede mover; se puede separar en las tres | Un edificio del tamaño de los tres |
 
 - **Pestañas** sobre el panel: *Ciudad*, *Producción* (en las cinco ciudades), *Energía*, *Cadenas* y *Humo*. Cada una deja en el mapa solo lo suyo, apaga lo demás
   y lo explica debajo, con lo que va mal y un «Ver» que lleva allí. Al principio todo se dibujaba a la vez y no se entendía. Sin pestaña elegida, el mapa
   solo enseña avisos; las conexiones de un edificio salen al tocarlo.
 - *Producción:* cuánto ha hecho cada tipo de máquina desde la última lluvia, cuánto puede hacer y por qué está parada.
 - El generador no echa humo. Una grande cuenta como tres en la cadena.
-- *Generadores y casas se reparten solos* entre las máquinas a su alcance, para que lleguen al mayor número posible.
+- *La energía se reparte sola*, para que llegue a todo lo posible. Si no hay para todos, primero las casas, luego las máquinas y al final los parques.
+- *Generador pequeño:* 8 grava + 2 hierro, y el primero es gratis. Da justo para la casa, la prensa, el horno y el fusor del principio. Se puede
+  mejorar a generador, pagando lo que cuesta este, sin moverlo de sitio. Repararlo no pide cable: averiado, apaga medio barrio.
+- *Antes* el robot atendía gratis 3 máquinas y la energía no aparecía hasta la misión 16, junto con las manos y con el mismo castigo: no se entendía.
+  A las partidas de entonces se les regalan los generadores pequeños que hagan falta para que nada se quede sin energía.
+- *Falta:* una central mayor (20, con humo) y que la central solar y el reactor den energía en Piedra.
 - *Al construir*, cada edificio avisa de lo que cambiaría en esa casilla. El consejo y «Ordénala por mí» siguen estas reglas.
 - Medido (Piedra entera, un bot, 12 partidas por fila):
 
@@ -337,6 +342,14 @@ en azul. Las reglas tiran en sentidos contrarios: la cadena junta las fábricas,
 |---|---|---|
 | Reglas de antes | 7,4 (una partida no terminó) | 6–9 |
 | Manzanas conectadas | 9 | 8–11 |
+
+- Medido al llegar la energía a las casas y quitar al robot (otro bot, 24 partidas por fila, mismas semillas):
+
+| Lo que se recoge | Antes | Con la energía nueva |
+|---|---|---|
+| Poco | 19,1 lluvias | 17,0 |
+| Normal | 15,0 | 14,0 |
+| Mucho | 10,2 | 10,1 |
 
 - Con 23 edificios al azar en 28 solares (60 repartos), las máquinas dan 53 de producto por lluvia y las casas espantan gente (−1,4). Los mismos
   edificios ordenados por el juego dan 65 y atraen a 2.
@@ -457,8 +470,8 @@ atmósfera el daño sigue siendo alto; hay que probar con personas si molesta.
   (romper, amontonar, ver la recogida, proteger). Al principio solo cae roca cerca del robot. Se
   repite hasta cumplir la primera misión.
 - **La primera casa, con tutorial guiado** (`js/guide.js`): justo después de la primera lluvia. La pantalla se oscurece
-  menos lo que hay que tocar, y el robot lo explica en 9 toques: grava + grava, hierro + níquel, acero + bloque, ir a la
-  ciudad, elegir la casilla y construir. No lleva la cuenta aparte: cada paso sale de mirar la partida, así que sirve al recargar
+  menos lo que hay que tocar, y el robot lo explica en 11 toques: grava + grava, hierro + níquel, acero + bloque, ir a la
+  ciudad, elegir la casilla y construir. La casa sale a oscuras; el robot encuentra un generador pequeño, se pone al lado y se encienden las ventanas. No lleva la cuenta aparte: cada paso sale de mirar la partida, así que sirve al recargar
   o en una partida ya empezada. Si falta material, el robot lo encuentra entre las ruinas: no se puede atascar.
   Se puede saltar, y «Enséñame cómo», en la tarjeta de la misión, lo vuelve a poner.
   Antes la casa era la octava misión y pedía tener ya prensa, horno y fusor: había quien no llegaba a construirla.
@@ -472,9 +485,9 @@ atmósfera el daño sigue siendo alto; hay que probar con personas si molesta.
 - **Qué falta:** si lo que pide la misión está hecho a medias (en otra manzana, averiado, helado), la tarjeta lo dice debajo.
   Si pide construir un edificio, dice el material que falta, y las máquinas no gastan lo que cuesta. Antes la prensa se comía la grava del horno
   y, recogiendo unas 25 por lluvia, se podía pasar cuatro lluvias sin poder construirlo.
-- **23 misiones, una cada vez**, visibles en todas las pantallas: 25 grava → descubrir bloques → descubrir acero →
-  vivienda → prensa → horno → descubrir agua → fusor → descubrir oxígeno → primer humano → huerto →
-  2 casas con aire limpio → mural → planta → una pieza dorada → generador que llegue a una máquina → cadena de 3 → comprar terreno → 2 de armado →
+- **24 misiones, una cada vez**, visibles en todas las pantallas: 25 grava → descubrir bloques → descubrir acero →
+  vivienda → generador pequeño → prensa → horno → descubrir agua → fusor → descubrir oxígeno → primer humano → huerto →
+  2 casas con aire limpio → generador → mural → planta → una pieza dorada → cadena de 3 → comprar terreno → 2 de armado →
   una fábrica grande → una máquina de nivel 3 → 15% de atmósfera → 12 humanos.
 - **Final:** una escena con tu ciudad y el resumen de la partida. Se puede seguir jugando.
 - Hasta terminar, cada lluvia daña **un edificio como máximo**.

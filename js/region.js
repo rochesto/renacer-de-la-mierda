@@ -9,6 +9,7 @@
     caldera: { machine: true, needs: 'helada', name: 'Caldera', short: 'Caldera', cost: { bloque: 4, acero: 2 }, desc: 'Hace calor con carbón.' },
     vivero: { machine: true, needs: 'costa', name: 'Vivero de coral', short: 'Vivero', cost: { bloque: 4, acero: 2 }, desc: 'Hace coral con sal y agua.' },
     ensambla: { machine: true, needs: 'capital', name: 'Ensambladora', short: 'Ensambladora', cost: { bloque: 4, acero: 3 }, desc: 'Hace núcleos con circuitos.' },
+    dinamo: { special: true, only: 'piedra', name: 'Generador pequeño', short: 'Gen. pequeño', cost: { grava: 8, hierro: 2 }, desc: 'Da 4 de energía a su manzana y a las de al lado.' },
     generador: { special: true, name: 'Generador', short: 'Generador', cost: { bloque: 3, cable: 2, acero: 1 }, desc: 'Da corriente a su manzana: las máquinas que haya en ella dan un 50% más.' },
     laser: { special: true, max: 2, needs: 'helada', name: 'Torre láser', short: 'Láser', cost: { lente: 2, cable: 2, acero: 3 }, desc: 'Mientras llueve en esta ciudad, rompe sola los 3 meteoritos más grandes de cada oleada. Máximo 2.' },
     reactor: { special: true, max: 1, needs: 'capital', name: 'Reactor', short: 'Reactor', cost: { combustible: 3, cable: 2, acero: 4 }, desc: 'Todas las máquinas de la ciudad dan un 50% más.' },

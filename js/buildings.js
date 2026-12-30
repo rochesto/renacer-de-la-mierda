@@ -47,7 +47,9 @@
   // muro liso con desconchones mientras hay ruina
   const plain = (c, t, seed = 0) => { const old = mix(c, 0x4c3428, 0.34), pale = mix(c, 0xe0c8a4, 0.3); return (u, v) => { if (t > 0.6) return c; const n = noise(u + seed * 7, v + 30, 2.4, 41); return n > 0.68 + t * 0.4 ? old : n < 0.24 - t * 0.3 ? pale : c; }; };
   // cristal de una ventana: (a, b) dentro de ella y su tamaño; id decide si hay luz y si sigue tapiada
+  let light = 0; // la energía de lo que se está dibujando (city.light): 1, ventanas encendidas; 2, apagadas
   function pane(a, b, w, h, id, t, dark) {
+    if (light) return light === 2 ? (b > h * 0.55 ? 0x2c3448 : 0x1c2234) : b > h * 0.5 ? WARM[1] : WARM[0];
     const n = (Math.sin(id * 12.9898) * 43758.5453) % 1, q = Math.abs(n);
     if (q > 0.25 + t * 1.6) return Math.floor(b * 1.4) % 2 ? 0x6c4c38 : 0x543a2c; // tablas
     if (q * 10 % 1 > 0.62) return tint(b > h * 0.5 ? WARM[1] : WARM[0], t);
@@ -501,6 +503,17 @@
 
   // ---------- lo que se hace con las vetas ----------
   Object.assign(DRAW, {
+    // el pequeño: un motor con su correa y una sola bobina
+    dinamo(p, t) {
+      const by = BY - 2, M = tones(METAL, t), O = tones([0xc06c3c, 0xe08c54, 0xf8b888], t), R0 = tones([0xa84430, 0xd8603c, 0xf08c60], t), blue = tones([0x3c98d8, 0x74d4f4, 0xffffff], t), bolt = dust(0xffd84c, t);
+      base(p, t, 11);
+      const sign = (u, v) => (u > 2 && u < 6 && v > 1 && v < 4.6 ? (Math.abs(u - 4 - (v - 2.8) * 0.5) < 0.5 + (Math.abs(v - 2.8) < 0.4 ? 0.7 : 0) ? bolt : dust(0x3c4458, t)) : -1);
+      prism(p, CX, by - 1, 8, 8, 5.5, over((u, v) => (u > 1 && u < 7 && v > 1.2 && v < 4 ? (v % 1 < 0.4 ? R0[0] : R0[1]) : R0[1]), sign), over(() => R0[0], sign), R0[2]);
+      tube(p, CX - 0.5, by - 10.5, 3.2, 6.5, O, 0, () => 1, M[3]);
+      for (let v = 1.2; v < 6; v += 1.4) hoop(p, CX - 0.5, by - 10.5, 3.1, v, 0.3, O[0]);
+      p.ball(CX - 0.5, by - 18, 1.8, 0.9, M[3], 0); p.ball(CX - 0.5, by - 19.6, 1.6, 1.6, blue, 0);
+      p.rect(CX + 4, by - 13, 1.5, 6, M[0]); p.rect(CX + 3.75, by - 13.5, 2, 0.75, M[2]); // el escape
+    },
     generador(p, t) {
       const by = BY - 2, M = tones(METAL, t), O = tones([0xc06c3c, 0xe08c54, 0xf8b888], t), blue = tones([0x3c98d8, 0x74d4f4, 0xffffff], t), live = t > 0.12, bolt = dust(0xffd84c, t);
       base(p, t, 12.5, false);
@@ -874,6 +887,9 @@
     if (t > 0.4) for (const [x, y, c] of [[-6.5, -6, 0xffd24d], [4, -8.5, 0], [9.6, -4, 0xff8cb0], [-1, -4, 0]]) bush(p, CX + x, by + y, 1.4, t, c);
   }
 
+  // sin energía: a media luz, tirando a azul
+  function shade(p) { const d = p.d; for (let k = 0; k < d.length; k += 4) if (d[k + 3]) { d[k] *= 0.6; d[k + 1] *= 0.64; d[k + 2] *= 0.76; } }
+
   // averías: hollín, grietas y agujeros
   function damage(p) {
     const d = p.d, rnd = R.rng(17), spots = [[-4, -12, 3], [4, -15, 3.4], [1, -7, 2.4]].concat(p.ox ? [[-12, -14, 3], [11, -18, 3.4], [-3, -26, 3]] : []);
@@ -910,14 +926,16 @@
   const cache = new Map();
   R.BUILDING_W = SW; R.BUILDING_H = SH;
   const BIG_W = 44, BIG_H = 64; R.BIG_W = BIG_W; R.BIG_H = BIG_H; // una grande: la esquina de delante cae en el mismo sitio de su lienzo
-  R.buildingSprite = function (type, state, painted, look, frozen, huge) {
-    const t = Math.round(clamp(look) * 10) / 10, id = [type, state, +painted || 0, t, frozen ? 1 : 0, huge ? 1 : 0].join('|');
+  R.buildingSprite = function (type, state, painted, look, frozen, huge, lit = 0) {
+    const t = Math.round(clamp(look) * 10) / 10, id = [type, state, +painted || 0, t, frozen ? 1 : 0, huge ? 1 : 0, lit].join('|');
     let c = cache.get(id);
     if (c) return c;
     if (cache.size > 160) cache.clear();
     const p = huge ? new Px(BIG_W, BIG_H, (BIG_W - SW) / 2, BIG_H - SH) : new Px(SW, SH), { RUIN, BROKEN } = R.CITY_RULES;
+    light = lit;
     if (state === RUIN) ruin(p, t, type);
-    else { (huge ? BIG : DRAW)[type](p, t, painted); if (state === BROKEN) damage(p); }
+    else { (huge ? BIG : DRAW)[type](p, t, painted); if (lit === 2) shade(p); if (state === BROKEN) damage(p); }
+    light = 0;
     if (frozen) freeze(p);
     cache.set(id, (c = p.outline(key(t, '#3c2a24', '#30303c', '#2a3142')).canvas()));
     return c;

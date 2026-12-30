@@ -198,6 +198,11 @@ button:disabled { background: transparent; color: var(--soft); border: 2px dashe
 .c-head h2 { font-size: 16px; white-space: nowrap; }
 .c-head .t-head { justify-content: flex-start; align-items: center; gap: 8px; }
 .c-line { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; }
+#c-watt { pointer-events: auto; display: inline-flex; align-items: center; gap: 3px; min-height: 30px; padding: 3px 7px; font-size: 13px; font-weight: 700; white-space: nowrap; }
+#c-watt.hidden { display: none; }
+#c-watt.low { color: #fff; background: #b83428; }
+.bolt { width: 9px; height: 13px; flex: none; vertical-align: -2px; fill: #f0a81c; stroke: #5c3c08; stroke-width: 0.8; }
+.use { white-space: nowrap; }
 #c-pop { font-weight: 700; white-space: nowrap; }
 .c-atm { height: 8px; margin: 4px 0 3px; background: var(--well); border: 1px solid var(--edge); }
 .c-atm span { display: block; height: 100%; background: #44b878; }
