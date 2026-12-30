@@ -147,15 +147,16 @@
 
     <section id="ciudad" class="hidden">
       <header class="c-head">
-        <div class="t-head"><h2 id="c-name">CIUDAD</h2><button id="c-watt" class="ghost hidden"></button><button id="c-news" class="ghost" aria-label="Qué hay de nuevo en esta ciudad">?</button></div>
+        <h2 id="c-name">CIUDAD</h2><span id="c-atm-text"></span><span id="c-pop"></span>
+        <button id="c-watt" class="ghost hidden"></button><button id="c-news" class="ghost" aria-label="Qué hay de nuevo en esta ciudad">?</button>
         <div class="c-atm"><span id="c-atm-bar"></span></div>
-        <div class="c-line"><span id="c-atm-text"></span><span id="c-pop"></span></div>
-        <canvas id="c-robot" width="54" height="48" aria-hidden="true"></canvas>
       </header>
       <div id="c-mission" class="mission" data-at="ciudad"></div>
+      <div class="c-low">
       <div class="c-zoom"><button id="z-in" aria-label="Acercar">+</button><button id="z-out" aria-label="Alejar">−</button></div>
       <div id="c-tabs" class="c-tabs" role="tablist" aria-label="Qué ver en la ciudad"></div>
       <div class="c-panel">
+        <button id="c-grip"><span></span><i aria-hidden="true"></i></button>
         <div id="c-stock" class="stock"></div>
         <div id="c-info"></div>
         <div class="actions">
@@ -163,6 +164,7 @@
           <button id="c-taller" class="ghost">Taller</button>
           <button id="c-menu" class="ghost">Menú</button>
         </div>
+      </div>
       </div>
     </section>
 

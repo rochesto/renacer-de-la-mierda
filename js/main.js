@@ -300,7 +300,7 @@
   }
 
   // ---------- ciudad ----------
-  let view = null, cityKey = '', portrait = '';
+  let view = null, cityKey = '', panelOpen = false;
   const matLabel = (k, v) => ((v === 1 && R.MAT_INFO[k].one) || (R.MAT_INFO[k].short || R.MAT_INFO[k].name).toLowerCase());
   const costHtml = (cost) => Object.entries(cost)
     .map(([k, v]) => `<span class="${save.stock[k] >= v ? '' : 'no'}">${v}&nbsp;${matLabel(k, v)}</span>`).join(' · ');
@@ -330,7 +330,7 @@
 
   const CITY_ZOOM = 1.32; // el mapa es grande: se ve de más lejos que la lluvia
   function openView(sel) {
-    view = new R.CityView(city, Math.round(W * Z), Math.round(H * Z), totalAtm(), lookNow());
+    view = new R.CityView(city, Math.round(W * Z), Math.round(H * Z), totalAtm(), lookNow(), true);
     view.sel = sel || null; plant.pops = [];
     cityKey = '';
   }
@@ -401,10 +401,32 @@
     if (newsPending()) return showNews(showCity);
     state = 'ciudad';
     H = computeH(); sizeCanvas(CITY_ZOOM);
-    openView(); fingers.clear();
+    openView(); fingers.clear(); panelOpen = false;
     showOnly('ciudad');
     document.querySelector('.c-panel').scrollTop = 0;
     refreshCity();
+  }
+
+  // el tirador del panel: en un renglón, lo que hay dentro. Con algo elegido, lo cierra
+  function grip(sel, b) {
+    const d = b && R.BUILDINGS[b.type], f = !sel && !view.lens && city.forecast(), W = plant.net && plant.watts, off = plant.dark ? plant.dark.length : 0, fresh = Object.keys(R.CITIES).find((id) => canTravel(id) && !R.cityVisited(save, id));
+    $('c-grip').firstChild.innerHTML = view.moving ? `<b>Mover: ${R.BUILDINGS[view.moving.type].name}</b>` : b ? `<b>${d.name}${b.big ? ' grande' : ''}</b><em style="--k:${R.KINDS[d.kind].color}">${R.KINDS[d.kind].name}</em>`
+      : sel ? `<b>${!city.owns(sel.c, sel.r) ? 'Ampliar la ciudad' : city.sea(sel.c, sel.r) ? 'Mar' : 'Construir aquí'}</b>`
+      : view.lens ? { produccion: '<b>Producción</b> desde la última lluvia', energia: `<b>Energía</b> ${off ? `falta en ${many(off, 'edificio', 'edificios')}` : W && `se gastan ${W.use} de ${W.cap}`}`, cadenas: '<b>Cadenas</b> máquinas iguales juntas', humo: '<b>Humo</b> rojo: aleja las casas' }[view.lens]
+      : fresh ? `<b>¡Ya puedes viajar!</b> ${R.CITIES[fresh].name}`
+      : `<b>${f.n ? `+${many(f.n, 'humano', 'humanos')}` : 'No viene nadie'}</b> ${lowText(f)}`;
+    $('c-grip').setAttribute('aria-expanded', !$('ciudad').classList.contains('min'));
+  }
+  $('c-grip').addEventListener('click', () => {
+    if (view.moving || view.sel) { view.moving = view.sel = null; panelOpen = false; } else panelOpen = !panelOpen;
+    R.audio.play('shield'); refreshCity(); document.querySelector('.c-panel').scrollTop = 0;
+  });
+  // lo elegido tiene que verse entre lo de arriba y el panel
+  function reveal() {
+    const s = view.sel; if (!s) return;
+    const top = $('c-mission').getBoundingClientRect().bottom || document.querySelector('.c-head').getBoundingClientRect().bottom, low = document.querySelector('.c-panel').getBoundingClientRect().top, q = tileRect(s.c, s.r, true), a = canvas.getBoundingClientRect(), k = (W * Z) / a.width;
+    const side = q.left < a.left + 20 ? a.left + 20 - q.left : Math.min(0, a.right - 56 - q.left - q.width), up = q.top + q.height > low - 14 ? low - 14 - q.top - q.height : Math.max(0, top + 14 - q.top);
+    if (side || up) view.pan(side * k, up * k);
   }
 
   // lo que se celebra al conseguirlo, con su manzana: colores completos, distritos, aire limpio, cadenas de tres y fábricas grandes
@@ -417,25 +439,24 @@
       const m = machineOf(b), of = Object.assign({}, m && m.in, m && m.out, m && plant.levelCost(b), plant.net && m && !b.big && plant.mates(b).length >= 3 && R.NET.BIG.cost, city.repairCost(b));
       CITY_MATS = ALL_MATS.filter((k) => of[k] !== undefined && shown(k));
     }
-    const key = [save.at, story.finished, city.version, sel ? sel.c + ':' + sel.r : view.tip || '-', view.moving ? 1 : 0, sel ? '' : running(), view.lens || '', view.lens === 'produccion' ? plant.list.map((o) => [o.n, o.on ? '' : plant.block(o)]) : '', CITY_MATS.map((m) => save.stock[m])].join('|');
+    const key = [save.at, story.finished, city.version, sel ? sel.c + ':' + sel.r : view.tip || '-', view.moving ? 1 : 0, sel ? '' : running(), view.lens || '', view.lens === 'produccion' ? plant.list.map((o) => [o.n, o.on ? '' : plant.block(o)]) : '', panelOpen, CITY_MATS.map((m) => save.stock[m])].join('|');
     if (key === cityKey) return;
-    if (cityKey.split('|')[3] !== key.split('|')[3]) document.querySelector('.c-panel').scrollTop = 0; // otra casilla: se lee desde arriba
+    if (cityKey.split('|')[3] !== key.split('|')[3]) { document.querySelector('.c-panel').scrollTop = 0; Promise.resolve().then(reveal); } // otra casilla: se lee desde arriba
     cityKey = key;
     drawTabs(); $('ciudad').classList.toggle('lente', !!view.lens);
-    $('ciudad').classList.toggle('sel', !!sel || !!view.moving); $('ciudad').classList.toggle('one', !!b); // con un edificio elegido, lo suyo va arriba
+    $('ciudad').classList.toggle('sel', !!sel || !!view.moving); $('ciudad').classList.toggle('min', !panelOpen && !sel && !view.moving); $('ciudad').classList.toggle('one', !!b); // con un edificio elegido, lo suyo va arriba
     const h = city.d.humans, rules = R.CITY_RULES;
     const extra = Math.round(totalAtm() * 100) - city.atm;
-    $('c-name').textContent = (city.def.name.length > 20 ? city.def.short : city.def.name).toUpperCase();
-    const face = lookNow() + '|' + gifts();
-    if (face !== portrait) { portrait = face; const x = $('c-robot').getContext('2d'); x.clearRect(0, 0, 54, 48); x.imageSmoothingEnabled = false; x.drawImage(R.robotWith(lookNow(), gifts()), -3, 0, 60, 64); }
+    $('c-name').textContent = city.def.short.toUpperCase();
     const w = plant.net && plant.watts, wb = $('c-watt'); wb.classList.toggle('hidden', !w || !(w.use || w.cap) || inLesson());
     if (w) { wb.innerHTML = `${BOLT}${w.use}/${w.cap}`; wb.classList.toggle('low', plant.dark.length > 0); wb.setAttribute('aria-label', `Energía: se gastan ${w.use} de ${w.cap}`); }
-    $('c-pop').textContent = `Humanos ${city.pop}/${city.beds}`;
+    $('c-pop').textContent = `Humanos ${city.pop}/${city.beds}` + (city.def.peace ? ` · Máq. ${city.machines}/${city.berths}` : '');
     $('c-atm-bar').style.width = Math.round(totalAtm() * 100) + '%';
-    $('c-atm-text').textContent = `Atmósfera ${city.atm}%` + (extra ? ` (+${extra}% del Laboratorio)` : '') + (city.def.peace ? ` · Máquinas ${city.machines}/${city.berths}` : '');
+    $('c-atm-text').textContent = `Aire ${city.atm}%` + (extra ? ` +${extra}` : '');
     $('c-stock').innerHTML = CITY_MATS.map((m) =>
       `<div>${R.matIcon(m)}<span>${R.MAT_INFO[m].short || R.MAT_INFO[m].name}</span><b>${save.stock[m]}</b></div>`).join('');
 
+    grip(sel, b);
     const box = $('c-info');
     // si con esto se completa una manzana, se celebra
     const act = (fn, snd) => () => {
@@ -448,7 +469,7 @@
     const sea = sel && city.sea(sel.c, sel.r);
     const wild = sel && !city.owns(sel.c, sel.r);
     if (view.moving) {
-      box.innerHTML = `<div><b>Mover: ${R.BUILDINGS[view.moving.type].name}.</b> Toca otra casilla. Si hay un edificio, se cambian el sitio.</div>`;
+      box.innerHTML = '<div>Toca otra casilla. Si hay un edificio, se cambian el sitio.</div>';
     } else if (wild) {
       const [pa, pb] = plant.parcel(sel.c, sel.r), can = plant.canClear(pa, pb), cost = plant.landCost(pa, pb), far = plant.landLater(pa, pb);
       box.innerHTML = `<div><b>Terreno sin limpiar</b></div><div class="small">${can ? 'Son 4 casillas más para construir.' + (far ? ` Este rincón pide ${R.MAT_INFO[far].name.toLowerCase()}: se descubre en una ciudad más avanzada.` : '') : 'Está lejos: compra antes un terreno de al lado.'}</div>` + (can ? '<div class="actions"></div>' : '');
@@ -501,8 +522,7 @@
       }
     } else if (b) {
       const d = R.BUILDINGS[b.type];
-      box.innerHTML = `<div class="b-name"><b>${d.name}${b.big ? ' grande' : ''}</b><em style="--k:${R.KINDS[d.kind].color}">${R.KINDS[d.kind].name}</em></div>` +
-        (b.state === rules.OK ? '' : `<div class="no">${b.state === rules.RUIN ? 'En ruinas' : 'Con averías'}: no funciona ni ${plant.net ? 'conecta con nada' : 'cuenta en su manzana'}.</div>`) + (city.frozen(b) ? '<div class="ice">Helado: no funciona. Necesita una estufa en su manzana.</div>' : '') +
+      box.innerHTML = (b.state === rules.OK ? '' : `<div class="no">${b.state === rules.RUIN ? 'En ruinas' : 'Con averías'}: no funciona ni ${plant.net ? 'conecta con nada' : 'cuenta en su manzana'}.</div>`) + (city.frozen(b) ? '<div class="ice">Helado: no funciona. Necesita una estufa en su manzana.</div>' : '') +
         `<div class="small">${(plant.net && R.NET_TEXT[b.type] && R.NET_TEXT[b.type][1]) || d.desc}${city.covered(b) ? ' <span class="yes">Protegido por una cúpula.</span>' : ''}</div>${blockHtml(plant.quarterOf(b), b)}<div class="actions"></div>`;
       const row = box.lastChild;
       {
@@ -662,6 +682,11 @@
     }).join('') + (gives.length ? `<div class="small"><b>Y al acabar cada lluvia,</b> lo verde da ${listed(gives)}.</div>` : '');
   }
   const running = () => { const l = plant.list.filter((o) => plant.ok(o)); return l.filter((o) => o.on).length + '/' + l.length; };
+  // qué frena la llegada de gente
+  function lowText(f) {
+    const peace = city.def.peace, net = plant.net, dirty = net && plant.fullCount - plant.appeal, offs = plant.dark ? plant.dark.some((o) => R.BUILDINGS[o.type].beds) : false;
+    return { casa: peace && f.bots < f.free ? 'Faltan máquinas: construye una nave.' : offs ? 'Hay casas a oscuras: pon un generador cerca.' : 'Falta sitio: construye casas.', vida: f.agua <= f.aire ? 'Falta agua.' : 'Falta oxígeno.', barrio: net ? `Para que quieran venir más: ${dirty ? 'quita el humo de las casas' : 'pon casas con aire limpio'} o algo morado.` : 'Para que quieran venir más: completa manzanas o pon algo morado.' }[f.low];
+  }
   // la próxima lluvia: tres cuentas, una por color, y llegan tantos como la más baja
   function forecastHtml() {
     const f = city.forecast(), K = R.KINDS, h = city.d.humans, peace = city.def.peace, tip = view.tip, s = (n) => (n === 1 ? '' : 's');
@@ -676,7 +701,7 @@
       barrio: `<b>Por qué vienen.</b> Uno siempre${plus(murals, murals > 1 ? 'por los murales' : 'por el mural')}${net ? plus(clean, 'por casas con aire limpio') + plus(-dirty, 'por humo en las casas') : plus(qs, 'por las manzanas')}${plus(city.happy ? 1 : 0, 'por los servicios')}${plus(R.countAll(save, 'reloj') ? 1 : 0, 'por el reloj')}.${city.servicesNeeded ? ` Servicios: <span class="${city.happy ? 'yes' : 'no'}">${city.services} de ${city.servicesNeeded}</span>${city.happy ? '' : ' que piden'}.` : ' A partir de 6 humanos pedirán servicios.'}`,
       trabajo: `<b>Con qué se construye.</b> ${net && mach.length ? `${fed} de ${mach.length} máquinas tienen energía: hacen ${R.NET.JOBS} trabajos por lluvia, y uno más si tienen cerca una casa con gente; las demás, solo ${R.NET.SLOW}. Ahora quedan ${jobs} trabajo${s(jobs)} por hacer.${lack.length ? ` Falta ${listed([...new Set(lack)].map((k) => R.MAT_INFO[k].name.toLowerCase()))}.` : ''}` : plant.list.length ? `${running().replace('/', ' de ')} máquinas en marcha.${lack.length ? ` A las demás les falta ${listed([...new Set(lack)].map((k) => R.MAT_INFO[k].name.toLowerCase()))}.` : ''}` : 'Aún no hay máquinas.'}${trains ? ` Trenes por lluvia: ${trains}.` : ''}`,
     };
-    const now = { casa: peace && f.bots < f.free ? 'Faltan máquinas: construye una nave.' : offs ? 'Hay casas a oscuras: pon un generador cerca.' : 'Falta sitio: construye casas.', vida: f.agua <= f.aire ? 'Falta agua.' : 'Falta oxígeno.', barrio: net ? `Para que quieran venir más: ${dirty ? 'quita el humo de las casas' : 'pon casas con aire limpio'} o algo morado.` : 'Para que quieran venir más: completa manzanas o pon algo morado.' }[f.low];
+    const now = lowText(f);
     return `<div class="fc"><div class="fc-h"><span>Próxima lluvia</span><b>${f.n ? `+${f.n} humano${s(f.n)}` : 'no viene nadie'}</b></div><div class="fc-r">${chip('casa', f.casa, 'sitio')}${chip('vida', f.vida, 'agua y aire')}${chip('barrio', f.barrio, 'atractivo')}${net ? chip('trabajo', `${fed}/${mach.length}`, 'a tope') : chip('trabajo', running(), 'trabajando')}</div>` +
       `<div class="small">${tip ? text[tip] : `Vienen tantos como el más bajo de los tres. ${now}`}</div></div>`;
   }

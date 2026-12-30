@@ -324,6 +324,9 @@ en azul. Las reglas tiran en sentidos contrarios: la cadena junta las fábricas,
 | **Aire limpio** | 2 casas en una manzana sin humo y con algo verde cerca: +1 humano por lluvia | Bordillo dorado |
 | **Fundir** | 3 máquinas iguales de una manzana, más 6 bloques y 3 acero, se convierten en una grande. Trabaja por tres y da +50% de producto, pero gasta energía y manos, y ensucia, por cuatro. No se puede mover; se puede separar en las tres | Un edificio del tamaño de los tres |
 
+- **El mapa manda:** ocupa unas tres cuartas partes de la pantalla. Arriba hay dos renglones: la cabecera (nombre, aire, humanos, energía) y la misión.
+  Abajo, un panel plegado que resume en un renglón la próxima lluvia. Se abre al tocarlo o al elegir una casilla (como mucho, el 46% de la pantalla) y el mapa se mueve
+  para que lo elegido no quede tapado. Con algo elegido, su flecha lo cierra. Antes el texto dejaba al mapa un tercio de la pantalla.
 - **Pestañas** sobre el panel: *Ciudad*, *Producción* (en las cinco ciudades), *Energía*, *Cadenas* y *Humo*. Cada una deja en el mapa solo lo suyo, apaga lo demás
   y lo explica debajo, con lo que va mal y un «Ver» que lleva allí. Al principio todo se dibujaba a la vez y no se entendía. Sin pestaña elegida, el mapa
   solo enseña avisos; las conexiones de un edificio salen al tocarlo.
@@ -487,7 +490,7 @@ atmósfera el daño sigue siendo alto; hay que probar con personas si molesta.
 - **Dejar para luego:** si una misión pide algo que aún no se ha descubierto, se puede dejar y seguir con la siguiente. Queda en «Para
   luego» y se cumple sola en cuanto se hace. No impide terminar la ciudad ni viajar. No se pueden dejar las que ya dan la receta
   (hasta el primer humano) ni el monumento, que es el final del juego.
-- **En la ciudad** la misión va fija bajo la cabecera, también al elegir un edificio o en las pestañas. Al tocarla se abre entera. Si se hace en el taller, lleva allí con un
+- **En la ciudad** la misión va fija bajo la cabecera, en un renglón, también al elegir un edificio o en las pestañas. Al tocarla se abre entera; el borde rojo avisa de que le falta algo que se explica dentro. Si se hace en el taller, lleva allí con un
   botón, y al revés. Al cumplir una sale un rótulo de «¡Misión completa!» unos 4 s, en cualquier pantalla
   menos en la lluvia, con la siguiente debajo. Durante el tutorial espera a que acabe.
 - **Qué falta:** si lo que pide la misión está hecho a medias (en otra manzana, averiado, helado), la tarjeta lo dice debajo.

@@ -493,9 +493,9 @@
   // la línea al pie de un edificio, del color de su función
   const foot = (col) => stamp('pie' + col, TW, TH / 2 + 2, (x) => { x.fillStyle = col; for (let dx = -TW / 2; dx < TW / 2; dx += 0.5) x.fillRect(dx + TW / 2, R.snap((TW / 2 - Math.floor(Math.abs(dx + 0.25) * 2) / 2) / 2), 0.5, 1.5); });
   class CityView {
-    constructor(city, W, H, atm, look) {
+    constructor(city, W, H, atm, look, full) { // full: a pantalla completa, con poco encima
       this.city = city; this.W = W; this.H = H;
-      this.mid = Math.round(H * 0.365); // el zoom se hace alrededor de este punto
+      this.mid = Math.round(H * (full ? 0.47 : 0.365)); this.room = full ? [2.4, 1.35, 0.6, 1.2] : [1.8, 0.94, 0.34, 0.85]; // el zoom se hace alrededor de este punto
       this.plan = R.planOf(city.id); this.size = this.plan.size; // dónde cae cada casilla (js/plan.js)
       this.oy = this.mid - (this.size * TH) / 2;
       this.k = 1; this.px = 0; this.py = 0;
@@ -528,12 +528,12 @@
     spot(b) { const p = this.iso(...this.seat(b)); return b.big ? { x: p.x, y: p.y + (BIG_SIDE - 1) * TH, up: 14 } : { x: p.x, y: p.y, up: 0 }; }
     depth(b) { const [u, v] = this.seat(b); return u + v + (b.big ? BIG_SIDE - 1 : 0); }
     // ---------- cámara ----------
-    // al abrir, lo justo para ver todo lo que es tuyo
+    // al abrir, lo tuyo; a pantalla completa, más cerca: los bordes se ven arrastrando
     fit() {
       let a = 99, b = -99, t = 99, d = -99;
       for (let c = 0; c < SIDE; c++) for (let r = 0; r < SIDE; r++) if (this.city.owns(c, r) && !(this.city.sea(c, r))) { const [u, v] = this.plan.lot(c, r); a = Math.min(a, u - v - 1); b = Math.max(b, u - v + 1); t = Math.min(t, u + v); d = Math.max(d, u + v + 2); }
-      this.k = Math.max(0.85, Math.min(1.8, (this.W * 0.94) / ((b - a) * (TW / 2)), (this.H * 0.34) / ((d - t) * (TH / 2))));
-      if (this.k === 0.85) { // no cabe todo: en el centro, tus edificios (o tus solares si no hay ninguno)
+      this.k = Math.max(this.room[3], Math.min(this.room[0], (this.W * this.room[1]) / ((b - a) * (TW / 2)), (this.H * this.room[2]) / ((d - t) * (TH / 2))));
+      if ((b - a) * (TW / 2) * this.k > this.W) { // no cabe todo: en el centro, tus edificios (o tus solares si no hay ninguno)
         const l = this.city.d.buildings.length ? this.city.d.buildings : this.city.d.land.map((q) => { const [x, y] = q.split(',').map(Number); return { c: 2 * x, r: 2 * y }; }).filter((o) => !this.city.sea(o.c, o.r)), at = l.map((o) => this.plan.lot(o.c, o.r)), avg = (f) => at.reduce((n, q) => n + f(q), 0) / at.length;
         a = b = avg(([u, v]) => u - v); t = avg(([u, v]) => u + v) + 0.5; d = t + 1;
       }

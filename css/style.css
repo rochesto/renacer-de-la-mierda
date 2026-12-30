@@ -194,26 +194,36 @@ button:disabled { background: transparent; color: var(--soft); border: 2px dashe
 
 /* ---------- ciudad ---------- */
 #ciudad { position: absolute; inset: 0; pointer-events: none; }
-.c-head { position: relative; margin: 6px; padding: 8px 74px 8px 12px; min-height: 68px; color: var(--ink); background: var(--card); border: 2px solid var(--edge); box-shadow: inset 0 0 0 3px var(--hi), inset 0 0 0 4px var(--edge); }
-.c-head h2 { font-size: 16px; white-space: nowrap; }
-.c-head .t-head { justify-content: flex-start; align-items: center; gap: 8px; }
-.c-line { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; }
+/* el mapa manda: arriba, dos renglones; abajo, un panel que se abre al tocarlo o al elegir una casilla */
+.c-head { position: relative; display: flex; align-items: center; gap: 8px; margin: 5px 5px 4px; padding: 3px 5px 7px 9px; min-height: 40px; font-size: 12px; white-space: nowrap; color: var(--ink); background: var(--card); border: 2px solid var(--edge); }
+.c-head h2 { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 14px; }
 #c-watt { pointer-events: auto; display: inline-flex; align-items: center; gap: 3px; min-height: 30px; padding: 3px 7px; font-size: 13px; font-weight: 700; white-space: nowrap; }
 #c-watt.hidden { display: none; }
 #c-watt.low { color: #fff; background: #b83428; }
 .bolt { width: 9px; height: 13px; flex: none; vertical-align: -2px; fill: #f0a81c; stroke: #5c3c08; stroke-width: 0.8; }
 .use { white-space: nowrap; }
 #c-pop { font-weight: 700; white-space: nowrap; }
-.c-atm { height: 8px; margin: 4px 0 3px; background: var(--well); border: 1px solid var(--edge); }
+.c-atm { position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background: var(--well); border-top: 1px solid var(--edge); }
 .c-atm span { display: block; height: 100%; background: #44b878; }
-#c-robot { position: absolute; right: 8px; top: 50%; margin-top: -26px; width: 58px; height: 52px; border: 2px solid var(--edge); background: linear-gradient(#a4d8e8 70%, #d8c49c 70%); image-rendering: pixelated; }
+.c-low { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; }
 .c-panel {
-  position: absolute; left: 0; right: 0; bottom: 0; top: 56%; pointer-events: auto; overflow-y: auto; color: var(--ink);
+  flex: none; max-height: 46%; pointer-events: auto; overflow-y: auto; color: var(--ink);
   background: var(--bg) var(--wall) 0 0 / 64px 48px; image-rendering: pixelated; border-top: 3px solid var(--edge); padding: 10px 12px 12px;
   display: flex; flex-direction: column; gap: 10px;
 }
+#c-grip { position: sticky; top: -10px; z-index: 2; flex: none; display: flex; align-items: center; gap: 8px; min-height: 36px; margin: -10px -12px 0; padding: 4px 12px; text-align: left; letter-spacing: 0; font-size: 13px; font-weight: 400; color: var(--ink); background: var(--card); border: 0; border-bottom: 2px solid var(--edge); box-shadow: none; }
+#c-grip span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#c-grip b { margin-right: 4px; color: var(--title); }
+#c-grip em { font-style: normal; font-size: 11.5px; font-weight: bold; margin-left: 4px; padding: 2px 8px; background: var(--k); color: #14121c; }
+#c-grip i { flex: none; width: 9px; height: 9px; margin: 0 4px; border: solid var(--ink); border-width: 3px 0 0 3px; transform: translateY(3px) rotate(45deg); }
+#ciudad:not(.min) #c-grip i { transform: translateY(-3px) rotate(225deg); }
+#ciudad.min .c-panel { gap: 0; overflow: hidden; padding-bottom: 0; }
+#ciudad.min #c-stock, #ciudad.min #c-info { display: none; }
+#ciudad.min .c-panel > .actions { margin-bottom: 0; }
+/* con algo elegido, todo el sitio es para eso */
+#app:not(.guided) #ciudad.sel .c-panel > .actions { display: none; }
 .c-panel .small { max-width: none; }
-.c-panel > .actions { flex-wrap: nowrap; position: sticky; bottom: -12px; margin: auto -12px -12px; background: var(--hi); border-top: 3px solid var(--edge); box-shadow: inset 0 2px 0 var(--shine); padding: 10px 12px 11px; z-index: 2; }
+.c-panel > .actions { flex-wrap: nowrap; position: sticky; bottom: -12px; margin: auto -12px -12px; background: var(--hi); border-top: 3px solid var(--edge); box-shadow: inset 0 2px 0 var(--shine); padding: 6px 12px 7px; z-index: 2; }
 .c-panel > .actions button { flex: 1; padding: 9px 6px; font-size: 13px; }
 #c-stock { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
 #c-stock div { padding: 1px 5px 1px 3px; }
@@ -252,10 +262,15 @@ button:disabled { background: transparent; color: var(--soft); border: 2px dashe
 .mission .m-p span { flex: 1; height: 9px; background: var(--well); border: 1px solid var(--edge); } .mission .m-p s { display: block; height: 100%; background: #e8a030; }
 .mission .go { padding: 5px 9px; min-height: 32px; font-size: 12px; }
 /* en la ciudad va fija sobre el mapa, siempre a la vista */
-#c-mission { position: relative; z-index: 3; width: auto; margin: 0 6px; padding: 6px 10px; max-width: none; pointer-events: auto; cursor: pointer; }
-#c-mission:not(.open) .m-t { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-#c-mission:not(.open) .why { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#c-mission:not(.open) .skip, #c-mission:not(.open) .k ~ .later { display: none; }
+#c-mission { position: relative; z-index: 3; width: auto; margin: 0 5px; padding: 5px 8px; max-width: none; pointer-events: auto; cursor: pointer; }
+/* cerrada, un solo renglón: lo que pide, cuánto llevas y adónde ir. En rojo, si le falta algo que se explica al abrirla */
+#c-mission:not(.open):not(:empty) { display: flex; align-items: center; gap: 7px; min-height: 34px; }
+#c-mission:not(.open) > *, #c-mission:not(.open) .k span, #c-mission:not(.open) .k em, #c-mission:not(.open) .m-p span { display: none; }
+#c-mission:not(.open) .k { display: contents; } #c-mission:not(.open) .go { order: 3; min-height: 28px; padding: 3px 8px; }
+#c-mission:not(.open) .m-t { display: block; order: 1; flex: 1; min-width: 0; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#c-mission:not(.open) .m-p { display: block; order: 2; margin: 0; }
+#c-mission:not(.open):has(.why) { border-left-color: var(--no); }
+#c-mission.open { max-height: 60%; overflow-y: auto; }
 #c-mission .why { margin-top: 3px; }
 #c-mission .ok { display: none; } #c-mission.won { animation: m-won 0.6s ease-out 2; }
 @keyframes m-won { 40% { background: #ffe08a; } }
@@ -309,13 +324,12 @@ h3 { margin: 0; font-size: 17px; color: var(--title); }
 #pass .small { margin: 6px 0; }
 
 /* mapa: acercar, alejar y almacén apretado */
-.c-zoom { display: flex; flex-direction: column; gap: 6px; position: absolute; right: 8px; bottom: calc(44% + 46px); pointer-events: auto; }
-#ciudad.sel .c-zoom { bottom: calc(44% + 10px); }
+.c-zoom { align-self: flex-end; display: flex; flex-direction: column; gap: 6px; margin: 0 8px 10px; pointer-events: auto; }
 .c-zoom button { width: 40px; height: 40px; padding: 0; font-size: 22px; background: var(--card); border: 2px solid var(--edge); box-shadow: inset 0 -3px 0 var(--hi); }
 /* pestañas: qué se ve en el mapa y en el panel */
-.c-tabs { position: absolute; left: 0; right: 0; bottom: calc(44% + 1px); display: flex; gap: 3px; padding: 0 6px; pointer-events: auto; }
+.c-tabs { display: flex; gap: 3px; padding: 0 6px; pointer-events: auto; }
 .c-tabs:empty, #ciudad.sel .c-tabs, .guided .c-tabs { display: none; }
-.c-tabs button { flex: 1 1 auto; min-height: 34px; padding: 4px 3px; font-size: 11.5px; letter-spacing: 0; background: var(--hi); color: var(--ink); border: 2px solid var(--edge); border-bottom: 0; box-shadow: none; }
+.c-tabs button { flex: 1 1 auto; min-height: 32px; padding: 4px 3px; font-size: 11.5px; letter-spacing: 0; background: var(--hi); color: var(--ink); border: 2px solid var(--edge); border-bottom: 0; box-shadow: none; }
 .c-tabs button[aria-selected="true"] { background: var(--card); box-shadow: inset 0 4px 0 var(--k, var(--title)); font-weight: 700; }
 .lens { display: flex; align-items: center; gap: 8px; }
 .lens > i { flex: none; min-width: 46px; text-align: center; font: 700 15px inherit; font-style: normal; padding: 4px; background: var(--well); border-left: 5px solid var(--k); }
@@ -333,7 +347,7 @@ h3 { margin: 0; font-size: 17px; color: var(--title); }
 /* --k es el color de la función; --kt, el mismo oscurecido, para escribir con él sobre papel claro */
 .tip, .b-h, .fc-r button, .kt { --kt: color-mix(in srgb, var(--k) 38%, #22182c); }
 .kt { color: var(--kt); }
-#c-stock { order: 0; } #c-info { order: 1; } .c-panel > .actions { order: 2; }
+#c-grip { order: -1; } #c-stock { order: 0; } #c-info { order: 1; } .c-panel > .actions { order: 2; }
 #ciudad:not(.one) #c-stock { order: 1; } #ciudad:not(.one) #c-info { order: 0; }
 .ic.s { display: inline-block; width: 14px; height: 14px; vertical-align: -3px; margin: 0 1px; }
 .ic.p { display: inline-block; width: 12px; height: 16.5px; vertical-align: -4px; margin: 0 1px; }
