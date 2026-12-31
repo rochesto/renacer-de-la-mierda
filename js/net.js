@@ -17,7 +17,9 @@
     capital: '00-01 00-10 00-11 01-11 02-03 02-11 02-12 03-04 03-12 03-24 04-13 10-11 10-20 10-21 10-22 11-12 11-22 12-22 12-23 12-24 13-14 13-24 14-24 14-34 20-21 21-22 21-30 21-31 22-23 22-30 22-32 23-24 23-32 23-33 23-34 24-34 30-31 30-32 30-40 30-41 31-40 32-33 32-41 32-42 33-34 33-42 33-44 40-41 41-42 41-43 42-43 42-44',
   };
   const near = {}; // por ciudad: para cada manzana (a * 5 + b), las que la tocan
-  const nearOf = (id) => near[id] || (near[id] = (() => { const l = Array.from({ length: 25 }, () => []); for (const p of NEAR[id].split(' ')) { const [x, y] = p.split('-').map((q) => +q[0] * 5 + +q[1]); l[x].push(y); l[y].push(x); } return l; })());
+  const pairs = (id) => { const l = Array.from({ length: 25 }, () => []); for (const p of NEAR[id].split(' ')) { const [x, y] = p.split('-').map((q) => +q[0] * 5 + +q[1]); l[x].push(y); l[y].push(x); } return l; };
+  // en un mapa con semilla se sacan del propio mapa (js/mapa.js)
+  const nearOf = ({ id, d: { seed } }) => near[id + (seed || '')] || (near[id + (seed || '')] = (seed && R.seedNear(id, seed)) || pairs(id));
 
   const JOBS = 5, SLOW = 3, EXTRA = 1;    // trabajos que hace cada máquina por lluvia, los que hace sin energía y los de más si tiene manos
   const CHAIN = 0.1, CHAIN_MAX = 0.5;     // producto de más por cada máquina que se suma a la cadena
@@ -62,7 +64,7 @@
   const was = Object.getOwnPropertyDescriptors(R.Plant.prototype), old = (name) => was[name].value;
 
   Object.defineProperties(R.Plant.prototype, Object.getOwnPropertyDescriptors({
-    beside(a, b) { return nearOf(this.city.id)[a * 5 + b].map((i) => [Math.floor(i / 5), i % 5]); },
+    beside(a, b) { return nearOf(this.city)[a * 5 + b].map((i) => [Math.floor(i / 5), i % 5]); },
 
     // ---------- quién se conecta con quién ----------
     // se calcula una vez y se guarda hasta que cambia algo en la ciudad
@@ -72,7 +74,7 @@
       return this._web;
     },
     weave() {
-      const city = this.city, N = nearOf(city.id), at = (b) => { const [x, y] = this.parcel(b.c, b.r); return x * 5 + y; };
+      const city = this.city, N = nearOf(city), at = (b) => { const [x, y] = this.parcel(b.c, b.r); return x * 5 + y; };
       const on = city.d.buildings.filter((b) => city.works(b)), ms = on.filter(isMachine), reach = (x, y) => x === y || N[x].includes(y);
       // cadenas de máquinas iguales
       const chain = new Map(), chains = [];
@@ -144,7 +146,7 @@
       const city = this.city, w = this.web, i = a * 5 + b, list = this.inBlock(a, b), on = list.filter((o) => city.works(o));
       const homes = on.reduce((n, o) => n + (D()[o.type].beds || 0) / 4, 0), dirt = w.smoke[i], clean = w.clean[i], smoke = homes > 0 && dirt > clean, full = homes >= 2 && !smoke && clean > 0;
       return { a, b, list, on, homes, dirt, clean, smoke, full, used: list.reduce((n, o) => n + size(o), 0), humans: (full ? 1 : 0) - (smoke ? 1 : 0),
-        spare: ['power', 'hands'].map((k) => w[k].src.filter((o) => o.far || o.at === i || nearOf(city.id)[i].includes(o.at)).reduce((n, o) => n + o.cap - o.to.length, 0)) }; // corriente y manos sin usar que llegan aquí
+        spare: ['power', 'hands'].map((k) => w[k].src.filter((o) => o.far || o.at === i || nearOf(city)[i].includes(o.at)).reduce((n, o) => n + o.cap - o.to.length, 0)) }; // corriente y manos sin usar que llegan aquí
     },
     // de dónde sale el producto de más de una máquina: [qué, cuánto, color]
     extras(b) {
@@ -218,7 +220,7 @@
       if (!ok) bad.push(home(b) ? 'A oscuras: nadie se mudará aquí' : 'Sin energía: irá a medias');
       if (d.machine && w.hands.has(b)) good.push('Con manos: trabajará más');
       if (free) { const k = before.dark.length - after.dark.length; if (k > 0) good.push(`Da energía a ${k} que no tenía${k > 1 ? 'n' : ''}`); if (free.to.length < free.cap) good.push(`Le sobrará${free.cap - free.to.length > 1 ? 'n' : ''} ${free.cap - free.to.length} de energía para ${type === FAR ? 'el resto de la ciudad' : 'lo de alrededor'}`); }
-      if (home(b)) { const N = nearOf(this.city.id), i = this.at25(b), k = this.list.filter((o) => this.ok(o) && !before.w.hands.has(o) && (this.at25(o) === i || N[i].includes(this.at25(o)))).length, m = Math.min(k, helpers(b)); if (m) good.push(`Manos para ${m} máquina${s(m)} cuando viva alguien`); }
+      if (home(b)) { const N = nearOf(this.city), i = this.at25(b), k = this.list.filter((o) => this.ok(o) && !before.w.hands.has(o) && (this.at25(o) === i || N[i].includes(this.at25(o)))).length, m = Math.min(k, helpers(b)); if (m) good.push(`Manos para ${m} máquina${s(m)} cuando viva alguien`); }
       const lost = after.dark.find((o) => o !== b && !before.dark.includes(o)); // no hay para todos: otro se queda sin ella
       if (lost) bad.push(`No hay energía para todo: se quedará sin ella otro edificio (${D()[lost.type].short.toLowerCase()})`);
       const more = after.appeal - before.appeal;
@@ -232,7 +234,7 @@
 
     // un consejo: { text, c, r, kind }
     advice() {
-      const city = this.city, w = this.web, N = nearOf(city.id), blds = city.d.buildings, free = (i) => this.tilesOf(Math.floor(i / 5), i % 5).find(([c, r]) => this.owns(c, r) && !city.sea(c, r) && !city.at(c, r));
+      const city = this.city, w = this.web, N = nearOf(city), blds = city.d.buildings, free = (i) => this.tilesOf(Math.floor(i / 5), i % 5).find(([c, r]) => this.owns(c, r) && !city.sea(c, r) && !city.at(c, r));
       const can = (id) => city.unlocked(id) && !city.full(id), tip = (l, text, kind) => { for (const i of l) { const t = free(i); if (t) return { text, kind, c: t[0], r: t[1] }; } return null; };
       const broken = blds.find((b) => b.state !== 'ok' && city.canPay(city.repairCost(b)));
       if (broken) return { text: `Hay averías (${D()[broken.type].short.toLowerCase()}): mientras no se repare, no funciona ni conecta`, c: broken.c, r: broken.r };

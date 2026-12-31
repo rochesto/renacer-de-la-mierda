@@ -219,12 +219,15 @@
       p.rect(CX - 9.5, by - 9, 0.5, 4.5, W[0]); p.rect(CX - 11, by - 11.5, 3.5, 3, dust(HUE.vida, t)); p.rect(CX - 10, by - 10.5, 1.5, 1, dust(0xffffff, t));
     },
 
-    mural(p, t) {
+    // painted: qué recuerdo tiene pintado (js/murales.js); sin él, el robot y una niña de la mano
+    mural(p, t, painted) {
       const A = 14, B = 3, h = 17.5, cx = CX + 5.5, by = BY - 3.6, M = tones(METAL, t), K = tones([0x8458cc, 0xa87cf0, 0xd0b4ff], t), W = tones([0x9c6438, 0xc48850], t);
       base(p, t, 12);
+      const art = painted && R.muralAt(painted);
       const scene = (a, v) => {
         const u = A - a, w = h - v; // u: de izquierda a derecha; w: desde arriba
         if (u < 0.5 || u > A - 0.5 || v < 1 || w < 0.5) return 0xfffaf0;
+        if (art) return art((u - 0.5) / (A - 1), (w - 0.5) / (h - 1.5));
         const ball = (x, y, r) => Math.hypot(u - x, v - y) < r;
         // el robot, flotando, con su antena
         if (u > 2.4 && u < 5.8 && v > 5.4 && v < 8.4) return v > 6 && v < 7.7 && u > 3 && u < 5.2 ? ((u > 3.4 && u < 3.9) || (u > 4.4 && u < 4.9) ? 0x74f0ff : 0x2c4468) : 0xe8eef4;
@@ -939,7 +942,7 @@
   R.BUILDING_W = SW; R.BUILDING_H = SH;
   const BIG_W = 44, BIG_H = 64; R.BIG_W = BIG_W; R.BIG_H = BIG_H; // una grande: la esquina de delante cae en el mismo sitio de su lienzo
   R.buildingSprite = function (type, state, painted, look, frozen, huge, lit = 0) {
-    const t = Math.round(clamp(look) * 10) / 10, id = [type, state, +painted || 0, t, frozen ? 1 : 0, huge ? 1 : 0, lit].join('|');
+    const t = Math.round(clamp(look) * 10) / 10, id = [type, state, painted || 0, t, frozen ? 1 : 0, huge ? 1 : 0, lit].join('|');
     let c = cache.get(id);
     if (c) return c;
     if (cache.size > 160) cache.clear();
@@ -975,8 +978,9 @@
 
   // ---------- habitantes ----------
   const people = {};
-  R.personSprite = function (kind, frame) {
-    const id = kind + frame;
+  // look: el de un vecino (js/gente.js), para que cada cual lleve su pelo y su piel
+  R.personSprite = function (kind, frame, look) {
+    const id = kind + frame + (look ? '.' + look.s + look.h + (look.hat ? 1 : 0) : '');
     if (people[id]) return people[id];
     if (kind === 'maquina') {
       // vecino de la capital: un robot pequeño
@@ -986,14 +990,14 @@
       p.rect(-2, -7, 4, 2, 0x16284c); p.rect(-1.5, -6.5, 1, 1, 0x5ff4ff); p.rect(0.5, -6.5, 1, 1, 0x5ff4ff); p.rect(0, -9.5, 0.5, 1.5, M[0]); p.rect(-0.25, -10, 1, 1, 0xff5a4d);
       return (people[id] = p.outline(0x1a1220).canvas());
     }
-    const p = new Px(8, 11, 4, 10), shirt = hex(R.HUMANS[kind].color), skin = { ingeniero: 0xe8b48f, agricultor: 0x9c6444, artista: 0xf4c8a4 }[kind], hair = { ingeniero: 0x4a2c20, agricultor: 0x241820, artista: 0xc8642c }[kind];
+    const p = new Px(8, 11, 4, 10), shirt = hex(R.HUMANS[kind].color), skin = look ? R.LOOKS.SKIN[look.s] : { ingeniero: 0xe8b48f, agricultor: 0x9c6444, artista: 0xf4c8a4 }[kind], hair = look ? R.LOOKS.HAIR[look.h] : { ingeniero: 0x4a2c20, agricultor: 0x241820, artista: 0xc8642c }[kind], bare = look && !look.hat;
     const legs = 0x34487c, a = frame ? 0.5 : 0;
     p.rect(-1.5, -2, 1, 2 - a, legs); p.rect(0.5, -2, 1, 2 - (frame ? 0 : 0.5), legs);
     p.rect(-1.5, -5, 3, 3, shirt); p.rect(0.5, -5, 1, 3, mix(shirt, 0x301830, 0.25)); p.rect(-2, -4.5 + a, 0.5, 2, skin); p.rect(1.5, -4.5 + (0.5 - a), 0.5, 2, skin);
     p.ball(0, -6.5, 1.7, 1.6, skin, 0); p.rect(-1.5, -8.5, 3, 1.2, hair); p.rect(-0.5, -6.5, 0.5, 0.5, 0x241820); p.rect(1, -6.5, 0.5, 0.5, 0x241820);
-    if (kind === 'ingeniero') { p.rect(-1.5, -9, 3, 1.5, 0xffd03c); p.rect(-2, -7.5, 4, 0.5, 0xe0a020); }
-    if (kind === 'agricultor') { p.rect(-1, -9, 2, 1, 0xf0d080); p.rect(-2.5, -8, 5, 0.5, 0xd8a850); p.rect(-1, -4, 2, 2, 0x4c6cb0); }
-    if (kind === 'artista') { p.rect(-1.5, -9, 3, 1, 0x8c3cc8); p.rect(-2, -8.5, 1, 0.5, 0x8c3cc8); p.rect(2, -4, 0.5, 2, 0x7a4a28); p.rect(2, -4.5, 0.5, 0.5, 0x5ff4ff); }
+    if (!bare && kind === 'ingeniero') { p.rect(-1.5, -9, 3, 1.5, 0xffd03c); p.rect(-2, -7.5, 4, 0.5, 0xe0a020); }
+    if (kind === 'agricultor') { if (!bare) { p.rect(-1, -9, 2, 1, 0xf0d080); p.rect(-2.5, -8, 5, 0.5, 0xd8a850); } p.rect(-1, -4, 2, 2, 0x4c6cb0); }
+    if (kind === 'artista') { if (!bare) { p.rect(-1.5, -9, 3, 1, 0x8c3cc8); p.rect(-2, -8.5, 1, 0.5, 0x8c3cc8); } p.rect(2, -4, 0.5, 2, 0x7a4a28); p.rect(2, -4.5, 0.5, 0.5, 0x5ff4ff); }
     return (people[id] = p.outline(0x1a1220).canvas());
   };
 })();

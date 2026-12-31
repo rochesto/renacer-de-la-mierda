@@ -23,6 +23,8 @@
   function fixSave() {
     if (!save.robot || typeof save.robot !== 'object') save.robot = {};
     for (const m of ALL_MATS) if (typeof save.stock[m] !== 'number') save.stock[m] = 0;
+    // una ciudad que empieza de cero estrena mapa (js/mapa.js); las empezadas conservan el suyo
+    if (!save.city || (!save.runs && !save.city.seed && !(save.city.buildings || []).length)) save.city = Object.assign({}, save.city, { seed: R.newSeed(R.CITIES[save.at] ? save.at : 'piedra') });
     R.migrate(save); }
   // las partidas de antes se convierten: se guarda una copia de cómo estaban
   if (save.runs && save.map !== 8) try { localStorage.setItem(SAVE_KEY + (save.map === 7 ? '.reglas' : save.map === 6 ? '.energia' : save.map === 5 ? '.conectadas' : save.map === 4 ? '.casa' : save.map === 3 ? '.manzanas' : save.map === 2 ? '.vetas' : '.taller'), localStorage.getItem(SAVE_KEY)); } catch (e) { /* sin almacenamiento */ }
@@ -33,6 +35,9 @@
   let story = new R.Story(save, city);
   const track = () => { fusion.onMade = plant.onMade = (k, v) => story.add(k, v); };
   track();
+  // el diario y los vecinos de la ciudad en la que se está. save.diary: ya se sabe que existen
+  const meet = () => { R.fixId(save.city); R.diary.open(city); if (!save.runs) save.diary = true; };
+  meet(); if (save.runs) persist();
   // la atmósfera sale de la ciudad; el Laboratorio puede sumar un extra para probar
   const totalAtm = () => Math.min(100, city.atm + save.settings.atm) / 100;
 
@@ -102,7 +107,7 @@
   // ---------- estado ----------
   let state = 'title';
   let game = null;
-  const SCREENS = ['title', 'results', 'taller', 'gesture', 'ciudad', 'final', 'novedades', 'pausa', 'logros', 'trial', 'datos'];
+  const SCREENS = ['title', 'results', 'taller', 'gesture', 'ciudad', 'final', 'novedades', 'pausa', 'logros', 'trial', 'datos', 'album', 'nombre', 'pelicula'];
   // mejoras del robot: las compradas y, para probar, las del Laboratorio
   function activeUpgrades() {
     const out = {};
@@ -135,9 +140,9 @@
     const to = save.cities[id] || {};
     delete save.cities[id];
     save.at = id;
-    save.city = to.city || {};
+    save.city = to.city || { seed: R.newSeed(id) };
     save.story = to.story || { step: 0, made: {} };
-    city = new R.City(save); plant = new R.Plant(save, city); story = new R.Story(save, city); track();
+    city = new R.City(save); plant = new R.Plant(save, city); story = new R.Story(save, city); track(); meet();
     justDone = []; missionKey = ''; feats = []; hideFeat(); clearTable();
     persist(); refreshMissions();
     R.audio.play('burst');
@@ -152,7 +157,7 @@
   // el rótulo de misión completa. Espera a que acabe el tutorial y no sale en mitad de la lluvia; varias a la vez van juntas
   let feats = [], featT = 0;
   function showFeat() {
-    if (!(feats.length || wins.length) || state === 'rain' || state === 'logros' || !$('logro').classList.contains('hidden') || $('app').classList.contains('guided')) return;
+    if (!(feats.length || wins.length) || ['rain', 'logros', 'album', 'nombre', 'pelicula'].includes(state) || !$('logro').classList.contains('hidden') || $('app').classList.contains('guided')) return;
     if (!feats.length) return showWins();
     const l = feats.splice(0), m = story.mission, box = $('logro');
     box.classList.remove('win');
@@ -227,7 +232,7 @@
   let ending = null;
   function showFinal() {
     state = 'final';
-    save.story.seen = true; persist();
+    save.story.seen = true; R.diary.look(city, save.runs); R.diary.hang(city); persist();
     measure('ciudad_fin', { lluvias: save.story.runs || 0, humanos: city.pop });
     showOnly('final');
     const c = $('f-canvas').getContext('2d');
@@ -237,7 +242,7 @@
     c.imageSmoothingEnabled = false;
     v.draw(c);
     ending = R.makeEnding($('f-canvas'), lookNow(), gifts(), save.at);
-    $('f-title').textContent = city.def.name.toUpperCase();
+    $('f-title').textContent = R.cityName(city).toUpperCase();
     $('f-text').textContent = city.def.ending;
     const next = city.def.next, prize = R.PRIZES[save.at], what = R.ARMS[prize] || R.SKILLS[prize];
     $('f-prize').classList.toggle('hidden', !prize || control() !== 'tiro');
@@ -390,6 +395,8 @@
     const opened = (list) => list.filter((u) => u.pop > popBefore && u.pop <= city.totalPop);
     turn.services = opened(Object.entries(R.BUILDINGS).filter(([id]) => city.offers(id) && city.known(id)).map(([, b]) => b));
     turn.made = made;
+    turn.log = R.diary.rain(city, res, save.runs);
+    turn.names = turn.arrivals.length ? R.folks(city).slice(-turn.arrivals.length).map((p) => p.name) : [];
     turn.mood = city.happy !== wasHappy ? (city.happy ? 'up' : 'down') : '';
     persist();
     showCityReport(turn, res.town);
@@ -440,10 +447,11 @@
     if (sums(t.trains)) out.push(`Llegan trenes: ${sums(t.trains)}.`);
     if (t.drones && t.drones.length) out.push(`Drones: ${t.drones.join('; ')}.`);
     if (t.robots) out.push(`Se muda${t.robots > 1 ? 'n' : ''} ${t.robots} máquina${t.robots > 1 ? 's' : ''}.`);
-    if (t.arrivals.length) out.push(`¡Llegan humanos! ${t.arrivals.map((k) => '+1 ' + R.HUMANS[k].one).join(', ')}.`);
+    if (t.arrivals.length) out.push(`¡Llegan humanos! ${t.arrivals.map((k) => '+1 ' + R.HUMANS[k].one).join(', ')}. Se muda${t.names.length > 1 ? 'n' : ''} aquí ${listed(t.names)}.`);
     for (const u of t.unlocked) out.push(`Ya saben construir una mejora del robot: ${u.name} (en el Taller).`);
     for (const b of t.services) out.push(`Ya puedes construir: ${b.name}.`);
     if (t.mood) out.push(t.mood === 'up' ? 'La ciudad está contenta: vendrá un humano más.' : 'Los humanos piden otro servicio.');
+    if (t.log.length) out.push(`Para el diario: ${t.log.map((e) => R.diary.say(e, city)).join('; ')}.`);
     $('res-city').textContent = 'Ciudad: ' + out.join(' ');
     $('res-city').classList.toggle('hidden', !out.length);
   }
@@ -467,12 +475,14 @@
   const powered = () => !!save.note && save.note.power !== undefined && city.id === 'piedra'; // de cuando el robot atendía máquinas
   // lo que ha aprendido el robot al terminar una ciudad. save.taught: lo que ya se ha contado
   const taught = () => (control() !== 'tiro' ? [] : R.learned(save).filter((k) => !(Array.isArray(save.taught) ? save.taught : []).includes(k)));
-  const newsPending = () => taught().length > 0 || moved() || veins() || blocks() || joined() || powered() || arrived();
+  const older = () => moved() || veins() || blocks() || joined() || powered() || arrived();
+  const newsPending = () => taught().length > 0 || older() || !save.diary;
   let newsNext = null, newsArm = null;
   function newsIcon(cv, id) {
     const c = cv.getContext('2d'), [kind, what] = id.split(':'), look = lookNow();
     c.imageSmoothingEnabled = false;
     if (kind === 'bld') return R.drawBuildingIcon(c, what, look);
+    if (kind === 'flag') return drawIn(cv, R.flagImage(R.proposals(city).flags[0]));
     c.setTransform(R.PX, 0, 0, R.PX, 0, 0); // 28 × 32 lógicos
     const dot = (col, x, y, w, h) => { c.fillStyle = col; c.fillRect(x, y, w, h); };
     const mid = (img) => R.blit(c, img, 14 - img.width / R.PX / 2, 16 - img.height / R.PX / 2);
@@ -509,6 +519,10 @@
       $('n-tidy').classList.toggle('hidden', !arm); $('n-ok').textContent = arm ? 'Más tarde' : 'Entendido';
       if (arm) $('n-tidy').textContent = `Usar ${R.ARMS[arm].the}`;
       return;
+    }
+    if (!older()) { // una partida de antes de que hubiera diario
+      save.diary = true; persist(); $('n-tidy').classList.add('hidden'); $('n-ok').textContent = 'Entendido';
+      return newsPage('TU CIUDAD TIENE HISTORIA', [['bld:mural', 'Murales', 'Ahora pintan lo que pasa en tu partida: tu mejor combo, quién llegó, qué se cayó. Toca uno para cambiar el dibujo.'], ['flag', 'Nombre y bandera', 'El botón de la bandera, en la ciudad, abre lo tuyo: el nombre, el diario y qué opinan tus vecinos.'], ['robot:', 'Postal y vídeo', 'Desde ahí también puedes compartir una postal de tu ciudad y un vídeo del antes y el después.'], ['bld:vivienda', 'Tu mapa', 'Esta ciudad conserva sus calles. Las partidas nuevas y las ciudades a las que llegues tendrán un mapa distinto cada vez.']]);
     }
     $('n-tidy').textContent = 'Ordénala por mí';
     const note = moved() && save.note, fresh = !note && veins(), tidy = !note && !fresh && blocks() && save.note.blocks, net = !note && !fresh && !tidy && joined(), power = !note && !fresh && !tidy && !net && powered(), list = power ? POWER_NEWS(save.note.power) : net ? JOIN_NEWS(save.note.joined[city.id]) : tidy ? BLOCK_NEWS(tidy) : fresh ? Object.keys(R.CITIES).filter((id) => R.cityVisited(save, id) && !(id === city.id && arrived())).flatMap((id) => R.NEWS_VEINS[id]) : !note ? R.NEWS[city.id] : [['bld:prensa', note.city ? 'Tus máquinas ya están puestas' : 'Las máquinas, en la ciudad', (note.city ? 'Las hemos colocado gratis en sitios libres. Toca una para ver qué hace, mejorarla o moverla.' : 'Se construyen como un edificio y trabajan solas con lo que recoges.') + (note.back ? ` Los brazos ya no hacen falta: te devolvemos ${note.back} bloques.` : '')]].concat(R.NEWS.piedra.slice(6).filter((x) => !R.NEWS_VEINS.piedra.includes(x)));
@@ -606,7 +620,7 @@
     $('c-stock').innerHTML = CITY_MATS.map((m) =>
       `<div>${R.matIcon(m)}<span>${R.MAT_INFO[m].short || R.MAT_INFO[m].name}</span><b>${save.stock[m]}</b></div>`).join('');
 
-    grip(sel, b);
+    grip(sel, b); drawFlag($('c-flag').firstChild, 72, 68); $('c-flag').classList.toggle('new-one', canName() && !city.d.id);
     const box = $('c-info');
     // si con esto se completa una manzana, se celebra
     const act = (fn, snd) => () => {
@@ -680,6 +694,8 @@
         if (b.type === 'estacion') { const c = plant.cargo; say.push(['yes', c ? `cuando estés en otra ciudad mandará ${c[1]} ${matLabel(...c)} por lluvia. Sube con el nivel de sus máquinas y con casas de aire limpio` : 'no funciona hasta que la repares']); }
         if (b.type === 'drones') say.push(['', 'elige su tarea: ' + R.TASKS[b.task || 'recoger'].desc]);
         const cap = (t) => t[0].toUpperCase() + t.slice(1);
+        if (d.beds) homeCard(row, b);
+        if (b.type === 'mural') muralCard(row, b, act);
         if (d.machine) machineCard(box, b, act); else if (plant.uses(b) && b.state === rules.OK) row.insertAdjacentHTML('beforebegin', powerLine(b));
         row.insertAdjacentHTML(d.machine ? 'afterend' : 'beforebegin', say.map(([c, t]) => `<div class="small"><span class="${c}">${cap(t)}.</span></div>`).join(''));
       }
@@ -708,7 +724,7 @@
       if (city.canRemove(b)) add('ghost mini', 'Quitar' + (back ? `: +${back}` : ''), true, () => city.remove(b), 'break');
     } else {
       if (view.lens) { lensPanel(box); return; }
-      box.innerHTML = forecastHtml();
+      box.innerHTML = forecastHtml(); folkTip(box);
       box.querySelectorAll('.fc-r button').forEach((el) => el.addEventListener('click', () => { view.tip = view.tip === el.dataset.k ? '' : el.dataset.k; R.audio.play('shield'); refreshCity(); }));
       const tip = plant.advice();
       if (tip) {
@@ -729,6 +745,129 @@
     }
   }
 
+  // ---------- tu ciudad: nombre, postal, vecinos y diario (js/diario.js, js/gente.js, js/postal.js) ----------
+  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+  // un cuadro de píxeles en un lienzo de la página, tan grande como quepa sin deformarse
+  function drawIn(cv, img) { const c = cv.getContext('2d'), k = Math.min(cv.width / img.width, cv.height / img.height), w = img.width * k, h = img.height * k; c.imageSmoothingEnabled = k < 1; c.clearRect(0, 0, cv.width, cv.height); c.drawImage(img, (cv.width - w) / 2, cv.height - h, w, h); }
+  const BLANK = { b: 'franjas', s: 'robot', c: [0xf4f0e4, 0xf4f0e4, 0xf4f0e4] }; // antes de elegir: una bandera blanca
+  function drawFlag(cv, w, h) { const f = city.d.id ? city.d.id.flag : BLANK, key = JSON.stringify(f); if (cv.dataset.key === key) return; cv.dataset.key = key; cv.width = w; cv.height = h; drawIn(cv, R.flagImage(f)); }
+  const canName = () => city.pop > 0; // hace falta alguien que la llame de alguna manera
+  const face = (p) => `<canvas class="face" width="36" height="40" data-face="${p.i}"></canvas>`;
+  const drawFaces = (box) => box.querySelectorAll('[data-face]').forEach((cv) => drawIn(cv, R.portrait(R.folk(city, +cv.dataset.face).look)));
+  // en la ciudad: lo que opina un vecino, o la invitación a ponerle nombre
+  function folkTip(box) {
+    const el = document.createElement('button'), name = canName() && !city.d.id, say = !name && R.gossip(city, 1)[0]; if (!name && !say) return;
+    el.className = 'tip folk'; el.style.setProperty('--k', '#c07cf0');
+    el.innerHTML = name ? '<b>Tu ciudad</b><span>Ya vive gente aquí: hay que ponerle nombre y bandera. <u>Elegir</u></span>' : `${face(say[0])}<div><b>${esc(say[0].name)}</b><span>${esc(say[1])} <u>Ver</u></span></div>`;
+    el.addEventListener('click', () => { R.audio.play('shield'); if (name) showNaming(showCity); else showAlbum(); });
+    box.appendChild(el); drawFaces(el);
+  }
+  // en la ficha de una casa, quién vive en ella
+  function homeCard(row, b) {
+    const l = b.state === R.CITY_RULES.OK ? R.livingIn(city, b) : []; if (!l.length) return;
+    row.insertAdjacentHTML('beforebegin', `<div class="homes">${l.map((p) => `<div>${face(p)}<span><b>${esc(p.name)}</b> trabaja en ${esc(p.work)}. Le gusta${/^(los|las) /.test(p.likes) ? 'n' : ''} ${esc(p.likes)}.</span></div>`).join('')}</div>`); drawFaces(row.parentNode);
+  }
+  // en la de un mural, qué cuenta; el dibujo se puede cambiar por otro recuerdo
+  function muralCard(row, b, act) {
+    const id = b.art || 'abrazo', e = R.diary.find(city, id), el = document.createElement('div'), n = R.diary.paintable(city).length;
+    el.className = 'm-card'; el.innerHTML = `<canvas width="112" height="140"></canvas><div><b>${e ? esc(R.diary.say(e, city)) : 'De la mano'}</b><div class="small">${e ? R.diary.when(e) + '. ' : ''}${n ? 'Los murales pintan lo que pasa en tu partida.' : 'Cuando pase algo que merezca la pena, se podrá pintar aquí.'}</div></div>`;
+    drawIn(el.firstChild, R.muralImage(city, id));
+    if (n) { const bt = document.createElement('button'); bt.className = 'mini'; bt.textContent = 'Cambiar el dibujo'; bt.addEventListener('click', act(() => R.diary.turn(city, b), 'catch')); el.lastChild.appendChild(bt); }
+    row.before(el);
+  }
+
+  let cardBlob = null, cardNo = 0;
+  const fileName = (ext) => 'renacer-' + R.cityName(city).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-') + '.' + ext;
+  const shareText = () => `${R.cityName(city)}: ${R.styleOf(city).title.replace(/^./, (c) => c.toLowerCase())}. Mi ciudad en Renacer.`;
+  const SAID = { ok: '', no: '', mal: 'No se ha podido. Prueba otra vez o haz una captura de pantalla.', galeria: 'Guardado en la galería, en la carpeta Renacer.', descarga: 'Guardado en las descargas.' };
+  // la postal se prepara al entrar: el menú de compartir solo se abre si ya está lista cuando se toca el botón
+  async function drawCard() {
+    const no = ++cardNo; cardBlob = null; $('a-share').disabled = $('a-save').disabled = true;
+    const c = await R.postcard(city, totalAtm(), lookNow()); if (no !== cardNo) return;
+    $('a-card').getContext('2d').drawImage(c, 0, 0);
+    const blob = await R.toBlob(c); if (no !== cardNo) return;
+    cardBlob = blob; $('a-share').disabled = $('a-save').disabled = !blob; $('a-share').classList.toggle('hidden', !!blob && !R.canShare(blob, fileName('png')));
+  }
+  function showAlbum(top = true) {
+    state = 'album'; R.diary.look(city, save.runs); R.diary.hang(city); persist();
+    const st = R.styleOf(city), id = city.d.id, folk = R.folks(city), log = R.diary.list(city).slice().sort((a, b) => b.r - a.r), pic = R.diary.pick(city);
+    drawFlag($('a-flag'), 102, 96); $('a-name').textContent = R.cityName(city); $('a-style').textContent = st.title; $('a-motto').textContent = id ? `«${id.motto}»` : '';
+    $('a-rename').textContent = id ? 'Cambiar nombre y bandera' : 'Ponerle nombre y bandera'; $('a-rename').classList.toggle('hidden', !canName()); $('a-rename').className = id ? 'ghost mini' : canName() ? 'big' : 'hidden';
+    $('a-say').textContent = '';
+    $('a-folk').innerHTML = !folk.length ? '<h3>Vecinos</h3><p class="small">Todavía no vive nadie. Cuando llegue gente, aquí verás quién es y qué opina de tu ciudad.</p>' :
+      `<h3>Lo que dicen los vecinos</h3>${R.gossip(city).map(([p, t]) => `<div class="quote">${face(p)}<div><b>${esc(p.name)}</b><p>${esc(t)}</p></div></div>`).join('')}` +
+      `<details class="all"><summary>${folk.length === 1 ? 'La única persona que vive aquí' : `Todos los vecinos: ${folk.length}`}</summary><div>${folk.map((p) => `<div>${face(p)}<span><b>${esc(p.name)}</b>${p.i ? '' : ' · llegó antes que nadie'}<br>Trabaja en ${esc(p.work)}. Le gusta${/^(los|las) /.test(p.likes) ? 'n' : ''} ${esc(p.likes)}.</span></div>`).join('')}</div></details>`;
+    $('a-log').innerHTML = `<h3>Diario</h3>${log.length ? '<p class="small">Toca un recuerdo para que salga en la postal.</p>' : '<p class="small">Está en blanco. Aquí se apuntará lo que pase: tu mejor combo, quién llega, qué se cae.</p>'}<div class="memos" role="radiogroup" aria-label="Recuerdo de la postal"></div>`;
+    for (const e of log) {
+      const el = document.createElement('button'), k = R.diary.idOf(e); el.className = 'memo'; el.setAttribute('role', 'radio'); el.setAttribute('aria-checked', pic === k);
+      el.innerHTML = `<canvas width="112" height="140"></canvas><b>${R.diary.when(e)}</b><span>${esc(R.diary.say(e, city))}</span>`; drawIn(el.firstChild, R.muralImage(city, k));
+      el.addEventListener('click', () => { city.d.pic = k; persist(); R.audio.play('catch'); for (const o of el.parentNode.children) o.setAttribute('aria-checked', o === el); drawCard(); });
+      $('a-log').lastChild.appendChild(el);
+    }
+    drawFaces($('a-folk')); showOnly('album'); if (top) $('album').scrollTop = 0; drawCard();
+  }
+  $('c-flag').addEventListener('click', () => { R.audio.play('shield'); showAlbum(); });
+  $('a-ok').addEventListener('click', () => { cardNo++; R.audio.play('shield'); showCity(); });
+  $('a-rename').addEventListener('click', () => { R.audio.play('shield'); showNaming(showAlbum); });
+  $('a-share').addEventListener('click', async () => { if (cardBlob) $('a-say').textContent = SAID[await R.shareFile(cardBlob, fileName('png'), shareText())]; });
+  $('a-save').addEventListener('click', async () => { if (cardBlob) $('a-say').textContent = SAID[await R.saveFile(cardBlob, fileName('png'))]; });
+
+  // ---------- nombre, bandera y lema: el juego propone y el jugador elige ----------
+  let naming = null;
+  function showNaming(back) {
+    state = 'nombre'; naming = { back, roll: city.d.id ? 1 + (city.d.id.roll || 0) : 0, at: [0, 0, 0] };
+    drawNaming(); showOnly('nombre'); $('nombre').scrollTop = 0;
+  }
+  function drawNaming() {
+    const n = naming; n.list = R.proposals(city, n.roll); $('b-lore').textContent = `Tus vecinos han pensado en cómo es: ${R.styleOf(city).title.replace(/^./, (c) => c.toLowerCase())}.`;
+    [['b-names', n.list.names], ['b-flags', n.list.flags], ['b-mottos', n.list.mottos]].forEach(([box, l], i) => {
+      $(box).innerHTML = '';
+      l.forEach((v, j) => {
+        const el = document.createElement('button'); el.setAttribute('role', 'radio'); el.setAttribute('aria-checked', n.at[i] === j);
+        if (i === 1) { el.innerHTML = '<canvas width="102" height="96"></canvas>'; el.setAttribute('aria-label', 'Bandera ' + (j + 1)); drawIn(el.firstChild, R.flagImage(v)); } else el.textContent = i ? `«${v}»` : v;
+        el.addEventListener('click', () => { n.at[i] = j; R.audio.play('catch'); for (const o of $(box).children) o.setAttribute('aria-checked', o === el); });
+        $(box).appendChild(el);
+      });
+    });
+  }
+  $('b-more').addEventListener('click', () => { naming.roll++; naming.at = [0, 0, 0]; R.audio.play('shield'); drawNaming(); });
+  $('b-back').addEventListener('click', () => { R.audio.play('shield'); naming.back(); });
+  $('b-ok').addEventListener('click', () => { const { list: l, at, roll, back } = naming; city.d.id = { name: l.names[at[0]], flag: l.flags[at[1]], motto: l.mottos[at[2]], roll }; city.version++; persist(); R.audio.play('end'); back(); });
+
+  // ---------- el vídeo: se graba mientras se ve ----------
+  let film = null;
+  async function showFilm() {
+    const me = film = { t: 0, on: false }; state = 'pelicula'; cardNo++;
+    showOnly('pelicula'); $('pelicula').scrollTop = 0; for (const id of ['v-share', 'v-save', 'v-again']) $(id).classList.add('hidden');
+    const cv = $('v-canvas'), c = cv.getContext('2d'); c.fillStyle = '#1c2438'; c.fillRect(0, 0, cv.width, cv.height);
+    $('v-say').textContent = 'Recordando cómo empezó…';
+    const f = await R.film(city, totalAtm(), lookNow(), (k) => { if (film === me) $('v-say').textContent = `Recordando cómo empezó… ${Math.round(k * 100)} %`; }, () => film !== me);
+    if (!f || film !== me) return;
+    me.f = f; playFilm(true);
+  }
+  async function playFilm(record) {
+    const me = film, cv = $('v-canvas'); me.t = 0; me.f.draw(cv, 0); me.on = true;
+    if (!record) return;
+    me.rec = R.recordCanvas(cv); $('v-say').textContent = me.rec ? 'Grabando…' : 'Este dispositivo no deja guardar el vídeo. Puedes grabar la pantalla mientras lo ves.';
+    if (!me.rec) return;
+    const blob = await me.rec.done; me.rec = null; if (film !== me) return;
+    me.blob = me.cut ? null : blob; $('v-again').classList.remove('hidden');
+    if (!me.blob) { $('v-say').textContent = 'No se ha podido grabar. Toca «Volver» y prueba otra vez.'; return; }
+    me.name = fileName(/mp4/.test(blob.type) ? 'mp4' : 'webm'); $('v-save').classList.remove('hidden'); $('v-share').classList.toggle('hidden', !R.canShare(blob, me.name)); $('v-say').textContent = 'Listo.';
+  }
+  function updateFilm(dt) {
+    const me = film; if (!me || !me.on) return;
+    me.t += Math.min(dt, 0.1);
+    if (me.t < me.f.secs) return me.f.draw($('v-canvas'), me.t);
+    me.on = false; if (me.rec) me.rec.stop(); else $('v-again').classList.remove('hidden');
+  }
+  function closeFilm() { const me = film; film = null; if (me && me.rec) me.rec.stop(); }
+  $('a-film').addEventListener('click', () => { R.audio.play('shield'); showFilm(); });
+  $('v-ok').addEventListener('click', () => { closeFilm(); R.audio.play('shield'); showAlbum(); });
+  $('v-again').addEventListener('click', () => { $('v-again').classList.add('hidden'); playFilm(false); });
+  $('v-share').addEventListener('click', async () => { if (film && film.blob) $('v-say').textContent = SAID[await R.shareFile(film.blob, film.name, shareText())]; });
+  $('v-save').addEventListener('click', async () => { if (film && film.blob) $('v-say').textContent = SAID[await R.saveFile(film.blob, film.name)]; });
+
   // ---------- lo que explica cada color ----------
   const little = (k) => R.matIcon(k).replace('class="ic"', 'class="ic s"');
   const folk = {}, one = (kind) => folk[kind] || (folk[kind] = `<i class="ic p" style="background-image:url(${R.personSprite(kind, 0).toDataURL()})"></i>`);
@@ -737,7 +876,7 @@
     const m = R.MACHINES.find((o) => o.id === type), side = (o) => Object.entries(o).map(([k, v]) => `<span class="nb">${v}${little(k)}</span>`).join('');
     return m ? `${side(m.in)}<span class="nb">→</span>${side(R.machineOut(m, save))}` : R.BUILDINGS[type].gist.replace(/(\S*)\{(\w+)\}/g, (_, n, k) => `<span class="nb">${n}${k === 'h' ? one('agricultor') : k === 'm' ? one('maquina') : k === 'e' ? BOLT : little(k)}</span>`);
   }
-  const listed = (l) => l.length > 1 ? l.slice(0, -1).join(', ') + ' y ' + l[l.length - 1] : l[0] || '';
+  const listed = (l) => l.length > 1 ? l.slice(0, -1).join(', ') + (/^h?i[^ae]/i.test(l[l.length - 1]) ? ' e ' : ' y ') + l[l.length - 1] : l[0] || '';
   // una manzana: lo que hace el edificio elegido por los demás y cómo está el aire. En un solar vacío, lo que le llegaría
   function blockHtml(q, b) {
     const say = [], [watts] = q.spare.map(Math.floor), free = 4 - q.used, D = R.BUILDINGS, w = plant.web, home = b && (D[b.type].beds || D[b.type].robots), air = !b || D[b.type].beds || D[b.type].kind === 'vida' && !D[b.type].machine;
@@ -997,6 +1136,7 @@
   $('c-taller').addEventListener('click', () => showTaller());
   $('f-travel').addEventListener('click', () => travel(city.def.next));
   $('f-city').addEventListener('click', showCity);
+  $('f-album').addEventListener('click', () => { R.audio.play('shield'); showAlbum(); });
   $('c-menu').addEventListener('click', showTitle);
 
   function refreshMode() {
@@ -1069,7 +1209,7 @@
   function useSave(s) {
     save = s; fixSave(); fusion = new R.Fusion(save); city = new R.City(save); plant = new R.Plant(save, city);
     clearTable(); tab = 'mesa';
-    story = new R.Story(save, city); track(); justDone = []; missionKey = ''; feats = []; wins = []; hideFeat(); cycleT = -1; refreshCycles();
+    story = new R.Story(save, city); track(); meet(); justDone = []; missionKey = ''; feats = []; wins = []; hideFeat(); cycleT = -1; refreshCycles();
     buildRobot(); persist(); refreshStock(); refreshTest(); refreshPiece(); refreshArm(); refreshRecord(); refreshWins(); startDemo();
   }
 
@@ -1130,7 +1270,7 @@
   // llega con las ciudades anteriores terminadas (sin estación ni grandes obras) y lo que suele tener un jugador a esas alturas
   function testSave(id) {
     const s = freshSave(), ids = Object.keys(R.CITIES), n = ids.indexOf(id);
-    s.map = 8; s.runs = n * 9; s.at = id; s.cities = {}; s.story = { step: 0, made: {} }; s.robot = {}; s.mix = { found: n ? R.treeOf(ids.slice(0, n)) : [] };
+    s.map = 8; s.diary = true; s.runs = n * 9; s.at = id; s.cities = {}; s.story = { step: 0, made: {} }; s.robot = {}; s.mix = { found: n ? R.treeOf(ids.slice(0, n)) : [] };
     for (const p of ids.slice(0, n)) {
       // tres manzanas, unas completas y otra a medias. En la helada, cada una con su estufa; en la costa, lejos del agua
       const own = { piedra: 'prensa', desierto: 'vidrio', helada: 'caldera', costa: 'vivero' }[p], o = p === 'costa' ? 2 : 4;
@@ -1596,6 +1736,7 @@
     if (state === 'taller') updateTaller(now / 1000);
     refreshGuide();
     if (state === 'gesture') updateGesture(dt);
+    if (state === 'pelicula') updateFilm(dt);
     updateMusic();
     if (cycleT >= 0) cycleT += dt;
     uiT += dt;
@@ -1621,6 +1762,9 @@
     if (state === 'title' || (state === 'datos' && R.metrics.pending)) return false;
     if (state === 'gesture') $('g-close').click();
     else if (state === 'novedades') $('n-ok').click();
+    else if (state === 'nombre') $('b-back').click();
+    else if (state === 'pelicula') $('v-ok').click();
+    else if (state === 'album') $('a-ok').click();
     else if (state === 'ciudad' && view.sel) { view.sel = view.moving = null; refreshCity(); }
     else if (state === 'pausa') resume();
     else if (state === 'rain') pause();

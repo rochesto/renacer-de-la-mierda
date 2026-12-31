@@ -1,6 +1,6 @@
 // Generado por tools/empaquetar.js: no lo edites a mano.
 // Guarda el juego entero en el dispositivo. Una versión nueva se descarga aparte y entra cuando el jugador lo pide.
-const CACHE = 'renacer-f8d7eb0731';
+const CACHE = 'renacer-727ebb1234';
 const FILES = [
   "index.html",
   "manifest.webmanifest",
@@ -10,21 +10,26 @@ const FILES = [
   "js/blocks.js",
   "js/buildings.js",
   "js/city.js",
+  "js/diario.js",
   "js/ending.js",
   "js/fusion.js",
   "js/fx.js",
+  "js/gente.js",
   "js/guide.js",
   "js/logros.js",
   "js/machines.js",
   "js/main.js",
+  "js/mapa.js",
   "js/metricas.js",
   "js/migrate.js",
+  "js/murales.js",
   "js/music.js",
   "js/net.js",
   "js/paisaje.js",
   "js/pixel.js",
   "js/plan.js",
   "js/plant.js",
+  "js/postal.js",
   "js/rain.js",
   "js/region.js",
   "js/robot.js",
@@ -32,6 +37,8 @@ const FILES = [
   "js/story.js",
   "js/style.js",
   "js/workshop.js",
+  "fuentes/Jersey25.woff2",
+  "fuentes/OFL.txt",
   "icons/icono-180.png",
   "icons/icono-192.png",
   "icons/icono-512.png",

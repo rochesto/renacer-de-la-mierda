@@ -464,3 +464,33 @@ h3 { margin: 0; font-size: 17px; color: var(--title); }
 #t-arms button:disabled { background: transparent; border-color: transparent; color: var(--ok); opacity: 1; }
 #f-prize { font-size: 15px; }
 #f-prize b { color: var(--title); }
+
+/* tu ciudad: nombre, postal, vecinos y diario */
+#c-flag canvas { width: 36px; height: 34px; display: block; margin: 0 auto; image-rendering: pixelated; }
+#c-flag.new-one { background: var(--accent); }
+#album, #nombre, #pelicula { justify-content: flex-start; }
+#album > *, #nombre > * { width: 100%; max-width: 340px; flex: none; }
+#album h3 { margin: 10px 0 6px; font-size: 16px; color: var(--title); text-align: left; }
+.a-id { display: flex; align-items: center; gap: 12px; text-align: left; }
+.a-id canvas { width: 102px; height: 96px; flex: none; image-rendering: pixelated; }
+.a-id h2 { margin: 0; font-size: 22px; line-height: 1.1; } .a-id p { margin: 3px 0 0; font-size: 14px; }
+#album .big, #nombre .big { width: 100%; }
+#a-rename.mini { width: auto; align-self: center; }
+#a-card, #v-canvas { height: auto; border: 2px solid var(--edge); }
+#a-say:empty, #v-say:empty { display: none; }
+#v-canvas { width: auto; max-width: 100%; max-height: calc(var(--h) - 170px); flex: none; }
+.face { flex: none; width: 36px; height: 40px; image-rendering: pixelated; }
+.quote { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; padding: 6px 10px 6px 8px; text-align: left; background: var(--card); border: 2px solid var(--edge); }
+.quote p { margin: 1px 0 0; font-size: 14px; line-height: 1.3; } .quote b, .homes b, .all b { color: var(--title); }
+.all { max-width: none; padding: 0 10px; text-align: left; font-size: 14px; box-shadow: none; } .all summary { padding: 11px 2px; font-weight: 700; cursor: pointer; }
+.all > div > div, .homes > div { display: flex; align-items: center; gap: 10px; padding: 4px 0; font-size: 13px; line-height: 1.3; }
+.tip.folk { flex-direction: row; align-items: center; gap: 10px; } .tip.folk > div { display: flex; flex-direction: column; }
+.m-card { display: flex; gap: 12px; align-items: flex-start; } .m-card canvas { flex: none; width: 84px; height: 105px; image-rendering: pixelated; } .m-card button { margin-top: 8px; }
+.memos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 6px; }
+.memo { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 7px 4px; letter-spacing: 0; background: var(--card); color: var(--ink); border: 2px solid var(--edge); box-shadow: none; font-size: 12px; line-height: 1.2; }
+.memo canvas { width: 100%; max-width: 84px; height: auto; image-rendering: pixelated; } .memo b { color: var(--title); } .memo span { font-weight: 500; }
+.memo[aria-checked="true"], .pick button[aria-checked="true"] { background: var(--shine); border-color: var(--ink); outline: 2px solid var(--ink); }
+.pick { display: flex; flex-direction: column; gap: 7px; }
+.pick button { padding: 10px; letter-spacing: 0; font-size: 16px; background: var(--card); color: var(--ink); border: 2px solid var(--edge); box-shadow: none; }
+#b-mottos button { font-size: 14px; font-weight: 500; }
+.pick.flags { flex-direction: row; } .pick.flags button { flex: 1; min-width: 0; padding: 6px 2px; } .pick.flags canvas { width: 76px; height: 72px; image-rendering: pixelated; }
