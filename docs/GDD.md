@@ -436,6 +436,27 @@ detiene mientras lo haces):
 - Medición con un control automático del horno: con reacción de 0,1 s sale perfecto;
   con 0,25–0,4 s sale bien.
 
+#### Una ciudad distinta en cada partida ← *jugable en el prototipo*
+
+La idea es que cada ciudad cuente lo que ha pasado en ella y dé ganas de enseñarla. Que cambie el mapa no basta: lo que la hace tuya
+es lo que has hecho.
+
+- **Mapa propio** (`js/mapa.js`): cada partida nueva y cada ciudad a la que se llega tienen su semilla (`city.seed`), y de ella salen las calles
+  (ensanche, espiral, casco viejo o abanico), un río con puentes, un lago, un bosque o llanura, y cuatro paisajes por ciudad. Las reglas no cambian: siempre
+  25 manzanas de 4 solares, y se conectan las que comparten calle, salvo si hay un río en medio. Las partidas de antes no tienen semilla y conservan su mapa.
+- **Diario** (`js/diario.js`): primer vecino, mejor combo (desde x5), primer edificio destruido, primer arcoíris (20% de atmósfera), 10, 20, 30… vecinos,
+  primera fábrica grande, primera lluvia sin golpes, primer centinela, primeras obras de cada ciudad y el final. Cada cosa, con su lluvia.
+- **Murales**: cada uno pinta un recuerdo, por orden de lo que más lo merece. Al tocarlo se cambia. Dan lo mismo de siempre.
+- **Vecinos** (`js/gente.js`): nombre, cara, oficio, un gusto y una casa. Opinan de cosas que están pasando de verdad (falta luz, hay humo, no hay sitio) y de lo que
+  recuerdan. No dan ni quitan nada.
+- **Nombre, bandera, lema y carácter**: el carácter es lo que más destaca de cómo se juega (artistas, jardín, fábricas, puntería, refugio, resistente o paz). Con él y
+  con el paisaje se proponen tres nombres, tres banderas y tres lemas. No hay texto libre: así no hace falta moderar lo que se comparte.
+- **Postal** (1080 × 1350) y **vídeo** (720 × 900, 9,6 s): `js/postal.js`. El vídeo levanta los edificios en el orden en que se construyeron (`rain` en cada edificio); en los
+  de antes de esta versión el orden es el bueno, pero la lluvia es aproximada. Se graba con `MediaRecorder` mientras se ve, sin sonido.
+- Todo está en el botón de la bandera, encima de + y −. Nada se envía solo: compartir abre el menú del móvil.
+- Medido (20 partidas de Piedra de un bot en el mapa dibujado y 20 en mapas nuevos, con la misma recogida): entre 7 y 10 lluvias en los dos casos, y ninguna atascada.
+- Pendiente de decidir: un enlace para visitar la ciudad de otra persona. Necesita el juego en una web pública.
+
 ### 3.4 Daño al pueblo ← *jugable en el prototipo*
 
 Durante la lluvia el pueblo se ve detrás del robot, en las mismas columnas que en la
@@ -878,7 +899,7 @@ dos partidas se pueden comparar de verdad: sin atmósfera, sin bodega y sin las 
 ## 9. Técnica
 
 - **Sin motor**: Canvas 2D a resolución lógica de 180×(300–420) px, escalado a pantalla con
-  `image-rendering: pixelated`. Todo el arte y el sonido se generan con código (sin archivos).
+  `image-rendering: pixelated`. Todo el arte y el sonido se generan con código (el único archivo es la letra de la postal, Jersey 25, con licencia OFL).
 - **Entrada**: Pointer Events (táctil y ratón), con captura del dedo.
 - **Guardado**: `localStorage`.
 - **Web instalable**: con `manifest.webmanifest` y `sw.js` se instala desde el navegador, a pantalla completa y sin
@@ -913,4 +934,5 @@ dos partidas se pueden comparar de verdad: sin atmósfera, sin bodega y sin las 
     La lluvia de récord está pendiente de pensar (§8.1).
 14. ✅ Manzanas conectadas, energía y fábricas grandes en las cinco ciudades. Falta probarlas con personas.
 15. ✅ Logros con estrellas (§8.0). Falta ajustar las metas con personas.
-16. Empaquetado con Capacitor y pruebas en dispositivos reales.
+16. ✅ Ciudad distinta en cada partida: mapa, diario, murales, vecinos, nombre, postal y vídeo (§3.3). Falta probar en móviles reales que se comparten.
+17. Empaquetado con Capacitor y pruebas en dispositivos reales.

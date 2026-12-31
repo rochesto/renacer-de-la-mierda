@@ -16,6 +16,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(MetricasPlugin.class); // antes de super: es quien carga el juego
+        registerPlugin(CompartirPlugin.class);
         super.onCreate(savedInstanceState);
         if (bridge == null) return;
         final View web = bridge.getWebView();

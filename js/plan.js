@@ -1,5 +1,6 @@
 // EL PLANO de cada ciudad: dónde cae cada solar, por dónde van las calles y cómo es el suelo.
-// Las reglas no saben nada de esto: siguen contando casillas (c, r) y manzanas (a, b) de 2 × 2. Todo medido en casillas.
+// Las reglas cuentan casillas (c, r) y manzanas (a, b) de 2 × 2; de aquí solo sacan qué manzanas se tocan. Todo medido en casillas.
+// Los planos de este archivo están dibujados uno a uno; los que tienen semilla salen de js/mapa.js.
 (function () {
   const R = (window.R = window.R || {});
   const { Px, key, step, noise, mix, clamp } = R.art, pal = (s) => R.art.pal(s).map(R.art.hex);
@@ -10,7 +11,7 @@
   // cells: centros de 7 × 7 barrios (los del borde no existen: solo cierran las calles). lots: la esquina de atrás de los
   // 4 solares de cada barrio, en el orden (0,0) (1,0) (0,1) (1,1). Los datos salen de una búsqueda que comprueba que
   // ningún solar pisa la acera ni a otro.
-  const HALF = 0.42, WALK = 0.36, RIM = 0.065; // media calle, acera y bordillo
+  const HALF = 0.42, WALK = 0.36, RIM = 0.065, RIVER = 1; // media calle, acera, bordillo y medio río
   const nums = (s) => s.trim().split(/\s+/).map((p) => p.split(',').map(Number));
   const wave = (u, v) => [u + 0.34 * Math.sin(v * 0.62 + 0.8) + 0.16 * Math.sin(v * 1.31 + u * 0.4), v + 0.34 * Math.sin(u * 0.57 + 2.1) + 0.16 * Math.sin(u * 1.23 - v * 0.35 + 1)];
   const bend = (u, v, s) => { const p = wave(u + s, v + 2 * s); return [p[0] - s, p[1] - 2 * s]; }; // s: otro trozo de la misma ola, para que cada ciudad tenga sus curvas
@@ -27,11 +28,14 @@
     capital: { dirt: duo('64606c 6e6a78 787484 868294', '94b0d8 a4c0e4 b4d0f0 c8e0fa'), grass: duo('5c6c6c 667876 708480 7e928e', '40a094 50b4a4 68c8b4 94e0c8'), asf: duo('545260 5c5a68 646270', '5c6c94 64749c 6c7ca6'), pav: duo('747080 827e8e 908c9c a4a0b0', 'a8b4d4 c4cee8 d6def2 ecf2fc'), line: [0x788098, 0x7cf0ff], bits: [[0x504c58, 0x84a0cc], [0x9894a4, 0xe4f4ff]], trees: ['lila', 'turq', 'azul', 'lila', 'turq'], lush: 0.45 },
   };
   const tones = (l, t) => l.map(([a, b]) => mix(a, b, t));
+  const SEA = duo('4c6864 587870 64887c 8ca898', '2c9ccc 40b0d8 58c4e4 a4ecf4');
   const SHORE = 8; // en una ciudad con mar, las casillas con c + r mayor son agua, como en las reglas (js/city.js)
 
   class FreePlan {
     constructor(o) {
-      this.id = o.id; this.theme = THEMES[o.id]; this.shift = o.shift || 0; this.size = o.size; this.plaza = o.plaza; this.ringR = o.ring;
+      this.id = o.id; this.skin = o.skin || o.id; this.theme = THEMES[this.skin]; this.shift = o.shift || 0; this.size = o.size; this.plaza = o.plaza; this.ringR = o.ring;
+      // lo que solo tienen los mapas con semilla. river: el río pasa entre las columnas river y river + 1. lake: el barrio de fuera que es un lago. wood: cuánto bosque hay alrededor
+      this.river = o.river; this.lake = o.lake; this.wood = o.wood || 0; this.seed = o.seed || 77;
       this.cells = nums(o.cells).map(([u, v], i) => { const a = Math.floor(i / 7) - 1, b = (i % 7) - 1; return { i, u, v, a, b, real: a >= 0 && b >= 0 && a < 5 && b < 5 }; });
       this.gap = this.cells.map((p) => this.cells.map((q) => Math.hypot(p.u - q.u, p.v - q.v))); // de centro a centro
       this.lots = nums(o.lots);
@@ -42,7 +46,7 @@
         return avg(as.flatMap((a) => bs.map((b) => C(a, b))));
       }));
       if (o.sea) this.coast();
-      this.trees = this.plant();
+      if (!o.bare) this.trees = this.plant();
     }
     // ---------- la orilla ----------
     // shore[i]: a qué altura (en píxeles del plano) empieza el agua en la columna i. Deja en seco los solares de tierra y las calles por las que se anda
@@ -51,7 +55,7 @@
       for (let c = 0; c < 10; c++) for (let r = 0; r < 10; r++) { const l = this.lot(c, r); if (dry(c, r)) land.push([l[0] + 1.12, l[1] + 1.12]); else { l[0] += 0.45; l[1] += 0.45; } }
       for (let c = 0; c <= 8; c++) for (let r = 0; c + r <= SHORE; r++) if (c % 2 === 0 || r % 2 === 0) { const p = this.way(c, r); land.push([p[0] + 0.62, p[1] + 0.62]); }
       const P = land.map(([u, v]) => [(u - v) * U + n / 2, ((u + v) * U) / 2]), raw = [];
-      for (let i = 0; i < n; i++) { let y = 0; for (const [x, h] of P) y = Math.max(y, h - ((x - i) / 7) ** 2 * 0.6); raw.push(Math.max(y, 118 + 3 * Math.sin(i * 0.05) + 1.5 * Math.sin(i * 0.13))); }
+      for (let i = 0; i < n; i++) { let y = 0; for (const [x, h] of P) y = Math.max(y, h - ((x - i) / 7) ** 2 * 0.6); raw.push(Math.max(y, this.size * 5.02 + 3 * Math.sin(i * 0.05) + 1.5 * Math.sin(i * 0.13))); }
       this.shore = raw.map((_, i) => { let s = 0, k = 0; for (let j = -14; j <= 14; j++) { const w = 15 - Math.abs(j); s += w * raw[Math.max(0, Math.min(n - 1, i + j))]; k += w; } return Math.max(raw[i] - 1.5, s / k) + 1; });
     }
     // cuánto se mete en el agua un punto, en píxeles (negativo: en tierra)
@@ -59,14 +63,16 @@
     lot(c, r) { return this.lots[((c >> 1) * 5 + (r >> 1)) * 4 + (r % 2) * 2 + (c % 2)]; }
     mid(a, b) { const l = [0, 1, 2, 3].map((i) => this.lots[(a * 5 + b) * 4 + i]); return [l.reduce((s, q) => s + q[0], 0) / 4 + 0.5, l.reduce((s, q) => s + q[1], 0) / 4 + 0.5]; }
     front(a, b) { const l = this.lots[(a * 5 + b) * 4 + 3]; return [l[0] + 1.15, l[1] + 1.15]; }
-    // qué hay en un punto: barrio c y el de enfrente n, d: distancia al bordillo (negativa en la calle), w: a la línea central, w2: a la calle siguiente, s: a lo largo
+    // qué hay en un punto: barrio c y el de enfrente n, d: distancia al bordillo (negativa en la calle), w: a la línea central, w2: a la calle siguiente, s: a lo largo. Junto al río, wr: a su centro, y wet: 1 agua, 2 puente
     look(u0, v0, list = this.cells, o = {}) {
       const [u, v] = bend(u0, v0, this.shift); let A = 1e9, c = null;
       for (const q of list) { const x = q.u - u, y = q.v - v, e = x * x + y * y; if (e < A) { A = e; c = q; } }
-      const G = this.gap[c.i]; let w = 1e9, w2 = 1e9, n = null, L = 1;
-      for (const q of list) { if (q === c) continue; const l = G[q.i], x = q.u - u, y = q.v - v, e = (x * x + y * y - A) / (2 * l); if (e < w) { w2 = w; w = e; n = q; L = l; } else if (e < w2) w2 = e; }
+      const G = this.gap[c.i], rv = this.river, up = rv !== undefined && c.a <= rv; let w = 1e9, w2 = 1e9, n = null, L = 1, wr = 1e9, nr = null;
+      for (const q of list) { if (q === c) continue; const l = G[q.i], x = q.u - u, y = q.v - v, e = (x * x + y * y - A) / (2 * l); if (rv !== undefined && q.a <= rv !== up) { if (e < wr) { wr = e; nr = q; } } else if (e < w) { w2 = w; w = e; n = q; L = l; } else if (e < w2) w2 = e; }
+      if (!n) n = nr;
       const q = Math.max(0, 0.6 - (w2 - w)) / 0.6; // esquinas redondas
-      o.d = w - q * q * 0.15 - HALF; o.c = c; o.n = n; o.w = w; o.w2 = w2; o.s = ((u - c.u) * -(n.v - c.v) + (v - c.v) * (n.u - c.u)) / L; o.ring = false;
+      o.d = w - q * q * 0.15 - HALF; o.c = c; o.n = n; o.w = w; o.w2 = w2; o.s = ((u - c.u) * -(n.v - c.v) + (v - c.v) * (n.u - c.u)) / L; o.ring = false; o.wr = wr; o.wet = 0;
+      if (wr - RIVER < o.d) { o.wet = wr >= RIVER ? 0 : w < HALF + 0.05 ? 2 : 1; if (o.wet !== 2) o.d = wr - RIVER; o.n = nr; }
       const pu = u0 - this.plaza[0], pv = v0 - this.plaza[1], rr = Math.sqrt(pu * pu + pv * pv), e = Math.abs(rr - this.ringR) - HALF; o.r = rr;
       if (rr < this.ringR + HALF + 0.35) { if (e < o.d || rr < this.ringR) { o.d = e; o.ring = true; } if (!o.ring) o.d -= 0.1 * Math.max(0, 0.35 - (e - o.d)) / 0.35; }
       return o;
@@ -95,11 +101,15 @@
     }
     // árboles: donde no hay solar ni calle, siempre los mismos
     plant() {
-      const rnd = R.rng(77), out = [], span = this.size + 7; // los barrios de los lados se salen del cuadro
+      const rnd = R.rng(this.seed), out = [], span = this.size + 7; // los barrios de los lados se salen del cuadro
       for (let i = 0; i < 2600 * (span / 21.5) ** 2; i++) {
         const u = rnd() * span - 6, v = rnd() * span - 6, o = this.look(u, v);
         if (this.wet(u, v) > -5) continue;
-        if (o.ring || !o.c.real || o.d < 0.2) continue;
+        if (o.ring || o.d < 0.2) continue;
+        if (!o.c.real) { // el bosque de fuera, más tupido
+          if (rnd() < this.wood && o.c.i !== this.lake && !out.some((t) => Math.hypot(t.u - u, t.v - v) < 0.72)) out.push({ u, v, a: -1, b: -1, kind: this.theme.trees[out.length % 5], r: 3.6 + (out.length % 3) * 0.4 });
+          continue;
+        }
         const k = (o.c.a * 5 + o.c.b) * 4; if ([0, 1, 2, 3].some((q) => { const [x, y] = this.lots[k + q]; return [0, 0.3, 0.55].some((k) => u - k > x - 0.16 && u - k < x + 1.16 && v - k > y - 0.16 && v - k < y + 1.16); })) continue; // ni lo pisa ni lo tapa
         if (out.some((t) => Math.hypot(t.u - u, t.v - v) < 1.02)) continue;
         out.push({ u, v, a: o.c.a, b: o.c.b, kind: this.theme.trees[out.length % 5], r: 3.6 + (out.length % 3) * 0.4 });
@@ -112,16 +122,18 @@
     // lo que no cambia nunca se mide una vez: qué hay en cada píxel
     get geo() {
       if (this._geo) return this._geo;
-      const K = R.PX, w = this.size * 2 * U, h = this.size * U, W = Math.ceil(w * K), H = Math.ceil(h * K), n = W * H, g = { w, h, W, H, d: new Float32Array(n).fill(99), s: new Float32Array(n), w1: new Float32Array(n), w2: new Float32Array(n), r: new Float32Array(n), c: new Uint8Array(n), n: new Uint8Array(n), ring: new Uint8Array(n) }, o = {}, B = 16;
+      const K = R.PX, w = this.size * 2 * U, h = this.size * U, W = Math.ceil(w * K), H = Math.ceil(h * K), n = W * H, g = { w, h, W, H, d: new Float32Array(n).fill(99), s: new Float32Array(n), w1: new Float32Array(n), w2: new Float32Array(n), r: new Float32Array(n), c: new Uint8Array(n), n: new Uint8Array(n), ring: new Uint8Array(n), wet: new Uint8Array(n), wr: new Float32Array(n).fill(99) }, o = {}, B = 16;
       for (let y0 = 0; y0 < H; y0 += B) for (let x0 = 0; x0 < W; x0 += B) {
         const X = (i) => ((i + 0.5) / K - w / 2) / U, Y = (j) => (((j + 0.5) / K) * 2) / U, mx = X(x0 + B / 2), my = Y(y0 + B / 2), cu = (my + mx) / 2, cv = (my - mx) / 2;
         const [bu, bv] = bend(cu, cv, this.shift), near = this.cells.map((c) => [(c.u - bu) ** 2 + (c.v - bv) ** 2, c]).sort((p, q) => p[0] - q[0]).slice(0, 10).map((q) => q[1]);
-        if (!near.some((c) => c.real)) continue;
+        if (!near.some((c) => c.real) && !near.slice(0, 3).some((c) => c.i === this.lake || c.a === this.river || c.a === this.river + 1)) continue;
         for (let j = y0; j < Math.min(H, y0 + B); j++) for (let i = x0; i < Math.min(W, x0 + B); i++) {
           const x = X(i), y = Y(j), k = j * W + i; this.look((y + x) / 2, (y - x) / 2, near, o);
+          if (o.wr < RIVER + 0.14) o.wr += 1.3 * Math.max(0, 1 - Math.min(i, W - i, (H - j) * 2, j * 2) / (70 * K)) ** 2; // el río se afina al acabarse el plano
+          if (o.c.i === this.lake) { const [p, q] = bend((y + x) / 2, (y - x) / 2, this.shift); o.d = Math.min(o.d, 2.7 - Math.hypot(p - o.c.u, q - o.c.v)); }
           if (this.wet((y + x) / 2, (y - x) / 2) > 0) continue;
-          if (!o.c.real && !(o.d < 0.12 && o.n.real)) continue;
-          g.d[k] = o.d; g.s[k] = o.s; g.w1[k] = o.w; g.w2[k] = o.w2; g.r[k] = o.r; g.c[k] = o.c.i; g.n[k] = o.n.i; g.ring[k] = o.ring ? 1 : 0;
+          if (!o.c.real && !(o.d < 0.12 && o.n.real) && o.wr > RIVER + 0.14 && o.c.i !== this.lake) continue;
+          g.d[k] = o.d; g.s[k] = o.s; g.w1[k] = o.w; g.w2[k] = o.w2; g.r[k] = o.r; g.c[k] = o.c.i; g.n[k] = o.n.i; g.ring[k] = o.ring ? 1 : 0; g.wet[k] = o.wet; g.wr[k] = o.wr;
         }
       }
       return (this._geo = g);
@@ -129,7 +141,7 @@
     // piers: los muelles, [{ c, r }]. owns(a, b): si el barrio es tuyo. green(a, b): 0 tierra, 1 hierba. rim(c, r): color del edificio de un solar, o -1 si no hay que pintar el solar. kerb(a, b): color del bordillo
     floor(look, owns, green, rim, kerb, piers) {
       const g = this.geo, t = clamp(look), p = new Px(g.w, g.h), K = R.PX, m = (a, b) => mix(a, b, t), C = this.cells;
-      const T = this.theme, DIRT = tones(T.dirt, t), GR = tones(T.grass, t), ASF = tones(T.asf, t), PAV = tones(T.pav, t), LINE = m(...T.line);
+      const T = this.theme, DIRT = tones(T.dirt, t), GR = tones(T.grass, t), ASF = tones(T.asf, t), PAV = tones(T.pav, t), LINE = m(...T.line), SEA_T = tones(SEA, t);
       const old = (l) => l.map((c) => mix(c, DIRT[1], 0.5)), OA = old(ASF), OP = old(PAV);
       const info = C.map((c) => (c.real ? { own: owns(c.a, c.b), g: green(c.a, c.b), k: kerb(c.a, c.b), lots: [0, 1, 2, 3].map((i) => [...this.lots[(c.a * 5 + c.b) * 4 + i], rim(c.a * 2 + (i % 2), c.b * 2 + (i >> 1))]).filter((l) => l[2] >= 0) } : null));
       const D = p.d;
@@ -137,7 +149,14 @@
         const d = g.d[k]; if (d > 90) continue;
         const x = ((i + 0.5) / K - g.w / 2) / U, y = ((j + 0.5) / K) * 2 / U, u = (y + x) / 2, v = (y - x) / 2, X = u * U + 30, Y = v * U + 30, A = info[g.c[k]], N = info[g.n[k]], n = noise(X, Y, 3, 7), ring = g.ring[k], b = 0.5;
         let c = -1;
-        if (d < 0) {
+        const river = g.wr[k] < RIVER + 0.13 && !ring;
+        if ((river && g.wet[k] !== 2) || g.c[k] === this.lake) { // agua, con su espuma en la orilla. e: cuánto se mete en ella
+          const e = river ? RIVER + 0.05 - g.wr[k] : d + 0.35; if (!river && e < -0.05) continue;
+          c = e < 0 ? mix(DIRT[3], 0xffffff, 0.15) : e < 0.1 ? 0xf0ffff : e < 0.3 ? SEA_T[3] : e < 0.42 ? SEA_T[2] : noise(X, Y * 2, 4, 45) > 0.82 ? SEA_T[3] : step(0.45 + (noise(X, Y * 2, 8, 46) - 0.5) * 0.7, SEA_T.slice(0, 3), 0.3, b);
+        } else if (river) { // puente
+          const e = Math.min(1, g.w1[k] / HALF), F = (A && A.own) || (N && N.own) ? ASF : OA;
+          c = e > 0.88 ? mix(PAV[3], 0xffffff, 0.45) : e > 0.78 ? PAV[1] : e > 0.7 ? F[0] : g.w1[k] < 0.034 && (g.s[k] * U + 800) % 8 < 4.5 ? LINE : step(0.5 + (n - 0.5) * 0.35, F, 0, b);
+        } else if (d < 0) {
           const own = ring || (A && A.own) || (N && N.own); if (!own && !(A && N)) continue; // hacia el campo, solo si el barrio es tuyo
           const F = own ? ASF : OA;
           if (!ring && g.r[k] > this.ringR + HALF + 0.12 && g.r[k] < this.ringR + HALF + 0.44 && own && g.w2[k] > HALF && d < -0.05) c = (g.w1[k] * U + (g.n[k] > g.c[k] ? 1.5 : 0)) % 3 < 1.6 && (t > 0.4 || n > 0.45) ? PAV[3] : F[1];
@@ -210,7 +229,6 @@
     return (fields[k] = p.canvas());
   };
   // el agua y su orilla, de lado a lado de la pantalla: x0, y0 es la esquina de atrás del plano; box, lo que se ve. Todo en píxeles lógicos
-  const SEA = duo('4c6864 587870 64887c 8ca898', '2c9ccc 40b0d8 58c4e4 a4ecf4');
   R.drawSea = (ctx, plan, x0, y0, box, look, time) => {
     const F = R.FIELD, S = plan.shore, n = S.length, img = R.fieldTile(look, 'mar'), a = Math.floor(box[0]), b = Math.ceil(box[2]), at = (x) => y0 + S[Math.max(0, Math.min(n - 1, Math.round(x - x0)))];
     ctx.save(); ctx.beginPath(); ctx.moveTo(a, box[3]);
@@ -228,7 +246,8 @@
   };
 
   // ---------- lo que adorna las calles ----------
-  const TREE = { verde: [0x2a7440, 0x46a452, 0x74cc68, 0xa8ec90], azul: [0x2460a0, 0x3c8cd0, 0x64b8ec, 0xa8e4ff], lila: [0x6c3ca0, 0x9860cc, 0xc08ce8, 0xe8c4ff], turq: [0x1c7078, 0x34a0a0, 0x64ccc0, 0xb0f4e0] };
+  const TREE = { verde: [0x2a7440, 0x46a452, 0x74cc68, 0xa8ec90], azul: [0x2460a0, 0x3c8cd0, 0x64b8ec, 0xa8e4ff], lila: [0x6c3ca0, 0x9860cc, 0xc08ce8, 0xe8c4ff], turq: [0x1c7078, 0x34a0a0, 0x64ccc0, 0xb0f4e0],
+    rosa: [0xa83c78, 0xe070a8, 0xf8a4cc, 0xffe0f0], naranja: [0x9c4418, 0xd86c24, 0xf4983c, 0xffd080], rojo: [0x7c2428, 0xb83c34, 0xe0644c, 0xffa884], oro: [0x94701c, 0xc89c2c, 0xecc84c, 0xfff09c] };
   const INK = 0x2a3142, DUST = 0x54443c, art = {}, keep = (id, f) => art[id] || (art[id] = f());
   // se pintan con R.blit restando (ox, oy), que es donde tocan el suelo
   R.treeSprite = (kind, r, alive) => keep('arbol' + (alive || kind === 'cactus' ? kind + r + alive : ''), () => {
@@ -384,6 +403,12 @@
       17.65,18.74 19.31,19.05 18.07,19.92 19.79,20.38` }),
   };
   // solo se guarda el plano de la ciudad en la que estás: lo medido de cada suelo ocupa bastante memoria
-  let last = null;
-  R.planOf = (city) => (last && last.id === city ? last : (last = DRAWN[city]()));
+  let last = null, lastKey = '';
+  // seed: la semilla del mapa de esta partida; sin ella, el plano dibujado
+  R.planOf = (id, seed) => {
+    const key = id + (seed || '');
+    if (lastKey !== key) { last = (seed && R.seedPlan(id, seed)) || DRAWN[id](); lastKey = key; }
+    return last;
+  };
+  R.planKit = { FreePlan, THEMES, duo, unbend }; // para js/mapa.js
 })();

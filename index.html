@@ -176,7 +176,7 @@
       </header>
       <div id="c-mission" class="mission" data-at="ciudad"></div>
       <div class="c-low">
-      <div class="c-zoom"><button id="z-in" aria-label="Acercar">+</button><button id="z-out" aria-label="Alejar">−</button></div>
+      <div class="c-zoom"><button id="c-flag" aria-label="Tu ciudad: nombre, postal, vecinos y diario"><canvas width="72" height="68"></canvas></button><button id="z-in" aria-label="Acercar">+</button><button id="z-out" aria-label="Alejar">−</button></div>
       <div id="c-tabs" class="c-tabs" role="tablist" aria-label="Qué ver en la ciudad"></div>
       <div class="c-panel">
         <button id="c-grip"><span></span><i aria-hidden="true"></i></button>
@@ -198,6 +198,7 @@
       <p id="f-prize" class="hidden"></p>
       <p id="f-stats" class="small"></p>
       <button id="f-travel" class="big"></button>
+      <button id="f-album">Guardar un recuerdo</button>
       <button id="f-city" class="ghost">Seguir en la ciudad</button>
       <p id="f-end" class="small">FIN. Gracias por jugar. Puedes volver a cualquier ciudad y seguir.</p>
     </section>
@@ -208,6 +209,33 @@
       <div id="n-list"></div>
       <button id="n-tidy" class="big hidden">Ordénala por mí</button>
       <button id="n-ok" class="big">Entendido</button>
+    </section>
+
+    <section id="album" class="screen hidden">
+      <div class="a-id"><canvas id="a-flag" width="102" height="96"></canvas><div><h2 id="a-name"></h2><p id="a-style"></p><p id="a-motto" class="small"></p></div></div>
+      <button id="a-rename"></button>
+      <canvas id="a-card" width="1080" height="1350" role="img" aria-label="Postal de tu ciudad"></canvas>
+      <div class="actions"><button id="a-share">Compartir postal</button><button id="a-save" class="ghost">Guardarla</button><button id="a-film" class="ghost">Vídeo: antes y después</button></div>
+      <p id="a-say" class="small" role="status"></p>
+      <div id="a-folk"></div>
+      <div id="a-log"></div>
+      <button id="a-ok" class="big">Volver a la ciudad</button>
+    </section>
+
+    <section id="nombre" class="screen hidden">
+      <h2>¿CÓMO SE LLAMA?</h2>
+      <p id="b-lore" class="lore"></p>
+      <div id="b-names" class="pick" role="radiogroup" aria-label="Nombre"></div>
+      <div id="b-flags" class="pick flags" role="radiogroup" aria-label="Bandera"></div>
+      <div id="b-mottos" class="pick" role="radiogroup" aria-label="Lema"></div>
+      <button id="b-more" class="ghost">Proponme otros</button>
+      <div class="actions"><button id="b-ok">Así se llama</button><button id="b-back" class="ghost">Más tarde</button></div>
+    </section>
+
+    <section id="pelicula" class="screen hidden">
+      <canvas id="v-canvas" width="720" height="900" role="img" aria-label="Vídeo de tu ciudad, de las ruinas a hoy"></canvas>
+      <p id="v-say" class="small" role="status"></p>
+      <div class="actions"><button id="v-share">Compartir vídeo</button><button id="v-save" class="ghost">Guardarlo</button><button id="v-again" class="ghost">Verlo otra vez</button><button id="v-ok" class="ghost">Volver</button></div>
     </section>
 
     <section id="logros" class="screen hidden">
@@ -275,6 +303,11 @@
   <script src="js/region.js"></script>
   <script src="js/blocks.js"></script>
   <script src="js/net.js"></script>
+  <script src="js/mapa.js"></script>
+  <script src="js/murales.js"></script>
+  <script src="js/gente.js"></script>
+  <script src="js/diario.js"></script>
+  <script src="js/postal.js"></script>
   <script src="js/robot.js"></script>
   <script src="js/migrate.js"></script>
   <script src="js/guide.js"></script>

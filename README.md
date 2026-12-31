@@ -37,6 +37,11 @@ Prototipo jugable de las fases de **Lluvia**, **Taller** y **Ciudad**, sin motor
 - **Aspecto que cambia**: el mundo pasa de ruinas oxidadas a una ciudad limpia y verde según avanzas.
 - **Logros**: 24, con hasta tres estrellas cada uno, en el menú. Las partidas de antes reciben los que ya se habían ganado.
 - **El robot aprende en cada ciudad** (`js/robot.js`): la Pala, el Impulso, la Honda y el Cargador al terminarlas, y dos mejoras que se pagan con el producto de cada una. El Laboratorio deja probarlos antes, en una lluvia que no toca la partida.
+- **Cada partida, su ciudad**: calles, río, lago o bosque y color de los árboles distintos en cada partida y en cada ciudad (`js/mapa.js`). Las partidas de antes conservan su mapa.
+- **Diario y murales**: la ciudad recuerda lo que pasa (el mejor combo, quién llegó, qué se cayó) y los murales lo pintan.
+- **Nombre, bandera y lema**: el juego propone tres según el paisaje y cómo juegas, y tú eliges. No se escribe nada.
+- **Vecinos con nombre**, que viven en una casa y opinan de cómo está la ciudad.
+- **Postal y vídeo** para compartir: una imagen de 1080 × 1350 y unos diez segundos de las ruinas a hoy.
 - **Laboratorio** en el menú: deslizadores de atmósfera extra y de aspecto, mejoras del robot y el escudo original, para probar el
   riesgo principal del diseño. Cada partida guarda sus unidades por minuto.
 
@@ -74,6 +79,8 @@ cd movil && npm install
 npm run preparar                              # empaqueta el juego y lo copia en la app
 cd android && ./gradlew assembleRelease       # app/build/outputs/apk/release/app-release.apk
 ```
+
+Compartir y guardar la postal y el vídeo lo hace `CompartirPlugin.java`, sin pedir permisos. Guardar en la galería funciona desde Android 10; en los anteriores se abre el menú de compartir.
 
 Para cada versión nueva hay que subir `versionCode` en `movil/android/app/build.gradle`.
 
@@ -127,6 +134,11 @@ js/workshop.js  las recetas de las máquinas y las reglas de los gestos
 js/plant.js     las máquinas de la ciudad: trabajo, niveles y mover edificios
 js/blocks.js    las manzanas: qué color tiene cada edificio y cuánta gente atraen
 js/net.js       las manzanas conectadas: cadenas, energía, manos, humo y fábricas grandes
+js/mapa.js      el mapa de cada partida, a partir de un número. Cambiarlo cambia las ciudades ya empezadas
+js/diario.js    lo que ha pasado en la ciudad y qué recuerdo pinta cada mural
+js/murales.js   los dibujos: murales, retratos de los vecinos y banderas
+js/gente.js     los vecinos y lo que opinan; el nombre, el lema y el carácter de la ciudad
+js/postal.js    la postal, el vídeo y cómo se comparten
 js/region.js    lo que une las ciudades: terreno, aleaciones, trenes, grandes obras y drones
 js/migrate.js   convierte las partidas de versiones anteriores
 js/guide.js     el tutorial guiado: oscurece la pantalla y señala lo que hay que tocar

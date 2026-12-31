@@ -2,7 +2,7 @@
 const fs = require('fs'), path = require('path'), crypto = require('crypto'), { execFileSync } = require('child_process');
 const root = path.join(__dirname, '..'), at = (...p) => path.join(root, ...p);
 const dir = (d) => fs.readdirSync(at(d)).filter((f) => !f.startsWith('.')).sort().map((f) => d + '/' + f);
-const files = ['index.html', 'manifest.webmanifest', ...dir('css'), ...dir('js'), ...dir('icons')];
+const files = ['index.html', 'manifest.webmanifest', ...dir('css'), ...dir('js'), ...dir('fuentes'), ...dir('icons')];
 
 const hash = crypto.createHash('sha256');
 for (const f of files) hash.update(f).update(fs.readFileSync(at(f)));
