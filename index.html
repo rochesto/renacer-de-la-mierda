@@ -37,7 +37,7 @@
       <div id="test-on" class="hidden"><span>Partida de prueba: <b id="test-name"></b></span><button id="test-back" class="mini">Volver a la mía</button></div>
       <div class="mission"></div>
       <button id="btn-play" class="big">Empezar lluvia</button>
-      <button id="btn-piece" class="ghost mini hidden"></button>
+      <div class="actions"><button id="btn-arm" class="ghost mini hidden"></button><button id="btn-piece" class="ghost mini hidden"></button></div>
       <div class="actions">
         <button id="btn-taller" class="ghost">Taller</button>
         <button id="btn-ciudad" class="ghost">Ciudad</button>
@@ -47,7 +47,7 @@
         <p id="mode-text" class="small"></p>
       </div>
       <button id="btn-logros" class="ghost mini"></button>
-      <details id="recs" class="hidden"><summary id="recs-now"></summary><table id="recs-all"></table></details>
+      <details id="recs" class="hidden"><summary id="recs-now"></summary><p id="recs-arm" class="small hidden"></p><table id="recs-all"></table></details>
       <div class="actions">
         <button id="btn-music" class="ghost mini"></button>
         <button id="btn-fx" class="ghost mini"></button>
@@ -81,8 +81,8 @@
 
       <details id="lab">
         <summary>Laboratorio (pruebas de diseño)</summary>
-        <p><b>Brazos y habilidades nuevas</b></p>
-        <p class="small">Juega una lluvia de prueba en tu ciudad. No gasta ni guarda nada en tu partida.</p>
+        <p><b>Brazos y habilidades</b></p>
+        <p class="small">El robot los aprende al terminar cada ciudad. Aquí puedes probarlos antes, en una lluvia que no gasta ni guarda nada en tu partida.</p>
         <div id="arm-list" class="cities"></div>
         <p id="arm-text" class="small"></p>
         <div id="skill-list"></div>
@@ -153,6 +153,8 @@
         <p class="small f-key">Cada fusión gasta 1 de cada elemento. Al elegir uno, se apagan los que ya has probado con él.</p>
       </div>
       <div id="p-robot" role="tabpanel" aria-labelledby="tab-robot">
+        <h3>Brazo para la próxima lluvia</h3>
+        <div id="t-arms"></div>
         <h3>Pieza para la próxima lluvia</h3>
         <div id="t-pieces"></div>
         <h3>Mejoras</h3>
@@ -192,6 +194,7 @@
       <h2 id="f-title"></h2>
       <canvas id="f-canvas" width="360" height="340"></canvas>
       <p id="f-text" class="lore"></p>
+      <p id="f-prize" class="hidden"></p>
       <p id="f-stats" class="small"></p>
       <button id="f-travel" class="big"></button>
       <button id="f-city" class="ghost">Seguir en la ciudad</button>
@@ -200,7 +203,7 @@
 
     <section id="novedades" class="screen hidden">
       <h2 id="n-title"></h2>
-      <p class="lore">Aquí hay cosas nuevas:</p>
+      <p id="n-lore" class="lore"></p>
       <div id="n-list"></div>
       <button id="n-tidy" class="big hidden">Ordénala por mí</button>
       <button id="n-ok" class="big">Entendido</button>
@@ -258,6 +261,7 @@
   <script src="js/region.js"></script>
   <script src="js/blocks.js"></script>
   <script src="js/net.js"></script>
+  <script src="js/robot.js"></script>
   <script src="js/migrate.js"></script>
   <script src="js/guide.js"></script>
   <script src="js/main.js"></script>

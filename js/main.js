@@ -53,17 +53,20 @@
   // uno por ciudad y dificultad. Con las ayudas del Laboratorio se juega y se puntúa, pero no cuenta
   const labHelp = () => save.settings.atm > 0 || Object.keys(R.UPGRADES).some((k) => save.settings.upgrades[k] && !save.robot[k]);
   const points = (n) => n.toLocaleString('es');
+  // el brazo que lleva el robot (js/robot.js); con el escudo original no hay
+  const armUsed = () => (control() === 'tiro' ? R.armOf(save) : 'tiro');
   function refreshRecord() {
-    const now = R.record(save, city.id, mode()), modes = Object.keys(R.MODES);
-    const rows = Object.keys(R.CITIES).map((id) => [id, modes.map((m) => R.record(save, id, m))]).filter(([, l]) => l.some((r) => r.pts));
+    const arm = armUsed(), now = R.record(save, city.id, mode(), arm), modes = Object.keys(R.MODES);
+    const rows = Object.keys(R.CITIES).map((id) => [id, modes.map((m) => R.record(save, id, m, arm))]).filter(([, l]) => l.some((r) => r.pts));
     $('recs').classList.toggle('hidden', !rows.length);
+    $('recs-arm').classList.toggle('hidden', R.armsOf(save).length < 2); $('recs-arm').textContent = `Con ${R.ARMS[arm].the}. Cada brazo tiene los suyos.`;
     $('recs-now').textContent = now.pts ? `Récord: ${points(now.pts)} · combo x${now.combo}` : 'Récords';
     $('recs-all').innerHTML = `<tr><th></th>${modes.map((m) => `<th>${R.MODES[m].name}</th>`).join('')}</tr>` +
       rows.map(([id, l]) => `<tr><th>${R.CITIES[id].short}</th>${l.map((r) => `<td>${r.pts ? `${points(r.pts)}<br>x${r.combo}` : '—'}</td>`).join('')}</tr>`).join('');
   }
   // los puntos de la lluvia que acaba de terminar; won dice qué récords se han batido
   function showScore(res, won) {
-    const e = res.score && res.score.total ? res.score : null, where = `${city.def.short}, ${R.MODES[mode()].name}`;
+    const e = res.score && res.score.total ? res.score : null, where = `${city.def.short}, ${R.MODES[mode()].name}${R.armsOf(save).length > 1 ? ', con ' + R.ARMS[armUsed()].the : ''}`;
     $('res-score').classList.toggle('hidden', !e);
     if (!e) return;
     const best = won && won.pts && won.was.pts, bestCombo = won && won.combo && won.was.combo;
@@ -233,12 +236,14 @@
     ending = R.makeEnding($('f-canvas'), lookNow(), gifts(), save.at);
     $('f-title').textContent = city.def.name.toUpperCase();
     $('f-text').textContent = city.def.ending;
-    const next = city.def.next;
+    const next = city.def.next, prize = R.PRIZES[save.at], what = R.ARMS[prize] || R.SKILLS[prize];
+    $('f-prize').classList.toggle('hidden', !prize || control() !== 'tiro');
+    if (prize) $('f-prize').innerHTML = `Tu robot ha aprendido algo: <b>${what.name}</b>`;
     $('f-travel').classList.toggle('hidden', !next);
     $('f-end').classList.toggle('hidden', !!next);
     if (next) $('f-travel').textContent = 'Viajar: ' + R.CITIES[next].short;
-    const combo = Math.max(...Object.keys(R.MODES).map((m) => R.record(save, city.id, m).combo));
-    $('f-stats').textContent = `${save.story.runs} lluvias · ${city.pop} humanos · ${city.atm}% de atmósfera` + (combo ? ` · mejor combo x${combo}` : '');
+    const combo = Math.max(...Object.keys(R.MODES).map((m) => R.bestRecord(save, city.id, m).combo));
+    $('f-stats').textContent = `${save.story.runs || 0} lluvias · ${city.pop} humanos · ${city.atm}% de atmósfera` + (combo ? ` · mejor combo x${combo}` : '');
     R.audio.play('end');
   }
 
@@ -270,7 +275,8 @@
       zoom: z,
       atm: totalAtm(), look, lookFrom, city, lesson: story.firstRain, townMax: city.id === 'piedra' && !story.finished ? 1 : 0,
       upgrades: activeUpgrades(), control: control(), mode: mode(), tips: save.tips || (save.tips = {}), piece: control() === 'tiro' ? fusion.piece : null,
-      record: labHelp() ? null : R.record(save, city.id, mode()),
+      arm: armUsed(), skills: R.skillsOf(save, activeUpgrades()),
+      record: labHelp() ? null : R.record(save, city.id, mode(), armUsed()),
       onEnd: showResults,
     });
   }
@@ -302,7 +308,7 @@
     save.settings.trials = [now].concat(trialList()).slice(0, 8); persist();
     $('tr-arm').textContent = armName(t);
     $('tr-res').innerHTML = `<b>${points(now.pts)}</b> puntos · combo x${now.combo}<br>${now.load} de material · ${now.hits} golpe${now.hits === 1 ? '' : 's'}` +
-      (t.arm === 'pala' ? `<br>${many(res.stats.bats, 'rebote', 'rebotes')}` + (res.stats.rally ? ` · hasta ${res.stats.rally + 1} seguidos con la misma piedra` : '') : '') + (t.arm === 'honda' ? `<br>${many(res.stats.spun, 'rotura', 'roturas')} girando` : '') + (t.arm === 'cargador' ? `<br>${many(res.stats.volleys, 'descarga', 'descargas')}` : '') + (t.skills.onda ? `<br>${many(res.stats.waves, 'onda', 'ondas')}` : '') + (t.skills.impulso ? `<br>${many(res.stats.dashes, 'impulso', 'impulsos')}` : '');
+      (t.arm === 'pala' ? `<br>${many(res.stats.bats, 'rebote', 'rebotes')}` + (res.stats.rally ? ` · hasta ${res.stats.rally + 1} seguidos con la misma piedra` : '') : '') + (t.arm === 'honda' ? `<br>${many(res.stats.spun, 'rotura', 'roturas')} girando` : '') + (t.arm === 'cargador' ? `<br>${many(res.stats.volleys, 'descarga', 'descargas')}` : '') + (t.skills.impulso ? `<br>${many(res.stats.dashes, 'impulso', 'impulsos')}` : '');
     $('tr-all').innerHTML = '<b>Tus últimas pruebas</b>' + trialTable();
     for (const el of $('tr-swap').children) el.classList.toggle('hidden', el.dataset.arm === t.arm);
     showOnly('trial');
@@ -335,7 +341,7 @@
   function showTitle() {
     state = 'title';
     showOnly('title');
-    refreshStock(); refreshTest(); refreshPiece(); refreshRecord(); checkWins(); refreshWins(); refreshArms();
+    refreshStock(); refreshTest(); refreshPiece(); refreshArm(); refreshRecord(); checkWins(); refreshWins(); refreshArms();
     refreshCycles();
     startDemo();
   }
@@ -345,21 +351,23 @@
     $('stock-line').textContent = parts.length ? 'Almacén: ' + parts.join(' · ') : '';
   }
 
+  // mejoras que ya se saben construir y no están puestas
+  const canLearn = () => Object.entries(R.UPGRADES).filter(([k, u]) => !save.robot[k] && R.upgradeOpen(save, city, u)).map(([, u]) => u);
   function showResults(res) {
     state = 'results';
     save.runs++;
     const used = game.piece; fusion.spend(used);
-    showScore(res, res.score && !labHelp() ? R.setRecord(save, city.id, mode(), res.score.total, res.combo) : null);
+    showScore(res, res.score && !labHelp() ? R.setRecord(save, city.id, mode(), res.score.total, res.combo, armUsed()) : null);
     for (const m of R.MATS) { save.stock[m] += res.cargo[m]; story.add(m, res.cargo[m]); }
     story.add('amigo', res.stats.friends);
     if (!labHelp()) R.tallyRain(save, res, mode());
     const ups = Object.keys(activeUpgrades());
     const perMin = res.time > 0 ? Math.round((res.load / res.time) * 60) : 0;
-    save.history.unshift({ ctl: control() === 'tiro' ? R.MODES[mode()].name.toLowerCase() : 'escudo', atm: Math.round(res.atm * 100), ups: ups.join(','), load: res.load, perMin, combo: res.combo, pts: res.score ? res.score.total : 0 });
+    save.history.unshift({ ctl: control() === 'tiro' ? R.MODES[mode()].name.toLowerCase() : 'escudo', atm: Math.round(res.atm * 100), ups: ups.length ? String(ups.length) : '', load: res.load, perMin, combo: res.combo, pts: res.score ? res.score.total : 0 });
     save.history = save.history.slice(0, 8);
-    const popBefore = city.totalPop, wasHappy = city.happy;
+    const popBefore = city.totalPop, openBefore = canLearn(), wasHappy = city.happy;
     const made = plant.takeProduced(), turn = city.turn();
-    turn.unlocked = Object.values(R.UPGRADES).filter((u) => u.pop > popBefore && u.pop <= city.totalPop);
+    turn.unlocked = canLearn().filter((u) => !openBefore.includes(u));
     const opened = (list) => list.filter((u) => u.pop > popBefore && u.pop <= city.totalPop);
     turn.services = opened(Object.entries(R.BUILDINGS).filter(([id]) => city.offers(id) && city.known(id)).map(([, b]) => b));
     turn.made = made;
@@ -438,8 +446,10 @@
   const blocks = () => !!save.note && !!save.note.blocks; // de cuando no había manzanas
   const joined = () => !!save.note && !!save.note.joined && save.note.joined[city.id] !== undefined; // de cuando las manzanas de esta ciudad no se conectaban
   const powered = () => !!save.note && save.note.power !== undefined && city.id === 'piedra'; // de cuando el robot atendía máquinas
-  const newsPending = () => moved() || veins() || blocks() || joined() || powered() || arrived();
-  let newsNext = null;
+  // lo que ha aprendido el robot al terminar una ciudad. save.taught: lo que ya se ha contado
+  const taught = () => (control() !== 'tiro' ? [] : R.learned(save).filter((k) => !(Array.isArray(save.taught) ? save.taught : []).includes(k)));
+  const newsPending = () => taught().length > 0 || moved() || veins() || blocks() || joined() || powered() || arrived();
+  let newsNext = null, newsArm = null;
   function newsIcon(cv, id) {
     const c = cv.getContext('2d'), [kind, what] = id.split(':'), look = lookNow();
     c.imageSmoothingEnabled = false;
@@ -458,15 +468,40 @@
       const x0 = 14 + [0, -6.5, 6.5, 0][i], y0 = 12.5 + [-3.25, 0, 0, 3.25][i], col = R.KINDS[k].color;
       for (let x = -6; x < 6; x += 0.5) { const e = (6 - Math.abs(x + 0.25)) / 2; dot('rgba(0,0,0,0.45)', x0 + x, y0 + e, 0.5, 5); dot(col, x0 + x, y0 - e, 0.5, 2 * e); dot(col, x0 + x, y0 + e, 0.5, 3); dot(x < 0 ? 'rgba(0,0,0,0.18)' : 'rgba(0,0,0,0.36)', x0 + x, y0 + e, 0.5, 3); }
     });
+    else if (kind === 'robot') {
+      const rock = (s, x, y) => { const q = R.meteorSprites.rock[s][0]; R.blit(c, q, x - q.width / R.PX / 2, y - q.height / R.PX / 2); };
+      if (what === 'impulso') [[1, 12, 8], [0, 18, 6], [2, 24, 8]].forEach(([x, y, w]) => dot('#d4643c', x, y, w, 1.5));
+      R.drawRobot(c, R.robot.idle[0], what === 'impulso' ? 17 : 14, 31);
+      if (what === 'pala') { dot('#2a3142', 1, 3, 26, 4); dot('#f2c14e', 2, 4, 24, 2); }
+      if (what === 'honda') { for (let i = 0; i < 8; i++) dot('#2a3142', 14 + i * 1.2, 10 - i * 0.7, 1.5, 1.5); rock(2, 23, 5); }
+      if (what === 'cargador') for (const x of [6, 14, 22]) rock(1, x, 4);
+    }
     else if (kind === 'mat') { c.canvas.style.display = 'none'; c.canvas.insertAdjacentHTML('afterend', `<span class="n-mat">${R.matIcon(what)}</span>`); }
   }
   function showNews(next) {
     state = 'novedades'; newsNext = next;
+    const got = taught(), arm = got.filter((k) => R.ARMS[k]).pop();
+    newsArm = arm;
+    if (got.length) {
+      save.taught = R.learned(save); persist();
+      newsPage(got.length > 1 ? 'TU ROBOT HA APRENDIDO' : (R.ARMS[got[0]] || R.SKILLS[got[0]]).name.toUpperCase(), got.map((k) => { const a = R.ARMS[k] || R.SKILLS[k]; return ['robot:' + k, a.name, a.text]; })
+        .concat(arm ? [['robot:', 'Cambiar de brazo', 'Elígelo antes de cada lluvia, en el menú o en el Taller, en la pestaña Robot. Cada brazo tiene sus récords.']] : [])
+        .concat(city.id === 'capital' ? [] : [['robot:', 'Más mejoras', 'En cada ciudad nueva hay dos mejoras para el robot, que se pagan con lo que se fabrica allí.']]), 'Por las ciudades que has terminado:');
+      $('n-tidy').classList.toggle('hidden', !arm); $('n-ok').textContent = arm ? 'Más tarde' : 'Entendido';
+      if (arm) $('n-tidy').textContent = `Usar ${R.ARMS[arm].the}`;
+      return;
+    }
+    $('n-tidy').textContent = 'Ordénala por mí';
     const note = moved() && save.note, fresh = !note && veins(), tidy = !note && !fresh && blocks() && save.note.blocks, net = !note && !fresh && !tidy && joined(), power = !note && !fresh && !tidy && !net && powered(), list = power ? POWER_NEWS(save.note.power) : net ? JOIN_NEWS(save.note.joined[city.id]) : tidy ? BLOCK_NEWS(tidy) : fresh ? Object.keys(R.CITIES).filter((id) => R.cityVisited(save, id) && !(id === city.id && arrived())).flatMap((id) => R.NEWS_VEINS[id]) : !note ? R.NEWS[city.id] : [['bld:prensa', note.city ? 'Tus máquinas ya están puestas' : 'Las máquinas, en la ciudad', (note.city ? 'Las hemos colocado gratis en sitios libres. Toca una para ver qué hace, mejorarla o moverla.' : 'Se construyen como un edificio y trabajan solas con lo que recoges.') + (note.back ? ` Los brazos ya no hacen falta: te devolvemos ${note.back} bloques.` : '')]].concat(R.NEWS.piedra.slice(6).filter((x) => !R.NEWS_VEINS.piedra.includes(x)));
     if (note) delete note.city; else if (fresh) delete save.note.veins; else if (tidy) { delete save.note.blocks; if (save.note.joined) delete save.note.joined[city.id]; } else if (net) { delete save.note.joined[city.id]; if (city.id === 'piedra') delete save.note.power; } else if (power) delete save.note.power; else save.story.news = true;
     persist();
-    $('n-title').textContent = note ? 'EL TALLER SALE A LA CALLE' : fresh ? 'VETAS Y EDIFICIOS NUEVOS' : tidy ? 'LA CIUDAD, POR MANZANAS' : net ? 'LAS MANZANAS SE CONECTAN' : power ? 'LUZ EN LA CIUDAD' : city.def.name.toUpperCase();
+    const title = note ? 'EL TALLER SALE A LA CALLE' : fresh ? 'VETAS Y EDIFICIOS NUEVOS' : tidy ? 'LA CIUDAD, POR MANZANAS' : net ? 'LAS MANZANAS SE CONECTAN' : power ? 'LUZ EN LA CIUDAD' : city.def.name.toUpperCase();
+    newsPage(title, list);
     $('n-tidy').classList.toggle('hidden', !(tidy || net)); $('n-ok').textContent = tidy || net ? 'La ordeno yo' : 'Entendido';
+  }
+  function newsPage(title, list, lore = 'Aquí hay cosas nuevas:') {
+    $('n-lore').textContent = lore;
+    $('n-title').textContent = title;
     const box = $('n-list'); box.innerHTML = '';
     for (const [icon, title, text] of list) {
       const el = document.createElement('div');
@@ -479,7 +514,7 @@
     $('novedades').scrollTop = 0;
   }
   $('c-watt').addEventListener('click', () => { view.sel = null; view.moving = null; view.lens = view.lens === 'energia' ? '' : 'energia'; R.audio.play('shield'); refreshCity(); document.querySelector('.c-panel').scrollTop = 0; });
-  $('n-tidy').addEventListener('click', () => { R.tidySave(save); city.version++; persist(); R.audio.play('end'); $('n-ok').click(); });
+  $('n-tidy').addEventListener('click', () => { if (newsArm) { save.arm = newsArm; persist(); R.audio.play('catch'); return $('n-ok').click(); } R.tidySave(save); city.version++; persist(); R.audio.play('end'); $('n-ok').click(); });
   const POWER_NEWS = (n) => [R.NEWS.piedra[2], ['bld:generador', 'Generadores', 'El de siempre da ahora 10 en vez de 4. Hay uno pequeño que da 4, y se puede mejorar sin moverlo.'],
     ['bld:vivienda', 'Manos', 'Ya no son obligatorias: una casa con gente cerca hace que una máquina haga un trabajo más por lluvia. El robot ya no atiende máquinas.'],
     ['bld:dinamo', 'Tu ciudad', n ? `Te hemos puesto ${n > 1 ? n + ' generadores pequeños' : 'un generador pequeño'} para que nada se quede sin energía.` : 'Con los generadores que tienes hay energía para todo.']];
@@ -1016,7 +1051,7 @@
     save = s; fixSave(); fusion = new R.Fusion(save); city = new R.City(save); plant = new R.Plant(save, city);
     clearTable(); tab = 'mesa';
     story = new R.Story(save, city); track(); justDone = []; missionKey = ''; feats = []; wins = []; hideFeat(); cycleT = -1; refreshCycles();
-    buildRobot(); persist(); refreshStock(); refreshTest(); refreshPiece(); refreshRecord(); refreshWins(); startDemo();
+    buildRobot(); persist(); refreshStock(); refreshTest(); refreshPiece(); refreshArm(); refreshRecord(); refreshWins(); startDemo();
   }
 
   // ---------- pasar la partida: un código de texto que se copia y se pega ----------
@@ -1092,7 +1127,7 @@
       if (n > 1) Object.assign(s.stock, { vidrio: 20, arcilla: 8 });
       if (n > 2) Object.assign(s.stock, { calor: 20, diamante: 6 });
       if (n > 3) s.stock.coral = 20;
-      Object.keys(R.UPGRADES).slice(0, n > 1 ? 5 : 4).forEach((k) => { s.robot[k] = true; });
+      Object.keys(R.UPGRADES).filter((k, i) => (i < 5 ? i < (n > 1 ? 5 : 4) : ids.indexOf(R.UPGRADES[k].in) < n)).forEach((k) => { s.robot[k] = true; });
     }
     return s;
   }
@@ -1283,6 +1318,33 @@
     $('btn-piece').classList.toggle('hidden', !have.length || control() !== 'tiro');
     $('btn-piece').textContent = 'Pieza: ' + (p ? R.PIECES[p.id].name + (p.id === 'baliza' ? ` (${matLabel(p.bait, 2)})` : '') : 'ninguna');
   }
+  function refreshArm() {
+    const l = R.armsOf(save);
+    $('btn-arm').classList.toggle('hidden', l.length < 2 || control() !== 'tiro');
+    $('btn-arm').textContent = 'Brazo: ' + R.ARMS[R.armOf(save)].name;
+  }
+  $('btn-arm').addEventListener('click', () => {
+    const l = R.armsOf(save);
+    save.arm = l[(l.indexOf(R.armOf(save)) + 1) % l.length]; persist(); refreshArm(); refreshRecord();
+  });
+  // en el Taller: los brazos, las habilidades y lo siguiente que aprenderá
+  let armKey = '';
+  function refreshArmsOwned() {
+    const own = R.armsOf(save), on = R.armOf(save), skills = Object.keys(R.SKILLS).filter((k) => R.hasSkill(save, k)), off = save.off || {}, k = JSON.stringify([own, on, skills, off, save.at]);
+    if (k === armKey) return;
+    armKey = k;
+    const next = Object.keys(R.PRIZES).find((id) => !R.learned(save).includes(R.PRIZES[id])), what = next && R.PRIZES[next];
+    const card = (name, text, act, id, btn, used) => `<div class="piece${used ? ' on' : ''}"><div><b>${name}</b><br>${text}<div class="mb"><button data-act="${act}" data-id="${id}"${btn ? '' : ' disabled'}>${btn || 'Puesto'}</button></div></div></div>`;
+    $('t-arms').innerHTML = own.map((id) => card(R.ARMS[id].name, R.ARMS[id].text, 'arm', id, id === on ? '' : 'Usar', id === on)).join('') +
+      skills.map((id) => card(R.SKILLS[id].name + (off[id] ? ' · apagado' : ''), R.SKILLS[id].text, 'skill', id, off[id] ? 'Encender' : 'Apagar', !off[id])).join('') +
+      (next ? `<p class="small">Al terminar ${R.THE_CITY[next]} aprenderá ${R.ARMS[what] ? 'otro brazo: ' + R.ARMS[what].the : 'una habilidad: el ' + R.SKILLS[what].name}.</p>` : '');
+  }
+  $('t-arms').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    R.audio.init();
+    if (b.dataset.act === 'arm') save.arm = b.dataset.id; else R.flipSkill(save, b.dataset.id);
+    R.audio.play('catch'); persist(); refreshTaller();
+  });
   $('btn-piece').addEventListener('click', () => {
     const l = [null, ...fusion.pieces.filter((id) => fusion.count(id))];
     fusion.d.on = l[(l.indexOf(fusion.d.on) + 1) % l.length]; persist(); refreshPiece();
@@ -1299,7 +1361,7 @@
       el.querySelector('b').textContent = u.name;
       el.querySelector('span').textContent = u.desc;
       el.querySelector('button').addEventListener('click', () => {
-        if (save.robot[k] || city.totalPop < u.pop || !city.canPay(u.cost)) return;
+        if (save.robot[k] || !R.upgradeOpen(save, city, u) || !city.canPay(u.cost)) return;
         R.audio.init();
         city.pay(u.cost); save.robot[k] = true;
         R.audio.play('end'); persist(); refreshTaller();
@@ -1311,8 +1373,9 @@
   function refreshRobot() {
     for (const [k, u] of Object.entries(R.UPGRADES)) {
       const { el, btn } = robotRows[k];
-      const own = !!save.robot[k], open = city.totalPop >= u.pop;
-      const text = own ? 'Instalada' : open ? costText(u.cost) : `Con ${u.pop} humanos`;
+      const own = !!save.robot[k], open = R.upgradeOpen(save, city, u);
+      const text = own ? 'Instalada' : open ? costText(u.cost) : R.upgradeWait(save, city, u);
+      el.classList.toggle('hidden', !own && !R.upgradeSeen(save, u));
       if (btn.textContent !== text) btn.textContent = text;
       btn.disabled = own || !open || !city.canPay(u.cost);
       el.classList.toggle('own', own);
@@ -1321,7 +1384,7 @@
 
   function refreshTaller() {
     if (tab === 'mesa') return refreshTable();
-    refreshRobot(); refreshPieces();
+    refreshRobot(); refreshPieces(); refreshArmsOwned();
   }
 
   const sceneCtx = $('t-scene').getContext('2d');
@@ -1527,7 +1590,7 @@
   if (!game) startDemo();
   refreshStock();
   refreshTest();
-  refreshPiece();
+  refreshPiece(); refreshArm();
   refreshCycles();
   refreshMissions(); checkWins(); refreshWins(); refreshArms();
   requestAnimationFrame(frame);

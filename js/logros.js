@@ -8,7 +8,7 @@
   const VEINS = ['cobre', 'arcilla', 'diamante', 'yodo', 'uranio'];
   const num = (v) => (typeof v === 'number' && v > 0 && isFinite(v) ? v : 0);
   const places = (save) => [[save.at || 'piedra', { city: save.city, story: save.story }]].concat(Object.entries(save.cities || {})).filter(([id, o]) => R.CITIES[id] && o && o.city);
-  const best = (save, k, modes) => Math.max(0, ...Object.keys(R.CITIES).flatMap((id) => modes.map((m) => R.record(save, id, m)[k])));
+  const best = (save, k, modes) => Math.max(0, ...Object.keys(R.CITIES).flatMap((id) => modes.map((m) => R.bestRecord(save, id, m)[k])));
   const tally = (k) => ({ save }) => num((save.tally || {})[k]);
   const made = (save, m) => places(save).reduce((n, [, o]) => n + num(((o.story || {}).made || {})[m]), 0);
   const people = (o) => Object.values(o.city.humans || {}).reduce((n, v) => n + num(v), 0);
@@ -31,7 +31,7 @@
       { id: 'mesa', name: 'Prueba y error', steps: [15, 45, () => TREE().length], text: (n) => (n === TREE().length ? `Descubre los ${n} elementos de la mesa` : `Descubre ${n} elementos en la mesa`), val: ({ save }) => TREE().filter((id) => R.knows(save, id)).length },
       { id: 'piezas', name: 'Finales dorados', steps: [1, 6, () => Object.keys(R.PIECES).length], text: (n) => (n > 1 ? `Descubre ${n === Object.keys(R.PIECES).length ? `las ${n}` : n} piezas para el robot` : 'Descubre una pieza para el robot'), val: ({ save }) => Object.keys(R.PIECES).filter((id) => R.TREE[id] && R.knows(save, id)).length },
       { id: 'vetas', name: 'Buscavetas', steps: [1, 3, VEINS.length], text: (n) => (n > 1 ? `Recoge ${n} materiales distintos de las vetas` : 'Recoge un material de las vetas'), val: ({ save }) => VEINS.filter((m) => made(save, m) > 0 || num(save.stock[m]) > 0).length },
-      { id: 'robot', name: 'Como nuevo', steps: [1, 3, () => Object.keys(R.UPGRADES).length], text: (n) => (n > 1 ? `Ponle ${n} mejoras al robot` : 'Ponle una mejora al robot'), val: ({ save }) => Object.keys(R.UPGRADES).filter((k) => (save.robot || {})[k]).length },
+      { id: 'robot', name: 'Como nuevo', steps: [1, 3, 5], text: (n) => (n > 1 ? `Ponle ${n} mejoras al robot` : 'Ponle una mejora al robot'), val: ({ save }) => Object.keys(R.UPGRADES).filter((k) => (save.robot || {})[k]).length },
     ]],
     ['Ciudad', [
       { id: 'gente', name: 'Han vuelto', steps: [12, 50, 100], text: (n) => `Que vivan ${n} humanos entre todas las ciudades`, val: ({ save }) => places(save).reduce((n, [, o]) => n + people(o), 0) },

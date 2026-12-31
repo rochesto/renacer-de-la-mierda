@@ -48,19 +48,22 @@
   }
   R.Score = Score;
 
-  // ---------- récords: uno por ciudad y dificultad ----------
-  // save.records[ciudad][dificultad] = { pts, combo }. La partida puede venir pegada de otro sitio: solo valen números
+  // ---------- récords: uno por ciudad, dificultad y brazo ----------
+  // save.records[ciudad][dificultad] = { pts, combo, arms: { brazo: { pts, combo } } }: fuera de arms, lo hecho con el tirachinas. La partida puede venir pegada de otro sitio: solo valen números
   const num = (v) => (typeof v === 'number' && v > 0 ? Math.floor(v) : 0);
-  R.record = function (save, at, mode) {
-    const r = ((save.records || {})[at] || {})[mode] || {};
+  R.record = function (save, at, mode, arm = 'tiro') {
+    const own = ((save.records || {})[at] || {})[mode] || {}, r = arm === 'tiro' ? own : (own.arms || {})[arm] || {};
     return { pts: num(r.pts), combo: num(r.combo) };
   };
+  // lo mejor con cualquier brazo
+  R.bestRecord = (save, at, mode) => Object.keys(R.ARMS).map((a) => R.record(save, at, mode, a)).reduce((o, r) => ({ pts: Math.max(o.pts, r.pts), combo: Math.max(o.combo, r.combo) }));
   // apunta lo conseguido y dice qué se ha batido; was es lo que había
-  R.setRecord = function (save, at, mode, pts, combo) {
-    const was = R.record(save, at, mode);
+  R.setRecord = function (save, at, mode, pts, combo, arm = 'tiro') {
+    const was = R.record(save, at, mode, arm);
     if (!save.records || typeof save.records !== 'object') save.records = {};
     const city = save.records[at] && typeof save.records[at] === 'object' ? save.records[at] : (save.records[at] = {});
-    city[mode] = { pts: Math.max(was.pts, pts), combo: Math.max(was.combo, combo) };
+    const own = city[mode] && typeof city[mode] === 'object' ? city[mode] : (city[mode] = {}), now = { pts: Math.max(was.pts, pts), combo: Math.max(was.combo, combo) };
+    if (arm === 'tiro') Object.assign(own, now); else own.arms = Object.assign({}, own.arms, { [arm]: now });
     return { was, pts: pts > was.pts, combo: combo > was.combo };
   };
 })();

@@ -60,7 +60,7 @@
   // Broca: los tiros que no estallan, congelan ni atraen siguen adelante después de romper algo de su tamaño
   const DRILL = 2, drills = (m) => !m.blast && !m.freeze && !m.seek && !m.pull;
   const USES = { cohete: 3, toldo: 3, trabuco: 5, casco: 3, nova: 1 };
-  // BRAZOS Y HABILIDADES EN PRUEBA (Laboratorio): cfg.arm y cfg.skills
+  // BRAZOS Y HABILIDADES: cfg.arm y cfg.skills. Cuándo se consiguen, en js/robot.js
   // Pala: lo que cae rebota al tocarla. Sale según dónde da y hacia dónde corre el robot, y al romper algo vuelve a rebotar
   const BAT = { tilt: 0.95, run: 0.4, max: 1.2, wait: 0.3, up: 5, wide: 4, hits: 1, rally: 5, fast: 0.06, ahead: 0.75 }; // wait: segundos entre golpe y golpe; fast: lo que corre de más por cada golpe seguido
   // Impulso: un gesto rápido de lado. flick: velocidad del dedo (px/s)
@@ -71,13 +71,10 @@
   const SPIN = { rad: 21, aim: 3.4, back: 9, max: 1.2, hits: 2 };
   // Cargador: cuántas guarda, cuánto se abren al salir (radianes) y cuánto hay que bajar el dedo para lanzar antes de llenarlo
   const MAG = { max: 3, open: 0.1, pull: 9 };
-  // Onda: roturas para cargarla, alcance, velocidad con la que sube cada tamaño y segundos entre los dos toques
-  const WAVE = { need: 14, rad: 125, up: [0, 270, 230, 190], tap: 0.35 };
-  R.ARMS = { tiro: { name: 'Tirachinas', text: 'El de siempre: atrapas, apuntas y sueltas.' }, pala: { name: 'Pala', text: 'Lo que cae rebota al tocarla. Sale hacia el lado de la pala en el que da, y más tumbado si vas corriendo. Al romper algo vuelve a rebotar: si la devuelves otra vez, aguanta más golpes. Mientras la pala baja, lo grande te puede dar.' },
-    honda: { name: 'Honda', text: 'Lo que atrapas gira a tu alrededor y rompe lo que toca, y tú te sigues moviendo. Al levantar el dedo sale disparado hacia donde marcan los puntos; si en ese momento iba hacia abajo, espera a volver a subir.' },
-    cargador: { name: 'Cargador', text: 'Guardas hasta 3 piedras sin dejar de moverte. Con la tercera apuntas como con el tirachinas y salen las tres juntas, cada una con su efecto. Para lanzar antes, baja el dedo. Si te golpean apuntando, las pierdes.' } };
-  R.SKILLS = { impulso: { name: 'Impulso', text: 'Un gesto rápido de lado: aceleras sin recibir golpes y rompes lo pequeño y lo mediano que toques. Tarda 2 segundos en volver.' }, guiado: { name: 'Tiro dirigido', text: 'Mientras vuela lo que has lanzado, mueve el dedo de lado y se curva hacia ahí.' },
-    onda: { name: 'Onda', text: 'Se carga rompiendo cosas. Con dos toques rápidos abajo, empuja hacia arriba todo lo que tengas cerca.' } };
+  R.ARMS = { tiro: { name: 'Tirachinas', the: 'el Tirachinas', text: 'El de siempre: atrapas, apuntas y sueltas.' }, pala: { name: 'Pala', the: 'la Pala', text: 'Lo que cae rebota al tocarla. Sale hacia el lado de la pala en el que da, y más tumbado si vas corriendo. Al romper algo vuelve a rebotar: si la devuelves otra vez, aguanta más golpes. Mientras la pala baja, lo grande te puede dar.' },
+    honda: { name: 'Honda', the: 'la Honda', text: 'Lo que atrapas gira a tu alrededor y rompe lo que toca, y tú te sigues moviendo. Al levantar el dedo sale disparado hacia donde marcan los puntos; si en ese momento iba hacia abajo, espera a volver a subir.' },
+    cargador: { name: 'Cargador', the: 'el Cargador', text: 'Guardas hasta 3 piedras sin dejar de moverte. Con la tercera apuntas como con el tirachinas y salen las tres juntas, cada una con su efecto. Para lanzar antes, baja el dedo. Si te golpean apuntando, las pierdes.' } };
+  R.SKILLS = { impulso: { name: 'Impulso', text: 'Un gesto rápido de lado: aceleras sin recibir golpes y rompes lo pequeño y lo mediano que toques. Tarda 2 segundos en volver.' }, guiado: { name: 'Tiro dirigido', text: 'Mientras vuela lo que has lanzado, mueve el dedo de lado y se curva hacia ahí.' } };
   const shotAmmo = (s) => (s.rocket ? s.rocket : s.pellet ? PELLET : AMMO[s.type]);
   const BAIT = 3;            // pieza Baliza: cuántas veces más cae lo que da el material elegido
   const BAIT_TYPE = { grava: 'rock', hierro: 'metal', niquel: 'metal', agua: 'ice', gas: 'gas', arena: 'sand', carbon: 'coal', sal: 'salt', chip: 'sat', cobre: 'rock', arcilla: 'sand', diamante: 'coal', yodo: 'salt', uranio: 'sat' };
@@ -115,7 +112,6 @@
     impulso: ['IMPULSO', 'DESLIZA MUY RAPIDO EL DEDO DE LADO'],
     honda: ['HONDA', 'GIRA Y ROMPE. LEVANTA EL DEDO Y SALE'],
     cargador: ['CARGADOR', 'GUARDA 3. BAJA EL DEDO Y APUNTA YA'],
-    onda: ['ONDA LISTA', 'DOS TOQUES RAPIDOS: LO EMPUJA TODO'],
     guiado: ['TIRO DIRIGIDO', 'TRAS LANZAR, MUEVE EL DEDO DE LADO'],
   };
   const PULL_TIME = 1.4, PULL_ACC = 420; // pozo del satélite: junta lo que hay alrededor y choca entre sí
@@ -186,15 +182,15 @@
       this.demo = !!cfg.demo;
       this.atm = cfg.atm || 0;
       const up = (this.up = cfg.upgrades || {});
-      this.capacity = up.bodega ? 180 : 120;
-      this.shieldR = (up.escudo ? 24 : 18) + (this.sling ? 4 : 0);
+      this.capacity = up.bodega2 ? 240 : up.bodega ? 180 : 120;
+      this.shieldR = (up.escudo2 ? 30 : up.escudo ? 24 : 18) + (this.sling ? 4 : 0);
       this.sling = cfg.control !== 'escudo';
       this.pala = this.sling && cfg.arm === 'pala'; this.skills = (this.sling && cfg.skills) || {};
       this.honda = this.sling && cfg.arm === 'honda'; this.cargador = this.sling && cfg.arm === 'cargador';
-      this.mag = []; this.baseY = 0; this.loose = false; this.clock = 0; this.tapT = -9; this.tapX = 0; this.downT = 0; this.charged = 0;
+      this.mag = []; this.baseY = 0; this.loose = false;
       this.batT = 0; this.rally = 0; this.vx = 0; this.dashT = 0; this.dashWait = 0; this.dashDir = 0; this.guide = null;
       this.held = null; this.anchor = null; this.finger = { x: 0, y: 0 }; this.aimT = 0; this.slowT = 0; this.settled = false; this.shotHits = 0; this.aimA = 0; this.drift = 0; this.fingerV = 0; this.lastX = 0;
-      this.speed = (up.motor ? 240 : 150) * (this.sling ? SLING_MOVE : 1);
+      this.speed = (up.motor2 ? 300 : up.motor ? 240 : 150) * (this.sling ? SLING_MOVE : 1);
       this.city = cfg.city || null;
       this.def = this.city ? this.city.def : R.CITIES.piedra;
       this.wind = 0; this.windDir = 1; this.windT = rand(7, 11); // tormentas de arena
@@ -208,7 +204,7 @@
       if (this.piece === 'turbina') this.speed *= TURBINE;
       if (this.piece === 'superiman') this.shieldR += REACH;
       if (this.piece === 'mochila') this.capacity = Math.round(this.capacity * PACK);
-      this.slowMax = SLOW_MAX * (this.mode.slow || 1) * (this.piece === 'escarcha' ? 1.3 : 1) * (this.city && this.city.save && R.countAll(this.city.save, 'observatorio') ? 1.15 : 1);
+      this.slowMax = SLOW_MAX * (this.mode.slow || 1) * (this.piece === 'escarcha' ? 1.3 : 1) * (up.pulso ? 1.25 : 1) * (this.city && this.city.save && R.countAll(this.city.save, 'observatorio') ? 1.15 : 1);
       // edificios que ayudan en la lluvia
       this.towers = this.city && !cfg.demo ? this.city.list('laser').filter((b) => this.city.works(b)) : [];
       this.laserLeft = this.towers.length * LASER.left; this.laserT = LASER.gap; this.beams = [];
@@ -216,6 +212,7 @@
       if (this.piece === 'botiquin') this.heal = Math.min(this.heal, FIRST_AID);
       this.tips = cfg.tips || null; this.tipNow = null; this.tipT = 0; // avisos ya vistos (se guardan con la partida)
       this.lesson = cfg.lesson ? { step: 0, t: 0 } : null;
+      this.dashEvery = up.impulso2 ? DASH.wait / 2 : DASH.wait;
       this.waves = this.lesson ? 2 : WAVES;
       this.waveLen = this.lesson ? 25 : WAVE_TIME;
       this.score = this.sling && !this.demo && !this.lesson ? new R.Score(this.atm, cfg.record) : null; // js/score.js
@@ -231,7 +228,7 @@
       this.cargo = emptyCargo(); this.load = 0;
       this.time = 0; this.spawnT = 0.8; this.burstT = rand(16, 22); this.burstLeft = 0; this.burstTick = 0;
       this.gen = 0; this.bestCombo = 0;
-      this.stats = { meteors: 0, broken: 0, lostGround: 0, grains: 0, crushed: 0, hits: 0, burned: 0, spawnedMass: 0, friends: 0, bats: 0, rally: 0, dashes: 0, waves: 0, volleys: 0, spun: 0 };
+      this.stats = { meteors: 0, broken: 0, lostGround: 0, grains: 0, crushed: 0, hits: 0, burned: 0, spawnedMass: 0, friends: 0, bats: 0, rally: 0, dashes: 0, volleys: 0, spun: 0 };
       this.fx = new R.Fx(this.groundY, this.demo);
       this.shake = 0; this.ended = false; this.endT = 0; this.endReason = '';
       this.pointerActive = false; this.hintT = 0; this.everTouched = false;
@@ -252,7 +249,6 @@
       if (y < this.stripTop && !this.held) { this.hintT = 1.2; return false; }
       this.pointerActive = true; this.everTouched = true;
       this.finger = { x, y }; this.baseY = y;
-      if (this.skills.onda) this.tap(x);
       if (this.held && !this.honda) { this.anchor = { x, y }; this.settled = true; this.slowT = Math.min(0, this.slowT); this.aimT = 1; this.aimA = 0; return true; }
       this.aim(x); this.lastX = x; this.fingerV = 0;
       if (this.sling) return true;
@@ -270,7 +266,6 @@
     pointerUp(cancel) {
       if (!this.pointerActive) return;
       this.pointerActive = false; this.robot.shield = false;
-      this.upT = this.clock;
       if (this.honda) { if (this.held && !cancel) this.loose = true; return; }
       if (this.sling) {
         if (this.held && this.anchor && this.settled && this.aimT > GRACE && !cancel) {
@@ -381,7 +376,6 @@
     // una rotura más de ese combo. Cada combo tiene un solo cartel, por debajo del marcador
     comboHit(combo, b) {
       const n = ++combo.n, sc = this.score;
-      if (this.skills.onda && this.charged < WAVE.need && ++this.charged === WAVE.need) { this.tip('onda'); R.audio.play('shield'); }
       this.bestCombo = Math.max(this.bestCombo, n);
       if (sc) sc.hit(combo, b.size);
       if (n >= 3) R.audio.play('chain', Math.min(16, n));
@@ -574,6 +568,8 @@
       const m = this.ammo(this.held), n = m.fan ? m.fan + (this.held.size - 2) * 2 : 1;
       return Array.from({ length: n }, (_, i) => a + (i - (n - 1) / 2) * 0.13);
     }
+    // golpes de más de la Broca y del Brazo fuerte
+    extra(m) { return drills(m) ? (this.piece === 'broca' ? DRILL : 0) + (this.up.golpe ? 1 : 0) : 0; }
     pelletAngles(a) { const l = this.angles(a); return [l[0] - PELLET_A, l[l.length - 1] + PELLET_A]; }
     // Prisma: el tiro gira hacia lo que tenga más cerca de su camino, sin darse la vuelta
     steer(s, dt, power, skip) {
@@ -598,7 +594,7 @@
       for (const q of this.angles(a)) this.bodies.push(Object.assign(this.shotFrom(q), {
         kind: 'chunk', shot: true, combo, rocket, type: h.type, ore: h.ore, size: m.fan ? 1 : h.size, spr: h.spr, chain: 0, gen: ++this.gen, armed: 0,
         rally, bat: this.pala && drills(m) && h.type !== 'metal' && !m.fan && !drill,
-        drill, hits: m.hits(h.size) + (drill ? DRILL : 0) + rally + (this.pala && drills(m) && h.type !== 'metal' && !m.fan ? BAT.hits : 0), power: h.size, // los perdigones pegan como el meteorito del que salen
+        drill, hits: m.hits(h.size) + this.extra(m) + rally + (this.pala && drills(m) && h.type !== 'metal' && !m.fan ? BAT.hits : 0), power: h.size, // los perdigones pegan como el meteorito del que salen
       }));
       this.particles(this.robot.x, this.heldY + h.r, 8, [R.shieldColor, '#ffffff'], 70, 0.3, 0);
       const pellets = this.piece === 'trabuco' && this.charge > 0;
@@ -656,7 +652,7 @@
     // ---------- honda ----------
     spin(b) {
       const dir = b.x < this.robot.x ? 1 : -1; // empieza subiendo, por el lado por el que llega
-      this.held = { type: b.type, size: b.size, r: b.r, spr: b.spr, ore: b.ore, dir, at: dir > 0 ? Math.PI : 0, left: AMMO[b.type].hits(b.size) + SPIN.hits, combo: { n: 0, pts: 0 }, x: b.x, y: b.y };
+      this.held = { type: b.type, size: b.size, r: b.r, spr: b.spr, ore: b.ore, dir, at: dir > 0 ? Math.PI : 0, left: AMMO[b.type].hits(b.size) + this.extra(AMMO[b.type]) + SPIN.hits, combo: { n: 0, pts: 0 }, x: b.x, y: b.y };
       this.loose = false; this.placeSpin();
       this.tip(b.type);
       R.audio.play('grab', b.size);
@@ -715,8 +711,8 @@
     magAngle(a, i) { return a + (i - (this.mag.length - 1) / 2) * MAG.open; }
     fire(a) {
       if (!this.cargador) return this.launch(a);
-      const l = this.mag, combo = { n: 0, pts: 0 }, from = this.bodies.length, qs = l.map((_, i) => this.magAngle(a, i));
-      l.forEach((h, i) => { this.held = h; this.launch(qs[i], 0, combo); });
+      const l = this.mag, from = this.bodies.length, qs = l.map((_, i) => this.magAngle(a, i));
+      l.forEach((h, i) => { this.held = h; this.launch(qs[i]); }); // cada una lleva su combo: juntas daban un 30% más de puntos que el tirachinas
       this.mag = []; this.stats.volleys++;
       if (this.guide) this.guide.list = this.bodies.slice(from);
     }
@@ -733,41 +729,12 @@
       for (let i = 0; i < MAG.max; i++) { ctx.fillStyle = '#2a3142'; ctx.fillRect(x - 11 + i * 8, this.groundY + 9, 6, 4); ctx.fillStyle = i < l.length ? AMMO[l[i].type].c : '#5c6880'; ctx.fillRect(x - 10.5 + i * 8, this.groundY + 9.5, 5, 3); }
     }
 
-    // ---------- onda ----------
-    // dos toques cortos en el mismo sitio
-    tap(x) {
-      const quick = this.clock - this.tapT < WAVE.tap && Math.abs(x - this.tapX) < 34 * this.zoom && (this.upT || 0) >= this.tapT && this.upT - this.tapT < 0.2;
-      this.tapT = this.clock; this.tapX = x;
-      if (!quick || this.charged < WAVE.need || this.phase !== 'cae') return;
-      this.charged = 0; this.tapT = -9; this.stats.waves++;
-      const cx = this.robot.x, cy = this.groundY - 14, combo = { n: 0, pts: 0 };
-      for (const b of this.bodies) {
-        const dx = b.x - cx, d = Math.hypot(dx, b.y - cy);
-        if (b.dead || b.kind !== 'chunk' || d > WAVE.rad + b.r) continue;
-        b.vy = -WAVE.up[b.size]; b.vx = b.vx * 0.3 + (dx / WAVE.rad) * 110; b.gx = 0; b.frozen = 0; b.entering = false;
-        b.g = Math.max(b.g, KNOCK_G);
-        if (!b.shot) this.join(b, combo, PUSHED);
-      }
-      this.robot.safe = Math.max(this.robot.safe, 0.5);
-      this.fx.blast(cx, cy, WAVE.rad, '#7fd8ff', true);
-      this.popup(cx, this.groundY - 50, 'ONDA!', '#7fd8ff', 2);
-      this.shake = Math.max(this.shake, 3);
-      R.audio.play('wave'); R.audio.play('big');
-      if (navigator.vibrate) navigator.vibrate(40);
-    }
-    drawCharge(ctx) {
-      if (!this.skills.onda || this.phase !== 'cae' || (this.held && !this.honda)) return;
-      const x = R.snap(this.robot.x), k = this.charged / WAVE.need, y = this.groundY + (this.skills.impulso ? 0.5 : 4);
-      ctx.fillStyle = '#2a3142'; ctx.fillRect(x - 11, y, 22, 3);
-      ctx.fillStyle = k < 1 ? '#4c8cb4' : Math.floor(this.time * 6) % 2 ? '#ffffff' : '#7fd8ff'; ctx.fillRect(x - 10, y + 0.5, 20 * k, 2);
-    }
-
     // ---------- impulso y tiro dirigido ----------
     updateSkills(dt, real) {
       const rb = this.robot;
       if (this.dashWait > 0) this.dashWait -= dt;
       if (this.skills.impulso && this.pointerActive && (!this.held || this.honda) && rb.stun <= 0 && this.dashWait <= 0 && this.phase === 'cae' && Math.abs(this.fingerV) > DASH.flick && (rb.targetX - rb.x) * this.fingerV > 0) {
-        this.dashT = DASH.time; this.dashWait = DASH.wait; this.dashDir = Math.sign(this.fingerV); this.stats.dashes++; this.slip = 0;
+        this.dashT = DASH.time; this.dashWait = this.dashEvery; this.dashDir = Math.sign(this.fingerV); this.stats.dashes++; this.slip = 0;
         rb.safe = Math.max(rb.safe, DASH.time + DASH.safe);
         R.audio.play('dash');
         if (navigator.vibrate) navigator.vibrate(20);
@@ -794,7 +761,7 @@
     // cuánto falta para otro impulso, a los pies del robot
     drawDash(ctx) {
       if (!this.skills.impulso || this.phase !== 'cae' || (this.held && !this.honda)) return;
-      const x = R.snap(this.robot.x), k = 1 - Math.max(0, this.dashWait) / DASH.wait;
+      const x = R.snap(this.robot.x), k = 1 - Math.max(0, this.dashWait) / this.dashEvery;
       ctx.fillStyle = '#2a3142'; ctx.fillRect(x - 11, this.groundY + 4, 22, 3);
       ctx.fillStyle = k < 1 ? '#8c98ac' : '#7fff9c'; ctx.fillRect(x - 10, this.groundY + 4.5, 20 * k, 2);
     }
@@ -949,7 +916,7 @@
         for (let i = 0; i < n; i++) { const q = (i / n) * Math.PI * 2 + this.time * 2; ctx.fillRect(R.snap(x + Math.cos(q) * r), R.snap(y + Math.sin(q) * r), 1.5, 1.5); }
       };
       const drill = !pellet && this.piece === 'broca' && drills(m);
-      let hits = m.hits(this.held.size) + (drill ? DRILL : 0);
+      let hits = m.hits(this.held.size) + (pellet ? 0 : this.extra(m));
       for (let i = 1; i < T * 120; i++) {
         s.vy += s.g * dt; s.x += s.vx * dt; s.y += s.vy * dt;
         if (this.piece === 'prisma') this.steer(s, dt, this.held.size, seen);
@@ -1001,7 +968,7 @@
     }
     drawSling(ctx) {
       const rb = this.robot, gy = this.groundY, h = this.held, rx = R.snap(rb.x);
-      this.drawDash(ctx); this.drawCharge(ctx);
+      this.drawDash(ctx);
       if (this.pala) return this.drawBat(ctx);
       if (this.cargador && this.phase === 'cae') this.drawMag(ctx);
       if (h && this.honda) return this.drawSpin(ctx);
@@ -1157,7 +1124,6 @@
       }
       // al romper algo grande todo se congela un instante
       if (this.fx.stop > 0 && !this.ended) { this.fx.stop -= dt; return; }
-      this.clock += dt;
       const aimSlow = this.held && this.anchor && !this.ended;
       if (this.tipT > 0) { this.tipT -= dt; if (!aimSlow && !this.held) dt *= TIP_SLOW; }
       // cámara lenta mientras se apunta, con un límite para que no se pueda abusar
@@ -1361,10 +1327,10 @@
     // imán: el material cercano resbala poco a poco hacia el robot
     pullGround(dt) {
       this.pullT = (this.pullT || 0) + dt;
-      if (this.pullT < 0.12) return;
+      if (this.pullT < (this.up.iman2 ? 0.07 : 0.12)) return;
       this.pullT = 0;
       const rc = Math.floor(this.robot.x / CW);
-      this.slide((c) => (Math.abs(rc - c) < 3 || Math.abs(rc - c) > 15 ? 0 : Math.sign(rc - c)));
+      this.slide((c) => (Math.abs(rc - c) < 3 || Math.abs(rc - c) > (this.up.iman2 ? 30 : 15) ? 0 : Math.sign(rc - c)));
     }
     // mueve el material una columna; dir(c) dice hacia dónde
     slide(dir) {

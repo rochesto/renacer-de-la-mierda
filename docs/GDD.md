@@ -525,35 +525,45 @@ se pagan una vez en el Taller y son para siempre.
 Medición (12 partidas de un bot): la primera llega en las lluvias 3–6 y luego cae una por
 lluvia, más o menos. La quinta queda para después del tutorial. El Laboratorio puede activarlas gratis.
 
-### 3.7 Brazos y habilidades del robot ← *en prueba, solo en el Laboratorio*
+### 3.7 El robot, ciudad a ciudad ← *jugable en el prototipo*
 
-El robot deja de mejorar al acabar Piedra: las cinco mejoras de arriba se abren con 12 humanos y se pagan con materiales de allí. La idea es que
-gane algo en cada ciudad. Antes de montar esa progresión se prueban seis cosas en una **lluvia de prueba**, que se juega con una copia de la partida: no
-gasta, no guarda material, no daña la ciudad y no cuenta para misiones, logros ni récords. Las últimas 8 marcas quedan en una tabla para comparar.
+Antes el robot dejaba de mejorar al acabar Piedra. Ahora aprende algo al terminar cada ciudad, y en cada ciudad nueva hay dos mejoras que se pagan con su producto (`js/robot.js`).
 
-| En prueba | Cómo va |
+| Ciudad | Mejoras que se pagan allí (humanos en esa ciudad) | Al terminarla aprende |
+|---|---|---|
+| Piedra | Las cinco de arriba | **Pala** |
+| Desierto | Motor II (4): 4 vidrio + 6 acero · Bodega +100% (8): 6 vidrio + 12 bloques | **Impulso** |
+| Helada | Pulso firme, +25% de cámara lenta (4): 4 calor + 4 vidrio · Imán potente II (10): 6 calor + 8 acero | **Honda** |
+| Costa | **Tiro dirigido** (4): 4 coral + 4 calor · Imán de suelo II (10): 6 coral + 10 níquel | **Cargador** |
+| Capital | Impulso II, vuelve en 1 s (4): 4 núcleos + 4 coral · Brazo fuerte, un golpe más (10): 6 núcleos + 10 acero | — |
+
+- El brazo se elige antes de cada lluvia, en el menú o en el Taller. Las habilidades se suman a cualquiera y se pueden apagar en el Taller.
+- Lo aprendido sale de las ciudades terminadas: las partidas de antes lo reciben todo de golpe, con una pantalla que lo cuenta.
+- Los récords van por ciudad, dificultad y brazo. Los de antes son del Tirachinas. Los logros miran el mejor brazo.
+- Las 16 piezas valen con los cuatro brazos. Escarcha y Pulso firme solo sirven con cámara lenta: Tirachinas y Cargador.
+- El Laboratorio deja probarlos antes de tiempo en una lluvia con una copia de la partida, que no guarda nada.
+
+| Brazo o habilidad | Cómo va |
 |---|---|
 | **Pala** (en vez del tirachinas) | Lo que cae rebota al tocarla. Sale hacia el lado de la pala en el que da, y más tumbado si el robot corre. Al romper algo, la piedra vuelve a rebotar; si se devuelve otra vez conserva el combo, aguanta un golpe más y corre un 6% más (hasta 5 seguidos). El metal atraviesa y el gas, el hielo, la sal y el satélite hacen lo suyo al primer golpe. No hay cámara lenta. Tarda 0,3 s entre golpe y golpe, y ahí lo mediano y lo grande aturden |
 | **Honda** (en vez del tirachinas) | Lo atrapado gira alrededor del robot, que se sigue moviendo, y rompe lo que toca (aguanta 2 golpes más de lo normal). Al levantar el dedo sale en la dirección del giro, con el mismo combo; los puntos la marcan mientras sube, y si iba hacia abajo espera a volver a subir. Gira despacio al apuntar hacia arriba y deprisa el resto. No hay cámara lenta |
-| **Cargador** (en vez del tirachinas) | Guarda hasta 3 sin dejar de moverse. Con la tercera se apunta como con el tirachinas y salen juntas, algo abiertas, cada una con su efecto y un solo combo. Bajar el dedo lanza antes de llenarlo. Un golpe mientras se apunta las rompe todas |
+| **Cargador** (en vez del tirachinas) | Guarda hasta 3 sin dejar de moverse. Con la tercera se apunta como con el tirachinas y salen juntas, algo abiertas, cada una con su efecto y su combo. Bajar el dedo lanza antes de llenarlo. Un golpe mientras se apunta las rompe todas |
 | **Impulso** | Gesto rápido de lado: 0,2 s a toda velocidad, sin recibir golpes, y rompe lo pequeño y lo mediano que toca. Vuelve en 2 s. No sale con algo atrapado |
 | **Tiro dirigido** | Durante 1,3 s, lo lanzado se curva hacia donde se mueve el dedo. Con el tirachinas, el tiempo va mientras tanto al 55%; el robot también sigue al dedo |
-| **Onda** | Se carga con 14 roturas. Dos toques rápidos empujan hacia arriba todo lo cercano, y lo empujado cuenta para el combo. No sale mientras se apunta |
 
-Medición (mediana de 24 lluvias de un bot por fila, reacción de 0,35 s, sin mejoras, Normal, 0% de atmósfera; no sabe usar el tiro dirigido):
+Medición (mediana de 20 a 24 lluvias de un bot por fila; no sabe usar el tiro dirigido):
 
-| Con | Piedra: material · puntos · combo | Capital: material · puntos · combo |
+| Sin mejoras, 0% de atmósfera | Piedra: puntos | Capital: puntos |
 |---|---|---|
-| Tirachinas | 120 (llena) · 6.794 · 11 | 120 · 16.562 · 22 |
-| Pala | 97 · 6.690 · 12 | 120 · 13.776 · 23 |
-| Honda | 120 · 6.038 · 10 | 120 · 15.221 · 27 |
-| Cargador | 120 · 9.142 · 15 | 120 · 21.390 · 30 |
-| Tirachinas + Onda | 120 · 7.703 · 11 | 120 · 16.239 · 21 |
+| Tirachinas | 6.794 | 16.562 |
+| Pala | 6.690 | 13.776 |
+| Honda | 6.038 | 15.221 |
+| Cargador | 6.403 | 17.474 |
 
-El Cargador da cerca de un 30% más de puntos que el tirachinas: si se queda, habrá que frenarlo. La Pala da menos material en Piedra con puntos parecidos. Son pocas lluvias y un bot no dice si divierte: eso hay que probarlo con el dedo.
+Con todas las mejoras y 30% de atmósfera, en la Capital el Tirachinas pasa de 18.249 a 19.644 puntos (+8%) y de 180 a 240 de material, en una lluvia más larga
+(2:11 en vez de 1:37). Por eso no se ha endurecido la lluvia: lo que más se nota es cuánto se recoge.
 
-**Si gustan**, la propuesta es repartirlos: la Pala al terminar Piedra, el Impulso en el Desierto, y los niveles de las mejoras con materiales de cada ciudad.
-Los récords tendrían que ir por brazo.
+**Descartado:** la Onda (dos toques que empujaban hacia arriba lo cercano) no funcionaba bien. El Cargador compartía el combo entre las tres piedras y daba un 30% más de puntos que el Tirachinas; ahora cada una lleva el suyo.
 
 ## 4. Materiales
 

@@ -284,7 +284,7 @@ button:disabled { background: transparent; color: var(--soft); border: 2px dashe
 h3 { margin: 0; font-size: 17px; color: var(--title); }
 #t-robot { display: flex; flex-direction: column; gap: 6px; }
 .upg { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: var(--card); border: 2px solid var(--edge); padding: 8px; }
-.upg.own { border-color: var(--ok); }
+.upg.own { border-color: var(--ok); order: 1; } /* las que faltan, primero */
 .upg b { display: block; font-size: 14px; color: var(--ink); }
 .upg span { font-size: 12px; color: var(--soft); }
 .upg button { flex: none; letter-spacing: 0; font-size: 12px; max-width: 50%; }
@@ -460,3 +460,7 @@ h3 { margin: 0; font-size: 17px; color: var(--title); }
 #trial-last th, #tr-all th { color: var(--soft); font-weight: normal; }
 #trial-last :is(td, th), #tr-all :is(td, th) { padding: 3px 2px; border-bottom: 1px solid var(--hi); text-align: right; }
 #trial-last tr > :first-child, #tr-all tr > :first-child { text-align: left; }
+#t-arms { display: flex; flex-direction: column; gap: 8px; }
+#t-arms button:disabled { background: transparent; border-color: transparent; color: var(--ok); opacity: 1; }
+#f-prize { font-size: 15px; }
+#f-prize b { color: var(--title); }
