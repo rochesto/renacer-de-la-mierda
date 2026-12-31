@@ -36,7 +36,7 @@ Prototipo jugable de las fases de **Lluvia**, **Taller** y **Ciudad**, sin motor
 - **Mejoras del robot**: cinco, que se abren al crecer la población y se pagan en el Taller.
 - **Aspecto que cambia**: el mundo pasa de ruinas oxidadas a una ciudad limpia y verde según avanzas.
 - **Logros**: 24, con hasta tres estrellas cada uno, en el menú. Las partidas de antes reciben los que ya se habían ganado.
-- **Brazos y habilidades en prueba** (Laboratorio): la Pala, que hace rebotar lo que cae, el Impulso y el Tiro dirigido, en una lluvia que no toca la partida.
+- **Brazos y habilidades en prueba** (Laboratorio): la Pala, la Honda, el Cargador, el Impulso, el Tiro dirigido y la Onda, en una lluvia que no toca la partida.
 - **Laboratorio** en el menú: deslizadores de atmósfera extra y de aspecto, mejoras del robot y el escudo original, para probar el
   riesgo principal del diseño. Cada partida guarda sus unidades por minuto.
 

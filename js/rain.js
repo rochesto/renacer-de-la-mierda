@@ -67,8 +67,17 @@
   const DASH = { flick: 620, time: 0.2, speed: 760, wait: 2, safe: 0.4 };
   // Tiro dirigido: turn: cuánto gira (rad/s); full: velocidad del dedo con la que gira del todo; slow: ritmo del tiempo mientras se guía con el tirachinas
   const GUIDE = { time: 1.3, turn: 3.4, full: 260, slow: 0.55 };
-  R.ARMS = { tiro: { name: 'Tirachinas', text: 'El de siempre: atrapas, apuntas y sueltas.' }, pala: { name: 'Pala', text: 'Lo que cae rebota al tocarla. Sale hacia el lado de la pala en el que da, y más tumbado si vas corriendo. Al romper algo vuelve a rebotar: si la devuelves otra vez, aguanta más golpes. Mientras la pala baja, lo grande te puede dar.' } };
-  R.SKILLS = { impulso: { name: 'Impulso', text: 'Un gesto rápido de lado: aceleras sin recibir golpes y rompes lo pequeño y lo mediano que toques. Tarda 2 segundos en volver.' }, guiado: { name: 'Tiro dirigido', text: 'Mientras vuela lo que has lanzado, mueve el dedo de lado y se curva hacia ahí.' } };
+  // Honda: lo atrapado gira. rad: distancia al robot; aim y back: vueltas (rad/s) cuando apunta hacia arriba y el resto del giro; hits: golpes de más que aguanta girando
+  const SPIN = { rad: 21, aim: 3.4, back: 9, max: 1.2, hits: 2 };
+  // Cargador: cuántas guarda, cuánto se abren al salir (radianes) y cuánto hay que bajar el dedo para lanzar antes de llenarlo
+  const MAG = { max: 3, open: 0.1, pull: 9 };
+  // Onda: roturas para cargarla, alcance, velocidad con la que sube cada tamaño y segundos entre los dos toques
+  const WAVE = { need: 14, rad: 125, up: [0, 270, 230, 190], tap: 0.35 };
+  R.ARMS = { tiro: { name: 'Tirachinas', text: 'El de siempre: atrapas, apuntas y sueltas.' }, pala: { name: 'Pala', text: 'Lo que cae rebota al tocarla. Sale hacia el lado de la pala en el que da, y más tumbado si vas corriendo. Al romper algo vuelve a rebotar: si la devuelves otra vez, aguanta más golpes. Mientras la pala baja, lo grande te puede dar.' },
+    honda: { name: 'Honda', text: 'Lo que atrapas gira a tu alrededor y rompe lo que toca, y tú te sigues moviendo. Al levantar el dedo sale disparado hacia donde marcan los puntos; si en ese momento iba hacia abajo, espera a volver a subir.' },
+    cargador: { name: 'Cargador', text: 'Guardas hasta 3 piedras sin dejar de moverte. Con la tercera apuntas como con el tirachinas y salen las tres juntas, cada una con su efecto. Para lanzar antes, baja el dedo. Si te golpean apuntando, las pierdes.' } };
+  R.SKILLS = { impulso: { name: 'Impulso', text: 'Un gesto rápido de lado: aceleras sin recibir golpes y rompes lo pequeño y lo mediano que toques. Tarda 2 segundos en volver.' }, guiado: { name: 'Tiro dirigido', text: 'Mientras vuela lo que has lanzado, mueve el dedo de lado y se curva hacia ahí.' },
+    onda: { name: 'Onda', text: 'Se carga rompiendo cosas. Con dos toques rápidos abajo, empuja hacia arriba todo lo que tengas cerca.' } };
   const shotAmmo = (s) => (s.rocket ? s.rocket : s.pellet ? PELLET : AMMO[s.type]);
   const BAIT = 3;            // pieza Baliza: cuántas veces más cae lo que da el material elegido
   const BAIT_TYPE = { grava: 'rock', hierro: 'metal', niquel: 'metal', agua: 'ice', gas: 'gas', arena: 'sand', carbon: 'coal', sal: 'salt', chip: 'sat', cobre: 'rock', arcilla: 'sand', diamante: 'coal', yodo: 'salt', uranio: 'sat' };
@@ -104,6 +113,9 @@
     sentry: ['CENTINELA', 'NO ES MALO: DALE CON UN TIRO'],
     pala: ['PALA', 'REBOTA HACIA EL LADO EN QUE DA'],
     impulso: ['IMPULSO', 'DESLIZA MUY RAPIDO EL DEDO DE LADO'],
+    honda: ['HONDA', 'GIRA Y ROMPE. LEVANTA EL DEDO Y SALE'],
+    cargador: ['CARGADOR', 'GUARDA 3. BAJA EL DEDO Y APUNTA YA'],
+    onda: ['ONDA LISTA', 'DOS TOQUES RAPIDOS: LO EMPUJA TODO'],
     guiado: ['TIRO DIRIGIDO', 'TRAS LANZAR, MUEVE EL DEDO DE LADO'],
   };
   const PULL_TIME = 1.4, PULL_ACC = 420; // pozo del satélite: junta lo que hay alrededor y choca entre sí
@@ -178,6 +190,8 @@
       this.shieldR = (up.escudo ? 24 : 18) + (this.sling ? 4 : 0);
       this.sling = cfg.control !== 'escudo';
       this.pala = this.sling && cfg.arm === 'pala'; this.skills = (this.sling && cfg.skills) || {};
+      this.honda = this.sling && cfg.arm === 'honda'; this.cargador = this.sling && cfg.arm === 'cargador';
+      this.mag = []; this.baseY = 0; this.loose = false; this.clock = 0; this.tapT = -9; this.tapX = 0; this.downT = 0; this.charged = 0;
       this.batT = 0; this.rally = 0; this.vx = 0; this.dashT = 0; this.dashWait = 0; this.dashDir = 0; this.guide = null;
       this.held = null; this.anchor = null; this.finger = { x: 0, y: 0 }; this.aimT = 0; this.slowT = 0; this.settled = false; this.shotHits = 0; this.aimA = 0; this.drift = 0; this.fingerV = 0; this.lastX = 0;
       this.speed = (up.motor ? 240 : 150) * (this.sling ? SLING_MOVE : 1);
@@ -217,7 +231,7 @@
       this.cargo = emptyCargo(); this.load = 0;
       this.time = 0; this.spawnT = 0.8; this.burstT = rand(16, 22); this.burstLeft = 0; this.burstTick = 0;
       this.gen = 0; this.bestCombo = 0;
-      this.stats = { meteors: 0, broken: 0, lostGround: 0, grains: 0, crushed: 0, hits: 0, burned: 0, spawnedMass: 0, friends: 0, bats: 0, rally: 0, dashes: 0 };
+      this.stats = { meteors: 0, broken: 0, lostGround: 0, grains: 0, crushed: 0, hits: 0, burned: 0, spawnedMass: 0, friends: 0, bats: 0, rally: 0, dashes: 0, waves: 0, volleys: 0, spun: 0 };
       this.fx = new R.Fx(this.groundY, this.demo);
       this.shake = 0; this.ended = false; this.endT = 0; this.endReason = '';
       this.pointerActive = false; this.hintT = 0; this.everTouched = false;
@@ -237,8 +251,9 @@
       if (this.ended) return false;
       if (y < this.stripTop && !this.held) { this.hintT = 1.2; return false; }
       this.pointerActive = true; this.everTouched = true;
-      this.finger = { x, y };
-      if (this.held) { this.anchor = { x, y }; this.settled = true; this.slowT = Math.min(0, this.slowT); this.aimT = 1; this.aimA = 0; return true; }
+      this.finger = { x, y }; this.baseY = y;
+      if (this.skills.onda) this.tap(x);
+      if (this.held && !this.honda) { this.anchor = { x, y }; this.settled = true; this.slowT = Math.min(0, this.slowT); this.aimT = 1; this.aimA = 0; return true; }
       this.aim(x); this.lastX = x; this.fingerV = 0;
       if (this.sling) return true;
       if (this.phase === 'cae') this.robot.shield = true;
@@ -248,25 +263,27 @@
     pointerMove(x, y = this.finger.y) {
       if (!this.pointerActive) return;
       this.finger = { x, y };
-      if (!this.held) this.aim(x);
+      if (!this.held || this.honda) this.aim(x);
     }
     aim(x) { this.robot.targetX = Math.max(11, Math.min(this.W - 11, x)); }
     // cancel: el móvil ha cortado el gesto (una llamada, un aviso): no se lanza
     pointerUp(cancel) {
       if (!this.pointerActive) return;
       this.pointerActive = false; this.robot.shield = false;
+      this.upT = this.clock;
+      if (this.honda) { if (this.held && !cancel) this.loose = true; return; }
       if (this.sling) {
         if (this.held && this.anchor && this.settled && this.aimT > GRACE && !cancel) {
           // al levantar el dedo siempre se mueve un poco: sale por donde se veía, salvo que sea un gesto rápido
           const a = this.aimAngle();
-          this.launch(Math.abs(a - this.aimA) < 0.2 ? this.aimA : a);
+          this.fire(Math.abs(a - this.aimA) < 0.2 ? this.aimA : a);
         }
         this.anchor = null;
         return;
       }
     }
     // el robot atiende al dedo: con el tirachinas, mientras no tenga nada atrapado
-    get driving() { return this.sling ? this.pointerActive && !this.held : this.robot.shield; }
+    get driving() { return this.sling ? this.pointerActive && (!this.held || this.honda) : this.robot.shield; }
 
     // ---------- pieza de la mesa de fusiones ----------
     ammo(h) { return this.charge > 0 && this.piece === 'nova' ? NOVA : this.charge > 0 && this.piece === 'cohete' && h.type !== 'gas' ? ROCKET : AMMO[h.type]; }
@@ -364,6 +381,7 @@
     // una rotura más de ese combo. Cada combo tiene un solo cartel, por debajo del marcador
     comboHit(combo, b) {
       const n = ++combo.n, sc = this.score;
+      if (this.skills.onda && this.charged < WAVE.need && ++this.charged === WAVE.need) { this.tip('onda'); R.audio.play('shield'); }
       this.bestCombo = Math.max(this.bestCombo, n);
       if (sc) sc.hit(combo, b.size);
       if (n >= 3) R.audio.play('chain', Math.min(16, n));
@@ -514,6 +532,8 @@
     get heldY() { return this.held.y !== undefined ? this.held.y : this.groundY - R.ROBOT_H - this.held.r - 1; }
     grab(b) {
       b.dead = true;
+      if (this.honda) return this.spin(b);
+      if (this.cargador) return this.store(b);
       this.held = { type: b.type, size: b.size, r: b.r, spr: b.spr, ore: b.ore };
       this.slowT = 0; this.aimT = 0; this.stillT = 0; this.aimA = 0;
       this.anchor = this.pointerActive ? Object.assign({}, this.finger) : null;
@@ -633,11 +653,120 @@
     // los trozos pequeños y los perdigones no rebotan: se deshacen en material
     batable(b) { return b.kind === 'chunk' && !b.dead && !b.pellet && !(b.frozen > 0) && (b.size > 1 || !b.gen || (b.shot && b.bat)); }
 
+    // ---------- honda ----------
+    spin(b) {
+      const dir = b.x < this.robot.x ? 1 : -1; // empieza subiendo, por el lado por el que llega
+      this.held = { type: b.type, size: b.size, r: b.r, spr: b.spr, ore: b.ore, dir, at: dir > 0 ? Math.PI : 0, left: AMMO[b.type].hits(b.size) + SPIN.hits, combo: { n: 0, pts: 0 }, x: b.x, y: b.y };
+      this.loose = false; this.placeSpin();
+      this.tip(b.type);
+      R.audio.play('grab', b.size);
+      if (navigator.vibrate) navigator.vibrate(15);
+    }
+    placeSpin() { const h = this.held, d = SPIN.rad + h.r; h.x = this.robot.x + Math.cos(h.at) * d; h.y = this.groundY - 3 - d - h.r + Math.sin(h.at) * d; }
+    // hacia dónde saldría si se suelta ahora, desde la vertical; null si va hacia abajo
+    get spinAngle() {
+      const h = this.held, vx = -Math.sin(h.at) * h.dir, vy = Math.cos(h.at) * h.dir, a = Math.atan2(vx, -vy);
+      return Math.abs(a) <= SPIN.max ? a : null;
+    }
+    updateSpin(dt) {
+      const h = this.held; if (!h) return;
+      h.at += h.dir * (this.spinAngle === null ? SPIN.back : SPIN.aim) * dt;
+      this.placeSpin();
+      for (const o of this.bodies) {
+        if (o.dead || o.shot || o.kind !== 'chunk' || o.armed > 0 || h.hit === o || Math.hypot(o.x - h.x, o.y - h.y) >= h.r + o.r + HIT_PAD) continue;
+        const d = Math.hypot(o.x - h.x, o.y - h.y) || 1, nx = (o.x - h.x) / d, ny = (o.y - h.y) / d;
+        if (!this.mode.shots && o.size > h.size) { // en Difícil, a lo mayor solo lo aparta
+          h.hit = o; o.vx = nx * 90; o.vy = -110; o.gx = 0; o.g = Math.max(o.g, KNOCK_G); this.join(o, h.combo, PUSHED); R.audio.play('clank', o.size);
+        } else { this.fx.link(h, o); this.breakBody(o, 1, nx, Math.min(ny, 0) - 0.5, 150, h.combo); this.stats.spun++; }
+        if (--h.left <= 0) { this.dropHeld(); return; }
+      }
+      const a = this.spinAngle;
+      if (this.loose && a !== null) { this.loose = false; this.launch(a, 0, h.combo); }
+    }
+    drawSpin(ctx) {
+      const h = this.held, rx = R.snap(this.robot.x), y0 = this.groundY - R.ROBOT_H + 2, a = this.spinAngle, m = AMMO[h.type];
+      if (a !== null) this.drawPath(ctx, a);
+      const n = Math.ceil(Math.hypot(h.x - rx, h.y - y0) / 2.5);
+      for (let i = 1; i < n; i++) { const x = R.snap(rx + ((h.x - rx) * i) / n), y = R.snap(y0 + ((h.y - y0) * i) / n); ctx.fillStyle = '#2a3142'; ctx.fillRect(x - 1, y - 1, 2, 2); ctx.fillStyle = R.shieldColor; ctx.fillRect(x - 0.5, y - 0.5, 1, 1); }
+      const spr = R.meteorSprite(h); R.blit(ctx, spr, R.snap(h.x) - spr.width / R.PX / 2, R.snap(h.y) - spr.height / R.PX / 2);
+      // un punto por cada golpe que le queda
+      const k = Math.min(8, h.left); ctx.fillStyle = m.c;
+      for (let i = 0; i < k; i++) { const q = (i / k) * Math.PI * 2 + this.time * 4; ctx.fillRect(R.snap(h.x + Math.cos(q) * (h.r + 4)), R.snap(h.y + Math.sin(q) * (h.r + 4)), 2, 2); }
+      this.tag(ctx, this.loose ? 'SALE AL SUBIR' : m.text, rx, this.groundY + 12 * this.zoom, m.c);
+    }
+
+    // ---------- cargador ----------
+    store(b) {
+      this.mag.push({ type: b.type, size: b.size, r: b.r, spr: b.spr, ore: b.ore });
+      R.audio.play('grab', b.size);
+      this.fx.shieldHit((b.x - this.robot.x) / 20, -1);
+      if (navigator.vibrate) navigator.vibrate(15);
+      if (this.mag.length < MAG.max) { this.popup(this.robot.x, this.groundY - 46, this.mag.length + '/' + MAG.max, R.shieldColor); return; }
+      this.load3(false);
+    }
+    // a apuntar, como con el tirachinas. now: ha bajado el dedo, así que ya está tirando
+    load3(now) {
+      this.held = this.mag[0]; this.slowT = 0; this.aimT = now ? GRACE : 0; this.stillT = 0; this.aimA = 0;
+      this.anchor = this.pointerActive ? { x: this.finger.x, y: now ? this.baseY : this.finger.y } : null;
+      this.drift = !now && Math.abs(this.fingerV) > STILL ? Math.sign(this.fingerV) : 0;
+      this.settled = !this.drift;
+      this.robot.targetX = this.robot.x; this.slip = 0;
+    }
+    magAngle(a, i) { return a + (i - (this.mag.length - 1) / 2) * MAG.open; }
+    fire(a) {
+      if (!this.cargador) return this.launch(a);
+      const l = this.mag, combo = { n: 0, pts: 0 }, from = this.bodies.length, qs = l.map((_, i) => this.magAngle(a, i));
+      l.forEach((h, i) => { this.held = h; this.launch(qs[i], 0, combo); });
+      this.mag = []; this.stats.volleys++;
+      if (this.guide) this.guide.list = this.bodies.slice(from);
+    }
+    updateMag(dt) {
+      if (this.held || !this.mag.length || !this.pointerActive || this.robot.stun > 0) return;
+      // la altura del dedo cambia un poco al moverse: solo cuenta bajar deprisa y sin correr de lado
+      if (this.finger.y - this.baseY > MAG.pull * this.zoom && Math.abs(this.fingerV) < 200) return this.load3(true);
+      this.baseY += (this.finger.y - this.baseY) * Math.min(1, dt * 3);
+    }
+    drawMag(ctx) {
+      const y = this.groundY - R.ROBOT_H - 8 - (this.robot.up || 0), x = R.snap(this.robot.x), l = this.mag, w = l.reduce((n, h) => n + h.r * 1.5, 0);
+      let at = x - w / 2;
+      for (const h of l) { const s = R.meteorSprite(h), cx = at + h.r * 0.75; at += h.r * 1.5; R.blit(ctx, s, R.snap(cx) - s.width / R.PX / 2, R.snap(y - h.r * 0.5) - s.height / R.PX / 2); }
+      for (let i = 0; i < MAG.max; i++) { ctx.fillStyle = '#2a3142'; ctx.fillRect(x - 11 + i * 8, this.groundY + 9, 6, 4); ctx.fillStyle = i < l.length ? AMMO[l[i].type].c : '#5c6880'; ctx.fillRect(x - 10.5 + i * 8, this.groundY + 9.5, 5, 3); }
+    }
+
+    // ---------- onda ----------
+    // dos toques cortos en el mismo sitio
+    tap(x) {
+      const quick = this.clock - this.tapT < WAVE.tap && Math.abs(x - this.tapX) < 34 * this.zoom && (this.upT || 0) >= this.tapT && this.upT - this.tapT < 0.2;
+      this.tapT = this.clock; this.tapX = x;
+      if (!quick || this.charged < WAVE.need || this.phase !== 'cae') return;
+      this.charged = 0; this.tapT = -9; this.stats.waves++;
+      const cx = this.robot.x, cy = this.groundY - 14, combo = { n: 0, pts: 0 };
+      for (const b of this.bodies) {
+        const dx = b.x - cx, d = Math.hypot(dx, b.y - cy);
+        if (b.dead || b.kind !== 'chunk' || d > WAVE.rad + b.r) continue;
+        b.vy = -WAVE.up[b.size]; b.vx = b.vx * 0.3 + (dx / WAVE.rad) * 110; b.gx = 0; b.frozen = 0; b.entering = false;
+        b.g = Math.max(b.g, KNOCK_G);
+        if (!b.shot) this.join(b, combo, PUSHED);
+      }
+      this.robot.safe = Math.max(this.robot.safe, 0.5);
+      this.fx.blast(cx, cy, WAVE.rad, '#7fd8ff', true);
+      this.popup(cx, this.groundY - 50, 'ONDA!', '#7fd8ff', 2);
+      this.shake = Math.max(this.shake, 3);
+      R.audio.play('wave'); R.audio.play('big');
+      if (navigator.vibrate) navigator.vibrate(40);
+    }
+    drawCharge(ctx) {
+      if (!this.skills.onda || this.phase !== 'cae' || (this.held && !this.honda)) return;
+      const x = R.snap(this.robot.x), k = this.charged / WAVE.need, y = this.groundY + (this.skills.impulso ? 0.5 : 4);
+      ctx.fillStyle = '#2a3142'; ctx.fillRect(x - 11, y, 22, 3);
+      ctx.fillStyle = k < 1 ? '#4c8cb4' : Math.floor(this.time * 6) % 2 ? '#ffffff' : '#7fd8ff'; ctx.fillRect(x - 10, y + 0.5, 20 * k, 2);
+    }
+
     // ---------- impulso y tiro dirigido ----------
     updateSkills(dt, real) {
       const rb = this.robot;
       if (this.dashWait > 0) this.dashWait -= dt;
-      if (this.skills.impulso && this.pointerActive && !this.held && rb.stun <= 0 && this.dashWait <= 0 && this.phase === 'cae' && Math.abs(this.fingerV) > DASH.flick && (rb.targetX - rb.x) * this.fingerV > 0) {
+      if (this.skills.impulso && this.pointerActive && (!this.held || this.honda) && rb.stun <= 0 && this.dashWait <= 0 && this.phase === 'cae' && Math.abs(this.fingerV) > DASH.flick && (rb.targetX - rb.x) * this.fingerV > 0) {
         this.dashT = DASH.time; this.dashWait = DASH.wait; this.dashDir = Math.sign(this.fingerV); this.stats.dashes++; this.slip = 0;
         rb.safe = Math.max(rb.safe, DASH.time + DASH.safe);
         R.audio.play('dash');
@@ -664,7 +793,7 @@
     }
     // cuánto falta para otro impulso, a los pies del robot
     drawDash(ctx) {
-      if (!this.skills.impulso || this.phase !== 'cae' || this.held) return;
+      if (!this.skills.impulso || this.phase !== 'cae' || (this.held && !this.honda)) return;
       const x = R.snap(this.robot.x), k = 1 - Math.max(0, this.dashWait) / DASH.wait;
       ctx.fillStyle = '#2a3142'; ctx.fillRect(x - 11, this.groundY + 4, 22, 3);
       ctx.fillStyle = k < 1 ? '#8c98ac' : '#7fff9c'; ctx.fillRect(x - 10, this.groundY + 4.5, 20 * k, 2);
@@ -672,10 +801,15 @@
 
     // si hay que soltarlo sin lanzarlo (golpe, o ya no queda nada en el cielo), se rompe ahí mismo
     dropHeld() {
+      if (this.cargador) {
+        const l = this.mag; this.mag = []; this.held = this.anchor = null;
+        for (const q of l) this.breakBody(Object.assign(q, { kind: 'chunk', x: this.robot.x + rand(-6, 6), y: this.groundY - R.ROBOT_H - 8 }), 1, rand(-0.5, 0.5), -1, 120);
+        return;
+      }
       const h = this.held; if (!h) return;
-      const y = this.heldY;
-      this.held = this.anchor = null;
-      this.breakBody(Object.assign(h, { kind: 'chunk', x: this.robot.x, y }), 1, 0, -1, 120);
+      const y = this.heldY, x = h.x !== undefined ? h.x : this.robot.x;
+      this.held = this.anchor = null; this.loose = false;
+      this.breakBody(Object.assign(h, { kind: 'chunk', x, y }), 1, 0, -1, 120);
     }
     // lo más cercano que se puede romper desde un punto: ahí van los cristales de sal
     seekTargets(x, y, power, skip) {
@@ -867,9 +1001,11 @@
     }
     drawSling(ctx) {
       const rb = this.robot, gy = this.groundY, h = this.held, rx = R.snap(rb.x);
-      if (this.pala) { this.drawDash(ctx); return this.drawBat(ctx); }
+      this.drawDash(ctx); this.drawCharge(ctx);
+      if (this.pala) return this.drawBat(ctx);
+      if (this.cargador && this.phase === 'cae') this.drawMag(ctx);
+      if (h && this.honda) return this.drawSpin(ctx);
       if (!h) {
-        this.drawDash(ctx);
         // imán abierto
         if (rb.stun > 0 || this.phase !== 'cae') return;
         ctx.globalAlpha = 0.45 + 0.15 * Math.sin(this.time * 6);
@@ -880,7 +1016,8 @@
       }
       const aiming = !!this.anchor && this.settled, a = aiming ? this.aimA : 0;
       if (aiming) {
-        this.angles(a).forEach((q, i, all) => this.drawPath(ctx, q, all.length > 1));
+        if (this.cargador) this.mag.forEach((q, i) => { this.held = q; this.drawPath(ctx, this.magAngle(a, i), true); this.held = h; });
+        else this.angles(a).forEach((q, i, all) => this.drawPath(ctx, q, all.length > 1));
         if (this.piece === 'trabuco' && this.charge > 0) for (const q of this.pelletAngles(a)) this.drawPath(ctx, q, true, true);
         ctx.globalAlpha = 1;
       }
@@ -904,13 +1041,13 @@
         ctx.fillStyle = R.shieldColor;
         for (let i = 0; i <= n; i++) ctx.fillRect(R.snap(x0 + ((x1 - x0) * i) / n) - 0.5, R.snap(y0 + ((y1 - y0) * i) / n), 1, 1);
       }
-      R.blit(ctx, spr, R.snap(hx) - spr.width / R.PX / 2, R.snap(hy) - spr.height / R.PX / 2);
+      if (!this.cargador) R.blit(ctx, spr, R.snap(hx) - spr.width / R.PX / 2, R.snap(hy) - spr.height / R.PX / 2); // las del cargador ya están dibujadas
       // qué munición es: aro de su color y nombre
       const m = this.ammo(h);
       ctx.fillStyle = m.c;
-      for (let i = 0; i < 10; i++) { const q = (i / 10) * Math.PI * 2 + this.time * 4; ctx.fillRect(R.snap(hx + Math.cos(q) * (h.r + 3)), R.snap(hy + Math.sin(q) * (h.r + 3)), 1.5, 1.5); }
+      if (!this.cargador) for (let i = 0; i < 10; i++) { const q = (i / 10) * Math.PI * 2 + this.time * 4; ctx.fillRect(R.snap(hx + Math.cos(q) * (h.r + 3)), R.snap(hy + Math.sin(q) * (h.r + 3)), 1.5, 1.5); }
       if (!this.demo) {
-        this.tag(ctx, m.text, rx, gy + 9 * this.zoom, m.c);
+        this.tag(ctx, this.cargador ? 'CARGA DE ' + this.mag.length : m.text, rx, gy + 9 * this.zoom, m.c);
       }
       // lo que queda de cámara lenta
       if (aiming && this.slowT < this.slowMax && !this.demo) {
@@ -1020,6 +1157,7 @@
       }
       // al romper algo grande todo se congela un instante
       if (this.fx.stop > 0 && !this.ended) { this.fx.stop -= dt; return; }
+      this.clock += dt;
       const aimSlow = this.held && this.anchor && !this.ended;
       if (this.tipT > 0) { this.tipT -= dt; if (!aimSlow && !this.held) dt *= TIP_SLOW; }
       // cámara lenta mientras se apunta, con un límite para que no se pueda abusar
@@ -1034,7 +1172,7 @@
         dt *= SLOW + (1 - SLOW) * k * k;
       }
       const real = dt; // el dedo no va a cámara lenta: lo guiado gira igual
-      if (this.guide && !this.pala && this.pointerActive && !this.ended) dt *= GUIDE.slow;
+      if (this.guide && !this.pala && !this.held && this.pointerActive && !this.ended) dt *= GUIDE.slow;
       this.updateFx(dt);
       if (this.score) this.score.tick(dt);
       if (this.ended) {
@@ -1109,9 +1247,11 @@
 
       if (this.batT > 0) this.batT -= dt;
       this.updateSkills(dt, real);
+      if (this.honda) this.updateSpin(dt);
+      if (this.cargador) this.updateMag(dt);
       if (dt > 0) { this.vx += ((rb.x - this.wasX) / dt - this.vx) * Math.min(1, dt * 14) || 0; }
       this.wasX = rb.x;
-      if (!this.demo) { if (this.pala && this.time > 0.6) this.tip('pala'); else if (this.skills.guiado && !this.pala && this.time > 0.6) this.tip('guiado'); if (this.skills.guiado && this.time > 7) this.tip('guiado'); if (this.skills.impulso && this.time > 13) this.tip('impulso'); }
+      if (!this.demo) { const arm = this.pala ? 'pala' : this.honda ? 'honda' : this.cargador ? 'cargador' : ''; if (arm && this.time > 0.6) this.tip(arm); if (this.skills.guiado && this.time > (arm ? 7 : 0.6)) this.tip('guiado'); if (this.skills.impulso && this.time > 13) this.tip('impulso'); }
       const shieldOn = rb.shield && rb.stun <= 0;
       const scy = this.shieldCY;
       if (this.up.iman) this.pullGround(dt);

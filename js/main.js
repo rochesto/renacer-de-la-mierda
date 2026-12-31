@@ -302,9 +302,9 @@
     save.settings.trials = [now].concat(trialList()).slice(0, 8); persist();
     $('tr-arm').textContent = armName(t);
     $('tr-res').innerHTML = `<b>${points(now.pts)}</b> puntos · combo x${now.combo}<br>${now.load} de material · ${now.hits} golpe${now.hits === 1 ? '' : 's'}` +
-      (t.arm === 'pala' ? `<br>${many(res.stats.bats, 'rebote', 'rebotes')}` + (res.stats.rally ? ` · hasta ${res.stats.rally + 1} seguidos con la misma piedra` : '') : '') + (t.skills.impulso ? `<br>${many(res.stats.dashes, 'impulso', 'impulsos')}` : '');
+      (t.arm === 'pala' ? `<br>${many(res.stats.bats, 'rebote', 'rebotes')}` + (res.stats.rally ? ` · hasta ${res.stats.rally + 1} seguidos con la misma piedra` : '') : '') + (t.arm === 'honda' ? `<br>${many(res.stats.spun, 'rotura', 'roturas')} girando` : '') + (t.arm === 'cargador' ? `<br>${many(res.stats.volleys, 'descarga', 'descargas')}` : '') + (t.skills.onda ? `<br>${many(res.stats.waves, 'onda', 'ondas')}` : '') + (t.skills.impulso ? `<br>${many(res.stats.dashes, 'impulso', 'impulsos')}` : '');
     $('tr-all').innerHTML = '<b>Tus últimas pruebas</b>' + trialTable();
-    $('tr-swap').textContent = 'Probar con ' + (t.arm === 'pala' ? 'Tirachinas' : 'Pala');
+    for (const el of $('tr-swap').children) el.classList.toggle('hidden', el.dataset.arm === t.arm);
     showOnly('trial');
   }
   function refreshArms() {
@@ -318,6 +318,10 @@
     el.className = 'mini'; el.textContent = a.name; el.dataset.arm = id;
     el.addEventListener('click', () => { save.settings.arm = id; persist(); refreshArms(); });
     $('arm-list').appendChild(el);
+    const go = document.createElement('button');
+    go.className = 'ghost mini'; go.textContent = a.name; go.dataset.arm = id;
+    go.addEventListener('click', () => { save.settings.arm = id; persist(); startTrial(); });
+    $('tr-swap').appendChild(go);
   }
   for (const [k, u] of Object.entries(R.SKILLS)) {
     const l = document.createElement('label');
@@ -326,7 +330,6 @@
     $('skill-list').appendChild(l);
   }
   for (const id of ['btn-trial', 'tr-again']) $(id).addEventListener('click', startTrial);
-  $('tr-swap').addEventListener('click', () => { save.settings.arm = armNow() === 'pala' ? 'tiro' : 'pala'; persist(); startTrial(); });
   $('tr-menu').addEventListener('click', showTitle);
 
   function showTitle() {
