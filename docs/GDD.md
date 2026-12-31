@@ -890,6 +890,9 @@ dos partidas se pueden comparar de verdad: sin atmósfera, sin bodega y sin las 
 - **App de Android**: la misma web dentro de una app hecha con **Capacitor** (`movil/`), en vertical y a pantalla completa.
   «Atrás» vuelve al menú y, desde ahí, deja la app en segundo plano; en plena lluvia pone la pausa. Falta iOS (necesita un Mac).
 
+- **Métricas**: solo en la app, con Firebase Analytics, y apagadas hasta que el jugador diga que sí en una pantalla que sale una vez.
+  «Sí» y «No» se ven igual y se cambia desde el menú. Sin identificador de publicidad. Los eventos están en el README.
+
 ## 10. Hoja de ruta
 
 1. ✅ Prototipo de Lluvia con Laboratorio de atmósfera y mejoras.

@@ -87,6 +87,24 @@ clave=...
 
 Android solo acepta actualizar la app si va firmada con la misma clave, así que hay que guardarla y no compartirla.
 
+### Métricas
+
+La app puede contar cómo se juega con Firebase Analytics, solo si el jugador dice que sí. Sin configurar, ni pregunta ni envía nada. Para activarlas:
+
+1. Crea un proyecto en [Firebase](https://console.firebase.google.com) con Google Analytics y añade una app de Android con el nombre `com.rochesto.renacer`.
+2. Descarga `google-services.json`, ponlo en `movil/android/app/` y vuelve a compilar. Git lo ignora: guárdalo tú.
+3. En Google Analytics, registra como dimensiones o métricas personalizadas los datos que quieras ver en los informes.
+
+| Evento | Cuándo | Datos, además de `ciudad` |
+|---|---|---|
+| `tutorial_inicio` | Empieza la primera lluvia | |
+| `tutorial_fin` | La primera casa tiene luz | `lluvias` |
+| `lluvia_fin` | Acaba una lluvia | `dificultad`, `segundos`, `puntos`, `combo`, `lluvias`, `ayudas` (1 si se usa el Laboratorio) |
+| `mision_hecha` | Se cumple una misión | `mision`, `numero`, `lluvias` |
+| `ciudad_fin` | Se ve el final de una ciudad | `lluvias`, `humanos` |
+
+Las partidas de prueba no cuentan. Si se añade un evento o un dato, hay que ponerlo también en la pantalla del permiso (`#datos` en `index.html`).
+
 ## Estructura
 
 ```
@@ -114,6 +132,7 @@ js/migrate.js   convierte las partidas de versiones anteriores
 js/guide.js     el tutorial guiado: oscurece la pantalla y señala lo que hay que tocar
 js/city.js      la Ciudad: edificios, turnos, daño y vista isométrica
 js/story.js     las misiones de cada ciudad
+js/metricas.js  qué se cuenta de cómo se juega, y el permiso (solo en la app)
 js/main.js      pantallas, guardado, entrada y bucle
 js/app.js       instalación, uso sin conexión y avisos de versión nueva
 sw.js           guarda el juego en el dispositivo (lo genera tools/empaquetar.js)

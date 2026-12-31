@@ -51,6 +51,7 @@
       <div class="actions">
         <button id="btn-music" class="ghost mini"></button>
         <button id="btn-fx" class="ghost mini"></button>
+        <button id="btn-datos" class="ghost mini hidden"></button>
       </div>
       <button id="btn-update" class="mini hidden">Hay una versión nueva: actualizar</button>
       <div id="install" class="hidden">
@@ -216,6 +217,19 @@
       <button id="l-ok" class="big">Volver</button>
     </section>
 
+    <section id="datos" class="screen hidden">
+      <h2>¿NOS AYUDAS A MEJORAR?</h2>
+      <p class="lore">Si quieres, el juego puede contarnos cómo se juega. Así sabemos qué misión se atasca o qué lluvia es demasiado difícil.</p>
+      <div class="howto">
+        <p><b class="c-shield">Qué se envía:</b> el tutorial, las lluvias (ciudad, dificultad, duración, puntos y combo), las misiones y las ciudades que terminas. También el modelo del móvil, el idioma, el país aproximado, cuándo abres el juego y un identificador de esta instalación.</p>
+        <p><b class="c-shield">Qué no:</b> ni tu nombre, ni tu correo, ni tu partida. Tampoco se usa para publicidad.</p>
+        <p><b class="c-shield">Quién lo guarda:</b> Google, con su servicio Firebase Analytics.</p>
+        <p>El juego es el mismo digas lo que digas, y puedes cambiarlo cuando quieras en el menú, en «Datos de uso».</p>
+      </div>
+      <p id="d-now" class="small"></p>
+      <div class="actions"><button id="d-no">No, gracias</button><button id="d-yes">Sí, enviar</button></div>
+    </section>
+
     <section id="gesture" class="screen hidden">
       <h2 id="g-title"></h2>
       <p id="g-help" class="small"></p>
@@ -264,6 +278,7 @@
   <script src="js/robot.js"></script>
   <script src="js/migrate.js"></script>
   <script src="js/guide.js"></script>
+  <script src="js/metricas.js"></script>
   <script src="js/main.js"></script>
   <script src="js/app.js"></script>
 </body>

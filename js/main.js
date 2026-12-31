@@ -102,7 +102,7 @@
   // ---------- estado ----------
   let state = 'title';
   let game = null;
-  const SCREENS = ['title', 'results', 'taller', 'gesture', 'ciudad', 'final', 'novedades', 'pausa', 'logros', 'trial'];
+  const SCREENS = ['title', 'results', 'taller', 'gesture', 'ciudad', 'final', 'novedades', 'pausa', 'logros', 'trial', 'datos'];
   // mejoras del robot: las compradas y, para probar, las del Laboratorio
   function activeUpgrades() {
     const out = {};
@@ -199,6 +199,8 @@
   function refreshMissions() {
     const got = story.check();
     if (got.length) {
+      for (const g of got) measure('mision_hecha', { mision: g.id, numero: story.missions.indexOf(g) + 1, lluvias: save.runs });
+      if (got.some((g) => g.id === 'm-luz')) measure('tutorial_fin', { lluvias: save.runs });
       feats.push(...got);
       justDone = got; persist(); R.audio.play('end');
       if (story.finished && !save.story.seen) save.story.runs = save.runs;
@@ -226,6 +228,7 @@
   function showFinal() {
     state = 'final';
     save.story.seen = true; persist();
+    measure('ciudad_fin', { lluvias: save.story.runs || 0, humanos: city.pop });
     showOnly('final');
     const c = $('f-canvas').getContext('2d');
     const v = new R.CityView(city, W, 300, totalAtm(), lookNow());
@@ -247,6 +250,19 @@
     R.audio.play('end');
   }
 
+  // ---------- métricas (js/metricas.js) ----------
+  // las partidas de prueba no cuentan: ensuciarían los datos
+  function measure(name, more) { if (!mine) R.metrics.log(name, Object.assign({ ciudad: save.at || 'piedra' }, more)); }
+  // el permiso: se pregunta una vez, antes de jugar, y se cambia desde el menú
+  function showData() {
+    state = 'datos';
+    $('d-now').textContent = R.metrics.pending ? '' : 'Ahora: ' + (R.metrics.on ? 'se envían' : 'no se envían');
+    showOnly('datos'); $('datos').scrollTop = 0;
+  }
+  function refreshData() { $('btn-datos').classList.toggle('hidden', !R.metrics.ready); $('btn-datos').textContent = 'Datos de uso: ' + (R.metrics.on ? 'sí' : 'no'); }
+  for (const [id, yes] of [['d-no', false], ['d-yes', true]]) $(id).addEventListener('click', () => { R.metrics.choose(yes); R.audio.play('shield'); refreshData(); showTitle(); });
+  $('btn-datos').addEventListener('click', showData);
+
   // ---------- duración del ciclo (de una lluvia a la siguiente) ----------
   let cycleT = -1;
   function markCycle() {
@@ -263,6 +279,7 @@
     R.audio.init();
     if (finalPending()) return showFinal();
     if (newsPending()) return showNews(startRain);
+    if (story.firstRain && !save.runs) measure('tutorial_inicio');
     markCycle(); justDone = []; plant.takeProduced();
     const z = rainZoom();
     H = computeH(); sizeCanvas(z);
@@ -339,6 +356,7 @@
   $('tr-menu').addEventListener('click', showTitle);
 
   function showTitle() {
+    if (R.metrics.pending) return showData();
     state = 'title';
     showOnly('title');
     refreshStock(); refreshTest(); refreshPiece(); refreshArm(); refreshRecord(); checkWins(); refreshWins(); refreshArms();
@@ -356,6 +374,7 @@
   function showResults(res) {
     state = 'results';
     save.runs++;
+    measure('lluvia_fin', { dificultad: mode(), segundos: Math.round(res.time), puntos: res.score ? res.score.total : 0, combo: res.combo || 0, lluvias: save.runs, ayudas: labHelp() ? 1 : 0 });
     const used = game.piece; fusion.spend(used);
     showScore(res, res.score && !labHelp() ? R.setRecord(save, city.id, mode(), res.score.total, res.combo, armUsed()) : null);
     for (const m of R.MATS) { save.stock[m] += res.cargo[m]; story.add(m, res.cargo[m]); }
@@ -1593,12 +1612,13 @@
   refreshPiece(); refreshArm();
   refreshCycles();
   refreshMissions(); checkWins(); refreshWins(); refreshArms();
+  R.metrics.start(() => { refreshData(); if (state === 'title' && R.metrics.pending) showData(); });
   requestAnimationFrame(frame);
 
   // botón o gesto «atrás» del móvil (lo llama la app). Devuelve false si no hay adónde volver: la app se cierra.
   // En plena lluvia pone la pausa, y otra vez «atrás» la quita
   R.back = () => {
-    if (state === 'title') return false;
+    if (state === 'title' || (state === 'datos' && R.metrics.pending)) return false;
     if (state === 'gesture') $('g-close').click();
     else if (state === 'novedades') $('n-ok').click();
     else if (state === 'ciudad' && view.sel) { view.sel = view.moving = null; refreshCity(); }
