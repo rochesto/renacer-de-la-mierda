@@ -24,7 +24,7 @@
       { id: 'salvo', name: 'Todo a salvo', steps: [1, 5, 15], text: (n) => (n > 1 ? `Acaba ${n} lluvias sin que te aplasten material` : 'Acaba una lluvia sin que te aplasten material'), val: tally('kept') },
       { id: 'dificil', name: 'A lo difícil', steps: [1, 5, 15], text: (n) => (n > 1 ? `Acaba ${n} lluvias en Difícil` : 'Acaba una lluvia en Difícil'), val: tally('hard') },
       { id: 'recogido', name: 'Chatarrero', steps: [1000, 5000, 15000], text: (n) => `Recoge ${s(n)} de material en la lluvia`, val: tally('load') },
-      { id: 'centinelas', name: 'La guerra ha terminado', steps: [1, 6, 15], text: (n) => (n > 1 ? `Convence a ${n} centinelas` : 'Convence a un centinela de la guerra'), val: ({ save }) => made(save, 'amigo') },
+      { id: 'centinelas', name: 'Amigos nuevos', steps: [1, 6, 15], text: (n) => (n > 1 ? `Convence a ${n} centinelas` : 'Convence a un centinela'), val: ({ save }) => made(save, 'amigo') },
       { id: 'lluvias', name: 'Cielo conocido', steps: [10, 30, 60], text: (n) => `Juega ${n} lluvias`, val: ({ save }) => num(save.runs) },
     ]],
     ['Taller', [

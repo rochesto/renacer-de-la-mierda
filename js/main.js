@@ -306,7 +306,7 @@
   function showTales(next) {
     state = 'historia'; hideFeat();
     const open = R.tale.open(save), unread = R.tale.unread(save), back = () => showTales(next), all = R.tale.list();
-    $('h-lore').textContent = next ? 'Ahora el juego va contando su historia. Esto es lo que ya ha pasado en tu partida.' : open.length === all.length ? `Los ${all.length} capítulos.` : `${open.length} de ${all.length} capítulos. Los demás llegan al avanzar.`;
+    $('h-lore').textContent = next ? 'Esta es la historia de tu partida hasta ahora. Seguirá según avances.' : open.length === all.length ? `Los ${all.length} capítulos.` : `${open.length} de ${all.length} capítulos. Los demás llegan al avanzar.`;
     const list = unread.length ? unread : open;
     $('h-all').textContent = unread.length && unread.length < open.length ? `Leer lo que falta: ${unread.length}` : 'Leer desde el principio';
     $('h-all').onclick = () => { R.audio.play('catch'); readTales(list, back); };
@@ -1407,7 +1407,7 @@
         : [['huerto', o, o + 1], ['vivienda', 2, 4], ['horno', 3, 4], ['planta', 2, 5], ['escuela', 3, 5], ['vivienda', 4, 3], ['fusor', 5, 3], ['vivienda', 4, 2], ['planta', 5, 2]]);
       s.cities[p] = { story: { step: R.MISSIONS[p].length, made: {}, seen: true }, city: { atm: 25, humans: { ingeniero: 5, agricultor: 5, artista: 4 }, buildings: at.map(([type, c, r]) => Object.assign({ type, c, r, state: 'ok' }, R.BUILDINGS[type].machine ? { lvl: 2 } : {})) } };
     }
-    R.tale.fix(s); s.tale = { seen: R.tale.open(s).filter((t) => t.at !== id).map((t) => t.id), miss: [], run: -1, hello: false }; // lo de las ciudades anteriores ya se ha contado
+    R.tale.fix(s); s.tale = { v: 2, seen: R.tale.open(s).filter((t) => t.at !== id).map((t) => t.id), miss: [], run: -1, hello: false }; // lo de las ciudades anteriores ya se ha contado
     if (n) {
       R.powerUp(s);
       Object.assign(s.stock, { grava: 60, hierro: 12, niquel: 10, bloque: 30, acero: 16, aguaL: 60, oxigeno: 35, armado: 4 });

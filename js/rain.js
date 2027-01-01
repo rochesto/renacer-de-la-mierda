@@ -1384,7 +1384,7 @@
       R.audio.play('wave');
     }
 
-    // Centinela: una máquina de la guerra que aún no sabe que ha terminado. Busca tus montones y les
+    // Centinela: una máquina que vigila desde hace siglos que no entre ningún humano. Busca tus montones y les
     // tira rocas. Si le das con un tiro se hace amiga, rompe lo que tiene cerca y te deja circuitos.
     callSentry() {
       const dir = Math.random() < 0.5 ? 1 : -1;

@@ -19,7 +19,7 @@
     gente: { top: 4, say: (e) => `Ya somos ${e.n}` },
     grande: { top: 3, say: () => 'La primera gran fábrica' },
     limpia: { top: 2, say: () => 'Una lluvia sin un rasguño' },
-    amigo: { top: 10, say: () => 'Un centinela deja la guerra' },
+    amigo: { top: 10, say: () => 'Un centinela se hace amigo' },
     obra: { top: 6, say: (e) => FIRSTS[e.t] || 'Una gran obra' },
     fin: { top: 9, say: () => 'La ciudad ha renacido' },
   };

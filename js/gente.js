@@ -94,7 +94,7 @@
     punteria: { title: 'La mejor puntería', of: ['la Centella', 'los Cien Tiros', 'el Buen Pulso'], sym: 'meteoro', val: (c) => (((c.d.log || []).find((e) => e.k === 'combo') || {}).n || 0) / 16, motto: ['Que caigan: apuntamos', 'Ni una piedra entera', 'Un tiro, y cielo despejado'] },
     refugio: { title: 'La ciudad refugio', of: ['la Puerta Abierta', 'el Abrazo', 'las Mil Camas'], sym: 'corazon', val: (c) => c.pop / 16, motto: ['Siempre cabe alguien más', 'La puerta está abierta', 'Cuantos más, mejor'] },
     resistente: { title: 'La que siempre se levanta', of: ['los Mil Golpes', 'el Hierro', 'la Paciencia'], sym: 'robot', val: (c) => num(c.d.hits) / 14, motto: ['Se cae y se levanta', 'Más dura es la cabeza', 'Mañana, otra vez'] },
-    paz: { title: 'La ciudad de la paz', of: ['la Paz', 'las Manos Juntas', 'los Amigos'], sym: 'corazon', val: (c) => c.peace / 9, motto: ['Aquí no sobra nadie', 'Humanos, máquinas y ganas', 'La guerra se quedó fuera'] },
+    paz: { title: 'La ciudad de la paz', of: ['la Paz', 'las Manos Juntas', 'los Amigos'], sym: 'corazon', val: (c) => c.peace / 9, motto: ['Aquí no sobra nadie', 'Humanos, máquinas y ganas', 'El miedo se quedó fuera'] },
   };
   R.styleOf = (city) => { let best = 'refugio', top = 0; for (const [k, s] of Object.entries(STYLES)) { const v = s.val(city); if (v > top) { top = v; best = k; } } return Object.assign({ id: best }, STYLES[best]); };
 

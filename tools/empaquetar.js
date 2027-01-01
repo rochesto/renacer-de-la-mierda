@@ -8,7 +8,7 @@ const files = ['index.html', 'manifest.webmanifest', ...dir('css'), ...dir('js')
 const site = (fs.readFileSync(at('js/enlace.js'), 'utf8').match(/R\.SITE = '([^']*)'/) || [])[1];
 if (site && !/^https:\/\/[^\s"<>]+\/$/.test(site)) throw new Error('R.SITE (js/enlace.js) tiene que empezar por https:// y acabar en /');
 const swap = (s, a, b) => { if (!s.includes(a)) throw new Error('index.html ha cambiado: falta ' + a); return s.replace(a, () => b); };
-const card = [['og:type', 'website'], ['og:title', 'Renacer: lluvia de meteoritos'], ['og:description', 'Las máquinas ganaron la guerra. Ahora quieren que los humanos vuelvan. Construye tu ciudad y visita las de los demás.'], ['og:locale', 'es_ES'],
+const card = [['og:type', 'website'], ['og:title', 'Renacer: lluvia de meteoritos'], ['og:description', 'Los robots echaron a los humanos, y ahora los necesitan: ellos solos no saben imaginar. Construye tu ciudad y visita las de los demás.'], ['og:locale', 'es_ES'],
   ...(site ? [['og:url', site], ['og:image', site + 'icons/vista.jpg'], ['og:image:width', '1200'], ['og:image:height', '630']] : [])].map(([k, v]) => `  <meta property="${k}" content="${v}">\n`).join('') + (site ? '  <meta name="twitter:card" content="summary_large_image">\n' : '');
 const page = fs.readFileSync(at('index.html'), 'utf8');
 const webPage = swap(swap(page.replace(/ *<meta name="claude:search"[^>]*>\n/, ''), '<html lang="es">', '<html lang="es" data-edicion="web">'), '  <link rel="stylesheet"', card + '  <link rel="stylesheet"');
