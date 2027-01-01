@@ -10,6 +10,7 @@
   const SW = R.BUILDING_W, SH = R.BUILDING_H;
   const HOUSE = 4;           // humanos por vivienda
   const WATER = 2;           // agua que gasta cada humano al llegar
+  const ROBOT_PACE = 0.9;    // casillas por segundo que recorre el robot por la ciudad
   const BREATHABLE = 50;     // con esta atmósfera ya no hace falta oxígeno
   const PLANT_BASE = 1, GAS_PER = 2, PLANT_GAS = 6; // +1% siempre y +1% más por cada 2 gas
   // desgaste que avería un edificio en una misma lluvia: 2 medianos, o 1 mediano y 30 pequeños
@@ -503,6 +504,7 @@
       this.min = Math.min(1, (W * 0.98) / (this.size * TW)); // de lejos se ve el mapa entero
       this.fit();
       this.sel = null; this.t = 0; this.photo = false; // photo: para la postal y el vídeo, sin avisos encima
+      this.still = false; // still: el robot se queda donde está
       this.cars = []; this.lines = new Map(); // cables ya dibujados
       this.atm = atm; this.look = look || 0;
     }
@@ -573,7 +575,7 @@
     }
     update(dt) {
       this.t += dt; this.city.updateWalkers(dt);
-      this.drive(dt); this.city.walkers.forEach((w, i) => this.stroll(w, i % 2 ? 0.52 : -0.52, dt));
+      this.drive(dt); this.rove(dt); this.city.walkers.forEach((w, i) => this.stroll(w, i % 2 ? 0.52 : -0.52, dt));
       const p = this.city.plant; for (const o of p.pops) o.t += dt;
       p.pops = p.pops.filter((o) => o.t < POP);
     }
@@ -586,11 +588,49 @@
       const d = w.dir || [1, 0], u = p[0] - d[1] * side, v = p[1] + d[0] * side, k = w.u === undefined ? 1 : Math.min(1, dt * quick);
       w.u = w.u === undefined ? u : w.u + (u - w.u) * k; w.v = w.v === undefined ? v : w.v + (v - w.v) * k;
     }
+    // ¿hay calle, junto a algo tuyo, de este cruce al siguiente?
+    street(c, r, dc, dr) {
+      const city = this.city, on = (c, r) => !city.def.sea || c + r <= SHORE, mine = (c, r) => c >= 0 && r >= 0 && c < SIDE && r < SIDE && on(c, r) && city.owns(c, r);
+      if (c + dc < 0 || r + dr < 0 || c + dc > SIDE || r + dr > SIDE || !on(c + dc, r + dr) || city.along(c, dc)) return false; const a = Math.min(c, c + dc), b = Math.min(r, r + dr); return dc ? mine(a, r - 1) || mine(a, r) : mine(c - 1, b) || mine(c, b);
+    }
+    // ---------- el robot da vueltas por la ciudad ----------
+    // va de manzana en manzana por las calles y se para un momento en cada una; si hay algo averiado, suele ir a verlo.
+    // Se guarda en la ciudad (city.bot), para que siga donde estaba al volver a entrar
+    rove(dt) {
+      const city = this.city, P = this.plan.plaza; let b = city.bot;
+      if (!b) { // empieza junto a la fuente
+        let best = 1e9, at = [4, 4]; for (let c = 0; c <= SIDE; c += 2) for (let r = 0; r <= SIDE; r += 2) { const p = this.plan.way(c, r), d = Math.hypot(p[0] - P[0], p[1] - P[1]); if (d < best && [[2, 0], [-2, 0], [0, 2], [0, -2]].some(([x, y]) => this.street(c, r, x, y))) { best = d; at = [c, r]; } }
+        b = city.bot = { c: at[0], r: at[1], tc: at[0], tr: at[1], u: P[0] + 0.95, v: P[1] - 0.7, wait: 1.5, path: [], face: 0 };
+      }
+      if (this.still) return;
+      if (b.wait > 0) { b.wait -= dt; b.face = 0; return; }
+      const s = ROBOT_PACE * dt, dc = b.tc - b.c, dr = b.tr - b.r, p = this.plan.way(b.c, b.r), far = Math.hypot(p[0] - b.u, p[1] - b.v);
+      if (far > 0.7) { /* se ha quedado atrás, rodeando la fuente: primero la alcanza */ }
+      else if (Math.abs(dc) + Math.abs(dr) > s) { b.c += Math.sign(dc) * Math.min(s, Math.abs(dc)); b.r += Math.sign(dr) * Math.min(s, Math.abs(dr)); }
+      else {
+        b.c = b.tc; b.r = b.tr;
+        if (!b.path.length) { b.path = this.route(b.c, b.r); if (b.trips) b.wait = 1.2 + Math.random() * 1.8; b.trips = 1; }
+        const to = b.path.shift(); if (to) [b.tc, b.tr] = to;
+      }
+      const x = b.u - b.v, go = Math.min(1, dt * 6, (ROBOT_PACE * 4.2 * dt) / (far || 1)); b.u += (p[0] - b.u) * go; b.v += (p[1] - b.v) * go;
+      const du = b.u - P[0], dv = b.v - P[1], h = Math.hypot(du, dv); // la fuente no se atraviesa
+      if (h < 1.18) { const a = Math.atan2(dv, du) + (1.18 - h) * 0.6; b.u = P[0] + Math.cos(a) * 1.18; b.v = P[1] + Math.sin(a) * 1.18; }
+      const v = (b.u - b.v - x) / (dt || 1); b.face = v > 0.35 ? 1 : v < -0.35 ? -1 : 0; // a los lados mira hacia donde va
+    }
+    // el camino más corto hasta la esquina de una manzana con edificios
+    route(c, r) {
+      const from = new Map([[c + ',' + r, null]]), l = [[c, r]];
+      for (const [x, y] of l) for (const [dc, dr] of [[2, 0], [-2, 0], [0, 2], [0, -2]]) { const k = (x + dc) + ',' + (y + dr); if (!from.has(k) && this.street(x, y, dc, dr)) { from.set(k, [x, y]); l.push([x + dc, y + dr]); } }
+      const all = this.city.d.buildings, hurt = all.filter((b) => b.state !== OK), pool = hurt.length && Math.random() < 0.6 ? hurt : all, b = pool[Math.floor(Math.random() * pool.length)];
+      const near = b ? l.filter(([x, y]) => [0, 2].includes(x - 2 * (b.c >> 1)) && [0, 2].includes(y - 2 * (b.r >> 1)) && (x !== c || y !== r)) : [], ends = near.length ? near : l.slice(1);
+      let at = ends[Math.floor(Math.random() * ends.length)]; const out = [];
+      while (at && (at[0] !== c || at[1] !== r)) { out.unshift(at); at = from.get(at.join()); }
+      return out;
+    }
     // los coches vuelven con la gente, cuando el mundo ya no está en ruinas
     drive(dt) {
       const city = this.city, n = this.look > 0.4 ? Math.min(8, Math.floor(Object.values(city.d.humans).reduce((a, b) => a + b, 0) / 4)) : 0, l = this.cars;
-      const on = (c, r) => !city.def.sea || c + r <= SHORE, mine = (c, r) => c >= 0 && r >= 0 && c < SIDE && r < SIDE && on(c, r) && city.owns(c, r);
-      const open = (c, r, dc, dr) => { if (c + dc < 0 || r + dr < 0 || c + dc > SIDE || r + dr > SIDE || !on(c + dc, r + dr) || city.along(c, dc)) return false; const a = Math.min(c, c + dc), b = Math.min(r, r + dr); return dc ? mine(a, r - 1) || mine(a, r) : mine(c - 1, b) || mine(c, b); };
+      const on = (c, r) => !city.def.sea || c + r <= SHORE, open = (...a) => this.street(...a);
       l.length = Math.min(l.length, n);
       for (let k = 0; l.length < n && k < 40; k++) { const c = 2 * Math.floor(Math.random() * 6), r = 2 * Math.floor(Math.random() * 6), to = on(c, r) && [[2, 0], [-2, 0], [0, 2], [0, -2]].find(([x, y]) => open(c, r, x, y)); if (to) l.push({ c, r, tc: c + to[0], tr: r + to[1], i: l.length }); }
       for (const w of l) {
@@ -906,7 +946,7 @@
       }
       ctx.restore();
     }
-    // árboles, plaza, coches y el robot, que espera junto a la fuente
+    // árboles, plaza, coches y el robot
     scenery() {
       const P = this.plan, alive = this.look > 0.45, shade = (ctx, p, w) => { ctx.fillStyle = 'rgba(40,48,68,0.25)'; ctx.fillRect(R.snap(p.x - w / 2), R.snap(p.y) - 0.5, w, 1.5); };
       const put = (u, v, paint, up = 0) => ({ z: u + v + up, paint: (ctx) => paint(ctx, this.iso(u, v)) });
@@ -914,7 +954,9 @@
       for (const w of this.cars) if (w.u !== undefined) out.push(put(w.u, w.v, (ctx, p) => { const [x, y] = w.dir || [1, 0]; R.blit(ctx, R.carSprite(w.i, Math.abs(x) > 1.9 * Math.abs(y) ? 'u' : Math.abs(y) > 1.9 * Math.abs(x) ? 'v' : 'x'), R.snap(p.x) - 13, R.snap(p.y) - 17); }));
       const [u, v] = P.plaza;
       out.push(put(u, v, (ctx, p) => R.blit(ctx, R.fountainSprite(alive ? 1 : 0, alive ? Math.floor(this.t * 8) % 3 : 0), p.x - 14, R.snap(p.y) - 27)));
-      out.push(put(u + 0.95, v - 0.7, (ctx, p) => { const up = R.snap(2.5 + Math.sin(this.t * 2.6)); shade(ctx, p, 18 - up); R.drawRobot(ctx, R.robot[this.t % 3.4 < 0.12 ? 'blink' : 'idle'][Math.floor(this.t * 12) & 1], p.x, R.snap(p.y) - up); }, 0.2));
+      if (!this.city.bot) this.rove(0);
+      const bot = this.city.bot, pose = bot.face ? (bot.face > 0 ? 'right' : 'left') : this.t % 3.4 < 0.12 ? 'blink' : 'idle';
+      out.push(put(bot.u, bot.v, (ctx, p) => { const up = R.snap(2.5 + Math.sin(this.t * 2.6)); shade(ctx, p, 18 - up); R.drawRobot(ctx, R.robot[pose][Math.floor(this.t * 12) & 1], R.snap(p.x), R.snap(p.y) - up); }, 0.2));
       return out;
     }
     cheer(a, b) { this.party = { a, b, t: this.t }; }

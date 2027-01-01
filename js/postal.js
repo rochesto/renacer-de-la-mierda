@@ -35,7 +35,7 @@
     await letters();
     const out = mk(1080, 1350), x = pen(out), [bg, hi] = tones(city), name = R.cityName(city), st = R.styleOf(city), flag = flagOf(city);
     x.fillStyle = bg; x.fillRect(0, 0, 1080, 1350);
-    const v = look(copyOf(city), 270, 216, atm, see, 0.4, 0.8); for (let i = 0; i < 90; i++) v.update(1 / 15); // que la gente y los coches se repartan
+    const v = look(copyOf(city), 270, 216, atm, see, 0.4, 0.8); v.still = true; for (let i = 0; i < 90; i++) v.update(1 / 15); // que la gente y los coches se repartan
     x.drawImage(shoot(v, mk(270 * R.PX, 216 * R.PX)), 0, 0, 1080, 864);
     x.fillStyle = hi; x.fillRect(0, 864, 1080, 12); badge(x, 1080);
     if (flag) x.drawImage(flag, 52, 594, flag.width * 3, flag.height * 3);
@@ -74,12 +74,13 @@
       c.d.buildings = now.map((o) => o.b);
       const used = Math.max(5, ...now.map(({ b }) => land.indexOf((b.c >> 1) + ',' + (b.r >> 1)) + 1)); c.d.land = land.slice(0, s === STEPS - 1 ? land.length : Math.max(Math.round(land.length * k), used));
       for (const h in pop) c.d.humans[h] = Math.round(pop[h] * k); c.d.who = who; c.d.atm = Math.round(full * k); c.d.machines = Math.round(bots * k); c.version++; c.walkers = [];
-      const v = look(c, LW, LH, atm * k, see * k, 0.46, 0.62); Object.assign(v, { k: end.k, px: end.px, py: end.py }); v.t = s * 0.17; v.update(1 / 30);
+      const v = look(c, LW, LH, atm * k, see * k, 0.46, 0.62); Object.assign(v, { k: end.k, px: end.px, py: end.py }); v.t = s * 0.17; v.update(1 / 30); for (let i = 0; s && i < 10; i++) v.rove(0.05); // el robot va de un lado a otro
+     
       const e = events.filter((o) => o[0] <= k).pop(); // si hace mucho que no pasa nada, cuánto se ha construido
       shots.push({ say: k - e[0] < 0.25 || !now.length ? e[1] : `${now.length} edificio${now.length > 1 ? 's' : ''} en pie`, img: shoot(v, mk(LW * R.PX, LH * R.PX)), n: Math.max(1, Math.round(r)) });
       on((s + 1) / STEPS); await new Promise((ok) => setTimeout(ok, 0));
     }
-    const live = mk(LW * R.PX, LH * R.PX), last = copyOf(city), v = look(last, LW, LH, atm, see, 0.46, 0.62), flag = flagOf(city), [bg, hi] = tones(city);
+    const live = mk(LW * R.PX, LH * R.PX), last = Object.assign(copyOf(city), { bot: c.bot }), v = look(last, LW, LH, atm, see, 0.46, 0.62), flag = flagOf(city), [bg, hi] = tones(city);
     const tag = (x, t, y, px, back, col) => { const [q] = fitText(x, t, VW - 90, 1, px, 24, face), w = x.measureText(t).width; x.fillStyle = back; x.fillRect(28, y - q * 0.84, w + q * 0.8, q * 1.18); x.fillStyle = col; x.fillText(t, 28 + q * 0.4, y); };
     let was = 0;
     // t: el segundo de la película que toca pintar

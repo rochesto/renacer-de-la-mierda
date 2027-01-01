@@ -453,6 +453,7 @@ es lo que has hecho.
   con el paisaje se proponen tres nombres, tres banderas y tres lemas. No hay texto libre: así no hace falta moderar lo que se comparte.
 - **Postal** (1080 × 1350) y **vídeo** (720 × 900, 9,6 s): `js/postal.js`. El vídeo levanta los edificios en el orden en que se construyeron (`rain` en cada edificio); en los
   de antes de esta versión el orden es el bueno, pero la lluvia es aproximada. Se graba con `MediaRecorder` mientras se ve, sin sonido.
+- **El robot pasea** por las calles, sin pisar el agua ni la fuente: va de una manzana a otra por el camino más corto y se para un momento. Si hay algo averiado, suele ir a verlo. Es solo dibujo.
 - Todo está en el botón de la bandera, encima de + y −. Nada se envía solo: compartir abre el menú del móvil.
 - Medido (20 partidas de Piedra de un bot en el mapa dibujado y 20 en mapas nuevos, con la misma recogida): entre 7 y 10 lluvias en los dos casos, y ninguna atascada.
 - Pendiente de decidir: un enlace para visitar la ciudad de otra persona. Necesita el juego en una web pública.
