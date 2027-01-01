@@ -17,7 +17,7 @@ const webPage = swap(swap(page.replace(/ *<meta name="claude:search"[^>]*>\n/, '
 function worker(html) {
   const hash = crypto.createHash('sha256');
   for (const f of files) hash.update(f).update(f === 'index.html' ? html : fs.readFileSync(at(f)));
-  const version = hash.digest('hex').slice(0, 10), kept = files.filter((f) => f !== 'icons/vista.jpg');
+  const version = hash.digest('hex').slice(0, 10), kept = files.filter((f) => f !== 'icons/vista.jpg').map((f) => (f === 'index.html' ? './' : f)); // './' y no index.html: hay alojamientos, como Cloudflare, que lo redirigen, y una página redirigida no se puede guardar
   return [version, `// Generado por tools/empaquetar.js: no lo edites a mano.
 // Guarda el juego entero en el dispositivo. Una versión nueva se descarga aparte y entra cuando el jugador lo pide.
 const CACHE = 'renacer-${version}';
@@ -29,7 +29,7 @@ self.addEventListener('message', (e) => { if (e.data === 'actualizar') self.skip
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url); if (e.request.method !== 'GET' || url.origin !== location.origin) return;
   const home = new URL('./', location).pathname, page = e.request.mode === 'navigate' && (url.pathname === home || url.pathname === home + 'index.html'); // otras páginas de la carpeta, como la de privacidad, van aparte
-  e.respondWith(caches.open(CACHE).then((c) => c.match(page ? 'index.html' : e.request, { ignoreSearch: true })).then((r) => r || fetch(e.request)));
+  e.respondWith(caches.open(CACHE).then((c) => c.match(page ? './' : e.request, { ignoreSearch: true })).then((r) => r || fetch(e.request)));
 });
 `];
 }
