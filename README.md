@@ -1,7 +1,8 @@
 # Renacer: lluvia de meteoritos
 
-Juego para móvil en vertical y con un solo dedo. Un robot convierte lluvias de meteoritos
-en material para volver a hacer habitable la Tierra y convencer a los humanos de que regresen.
+Juego para móvil en vertical y con un solo dedo. Los robots echaron a los humanos
+hace siglos y han descubierto que solo saben copiar. Envían a uno al continente donde quedan humanos
+escondidos: convierte lluvias de meteoritos en ciudades para que vuelvan, y hace las paces con ellos.
 
 Diseño completo: [docs/GDD.md](docs/GDD.md).
 

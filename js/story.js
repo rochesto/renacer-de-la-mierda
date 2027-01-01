@@ -127,7 +127,7 @@
     { id: 'chip', where: 'lluvia', text: 'Recoge 40 circuitos de los satélites viejos', max: 40, val: (s) => s.made('chip') },
     { id: 'nucleo', where: 'ciudad', el: 'nucleo', text: 'Descubre el núcleo, construye una ensambladora y haz 4', max: 4, val: (s) => s.made('nucleo') },
     { id: 'nave', where: 'ciudad', el: 'nave', text: 'Descubre la nave y constrúyela: las máquinas también necesitan casa', done: has('nave') },
-    { id: 'amigo', where: 'lluvia', text: 'Convence a 3 centinelas de la guerra: dales con un tiro', max: 3, val: (s) => s.made('amigo') },
+    { id: 'amigo', where: 'lluvia', text: 'Convence a 3 centinelas: dales con un tiro', max: 3, val: (s) => s.made('amigo') },
     { id: 'vecinos', why: besides('nave', 'la nave', 'a'), needs: ['nave'], where: 'ciudad', text: 'Ten 2 viviendas en la manzana de una nave: que se conozcan', max: 2, val: (s) => s.city.houses.filter((b) => s.city.mixed(b)).length },
     { id: 'm-mixta', where: 'ciudad', el: 'mixta', text: 'Descubre la torre mixta y constrúyela: humanos y máquinas en la misma casa', done: has('mixta') },
     { id: 'm-works', why: (s) => broken(...R.WORKS)(s), needs: ['reloj', 'acueducto', 'observatorio', 'puerto'], min: 2, where: 'ciudad', text: 'Levanta 2 grandes obras en las ciudades anteriores', max: 2, val: (s) => R.WORKS.reduce((n, w) => n + R.countAll(s.save, w), 0) },

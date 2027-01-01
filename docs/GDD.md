@@ -5,10 +5,11 @@
 
 ## 1. Concepto
 
-Las máquinas ganaron la guerra y echaron a los humanos de la Tierra. Siglos después se
-arrepienten, porque no saben imaginar ni crear arte. El planeta no tiene atmósfera y le
-caen lluvias de meteoritos. Juegas como un robot que convierte esos meteoritos en
-material para volver a hacer habitable el mundo y convencer a los humanos de que regresen.
+Hace siglos, los robots desplazaron a los humanos. Los últimos se escondieron en un continente
+lejano. Ahora los robots se han dado cuenta de que no son capaces de imaginar nada nuevo: solo
+copian lo que ya existe. Juegas como el robot que envían a ese continente a reconstruir ciudades
+para que los humanos vuelvan a ellas, y a hacer las paces. Como allí casi no queda nada, lo crea
+todo en el taller, con las lluvias de meteoritos que caen porque apenas hay atmósfera.
 
 ## 2. Plataforma
 
@@ -466,17 +467,19 @@ es lo que has hecho.
 
 ### 3.3 bis La historia ← *jugable en el prototipo*
 
-`js/cuento.js`. 24 capítulos de dos o tres páginas, cada una con su dibujo y unas pocas frases. Salen al ir de una pantalla a otra, nunca en la lluvia ni
+`js/cuento.js`. 24 capítulos de dos a cuatro páginas, cada una con su dibujo y unas pocas frases. Salen al ir de una pantalla a otra, nunca en la lluvia ni
 en el tutorial, y como mucho uno por lluvia, salvo las llegadas y lo que va pegado a un final. Se pueden saltar y releer en el menú, en «Historia».
 
 | Dónde | Qué se cuenta |
 |---|---|
-| Piedra (6) | Un robot despierta sin memoria, con tres palabras: «Haz que vuelvan». Enciende una luz, alguien la ve desde arriba y baja. Le falta un día: el último de la guerra. |
-| Desierto (4) | Un muro enterrado y una historia vieja: antes de la guerra, un robot como él enseñó a plantar. |
-| Helada (4) | El archivo de las máquinas. Falta la grabación del último día, y se la llevó él. |
-| Costa (4) | De aquí salieron las naves. Y la lluvia no es natural: las piedras van en fila, desde la Capital. |
-| Capital (6) | La orden de lanzar piedras la firmó él, para que nadie siguiera a los humanos que salvó. Lo que sube, baja. Después se borró la memoria. Da la orden que faltaba y, al final, pinta una pared. |
+| Piedra (6) | El encargo de los robots. La primera casa con luz, las huellas de alguien que viene de noche y el primer humano que se queda. Pinta una pared, y el robot descubre qué es algo que no está copiado. |
+| Desierto (4) | Gente encerrada bajo la arena, que se fía poco. Un plano por debajo de la puerta y una conversación junto al fuego: por qué los echaron. |
+| Helada (4) | Un refugio bajo el hielo y un cuento inventado. Los robots piden una copia de la imaginación. El truco: juntar dos cosas que nadie haya juntado, como en el taller. |
+| Costa (4) | Humanos que viven en barcas, lejos de la orilla. El robot dibuja una barca con alas y vienen todos. La gente decide acompañarle a la Capital. |
+| Capital (6) | La ciudad de los robots, toda igual. Un centinela se aparta, los robots cruzan la acera, las ciudades se llenan de gente y se firma la paz. Al final, el robot pinta algo que no ha copiado. |
 
+- El argumento (desde la 1.31): no hubo guerra, los robots desplazaron a los humanos; el robot no despierta, lo envían. El hilo de fondo es copiar frente a imaginar.
+- `save.tale.v` dice qué historia ha leído la partida. Al cambiar el argumento en la 1.31 pasó a 2: a quien leyó la anterior se le ofrece la nueva desde el principio.
 - El primer humano que llega a Piedra es un personaje, con el nombre y la cara que tiene en cada partida. Los textos no dicen si es hombre o mujer.
 - Un capítulo se abre al pasar la misión que le toca, también si se deja para luego: por eso ningún texto da por hecho que se haya construido algo.
 - Justo antes de un final se cuentan los que falten de esa ciudad. Después del monumento hay un epílogo.
@@ -788,7 +791,7 @@ las viviendas; ahora los pide todo lo que se construye en su ciudad.
 
 - **Lluvia:** cae un poco de todo lo visto y, además, **satélites viejos** (28%), que dejan **circuitos**.
 - **Munición de satélite:** al romperse abre un pozo que durante 1,4 s atrae lo que hay alrededor y lo hace chocar entre sí.
-- **Centinelas:** máquinas de la guerra que no saben que ha terminado. Buscan el montón más grande y le tiran rocas
+- **Centinelas:** máquinas que vigilan desde hace siglos que no entre ningún humano. Buscan el montón más grande y le tiran rocas
   grandes cada 4,5 s; un foco rojo avisa de dónde. **No se destruyen:** si les das con un tiro de cualquier tamaño se
   hacen amigos, rompen 5 meteoritos cercanos y dejan circuitos. Si no, se van a los 13 s. Con el escudo no aparecen.
 - **Núcleos:** 4 circuitos en la **ensambladora**. Casi todo lo que se construye aquí los pide.
