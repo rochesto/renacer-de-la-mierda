@@ -44,6 +44,7 @@
   // El aspecto va del óxido (0) al mundo limpio (1) con las misiones de la ciudad o con su
   // atmósfera, lo que vaya por delante. El Laboratorio puede fijarlo para verlo.
   function lookNow() {
+    if (state === 'visita') return guest.look;
     if (save.settings.look >= 0) return save.settings.look / 100;
     return Math.max(totalAtm(), Math.min(1, story.d.step / story.missions.length));
   }
@@ -100,14 +101,16 @@
     if (nh !== H || canvas.height !== Math.round(nh * Z) * R.PX) {
       H = nh; sizeCanvas(Z);
       if (state === 'ciudad') openView(view && view.sel);
+      if (state === 'visita') openVisit();
       if (state !== 'rain') startDemo();
     }
   }
 
   // ---------- estado ----------
   let state = 'title';
+  const onMap = () => state === 'ciudad' || state === 'visita'; // el mapa de una ciudad, la tuya o la de otra persona
   let game = null;
-  const SCREENS = ['title', 'results', 'taller', 'gesture', 'ciudad', 'final', 'novedades', 'pausa', 'logros', 'trial', 'datos', 'album', 'nombre', 'pelicula'];
+  const SCREENS = ['title', 'results', 'taller', 'gesture', 'ciudad', 'final', 'novedades', 'pausa', 'logros', 'trial', 'datos', 'album', 'nombre', 'pelicula', 'visita'];
   // mejoras del robot: las compradas y, para probar, las del Laboratorio
   function activeUpgrades() {
     const out = {};
@@ -116,6 +119,7 @@
   }
   // lo que los humanos han pintado en el robot: un regalo por cada ciudad terminada
   function gifts() {
+    if (state === 'visita') return guest.gifts;
     return Object.keys(R.CITIES).filter((id) => { const s = id === save.at ? save.story : (save.cities[id] || {}).story; return s && s.seen; });
   }
   function showOnly(id) { R.applyTheme(app, lookNow()); for (const sc of SCREENS) $(sc).classList.toggle('hidden', sc !== id); }
@@ -124,7 +128,7 @@
     R.setPaint(gifts());
     R.applyTheme(app, lookNow());
     const z = rainZoom();
-    if (state !== 'ciudad') sizeCanvas(z); // la ciudad usa este mismo lienzo sin alejar
+    if (!onMap()) sizeCanvas(z); // la ciudad usa este mismo lienzo sin alejar
     game = new R.Rain(Math.round(W * z), Math.round(H * z), { demo: true, zoom: z, control: control(), mode: mode(), atm: totalAtm(), look: lookNow(), upgrades: {}, city });
     game.time = 0;
   }
@@ -132,7 +136,7 @@
   // un material no se enseña hasta conocerlo: lo que cae, al llegar a su ciudad; lo demás, al descubrirlo
   const shown = (m) => fusion.has(m);
   // se puede ir a una ciudad ya visitada, o a la siguiente si esta está terminada
-  const canTravel = (id) => id !== save.at && (R.cityVisited(save, id) || (R.CITIES[id].after === save.at && story.finished));
+  const canTravel = (id) => id !== save.at && (R.cityVisited(save, id) || (!R.WEB && R.CITIES[id].after === save.at && story.finished)); // en la web solo está la de piedra
   function travel(id) {
     if (!canTravel(id)) return;
     plant.leave(); // el tren de esta ciudad sale al irte
@@ -157,7 +161,7 @@
   // el rótulo de misión completa. Espera a que acabe el tutorial y no sale en mitad de la lluvia; varias a la vez van juntas
   let feats = [], featT = 0;
   function showFeat() {
-    if (!(feats.length || wins.length) || ['rain', 'logros', 'album', 'nombre', 'pelicula'].includes(state) || !$('logro').classList.contains('hidden') || $('app').classList.contains('guided')) return;
+    if (!(feats.length || wins.length) || ['rain', 'logros', 'album', 'nombre', 'pelicula', 'visita'].includes(state) || !$('logro').classList.contains('hidden') || $('app').classList.contains('guided')) return;
     if (!feats.length) return showWins();
     const l = feats.splice(0), m = story.mission, box = $('logro');
     box.classList.remove('win');
@@ -244,11 +248,11 @@
     ending = R.makeEnding($('f-canvas'), lookNow(), gifts(), save.at);
     $('f-title').textContent = R.cityName(city).toUpperCase();
     $('f-text').textContent = city.def.ending;
-    const next = city.def.next, prize = R.PRIZES[save.at], what = R.ARMS[prize] || R.SKILLS[prize];
+    const next = !R.WEB && city.def.next, prize = R.PRIZES[save.at], what = R.ARMS[prize] || R.SKILLS[prize];
     $('f-prize').classList.toggle('hidden', !prize || control() !== 'tiro');
     if (prize) $('f-prize').innerHTML = `Tu robot ha aprendido algo: <b>${what.name}</b>`;
     $('f-travel').classList.toggle('hidden', !next);
-    $('f-end').classList.toggle('hidden', !!next);
+    $('f-end').classList.toggle('hidden', !!city.def.next); $('f-app').classList.toggle('hidden', !R.WEB || !city.def.next);
     if (next) $('f-travel').textContent = 'Viajar: ' + R.CITIES[next].short;
     const combo = Math.max(...Object.keys(R.MODES).map((m) => R.bestRecord(save, city.id, m).combo));
     $('f-stats').textContent = `${save.story.runs || 0} lluvias · ${city.pop} humanos · ${city.atm}% de atmósfera` + (combo ? ` · mejor combo x${combo}` : '');
@@ -753,7 +757,7 @@
   function drawFlag(cv, w, h) { const f = city.d.id ? city.d.id.flag : BLANK, key = JSON.stringify(f); if (cv.dataset.key === key) return; cv.dataset.key = key; cv.width = w; cv.height = h; drawIn(cv, R.flagImage(f)); }
   const canName = () => city.pop > 0; // hace falta alguien que la llame de alguna manera
   const face = (p) => `<canvas class="face" width="36" height="40" data-face="${p.i}"></canvas>`;
-  const drawFaces = (box) => box.querySelectorAll('[data-face]').forEach((cv) => drawIn(cv, R.portrait(R.folk(city, +cv.dataset.face).look)));
+  const drawFaces = (box, of = city) => box.querySelectorAll('[data-face]').forEach((cv) => drawIn(cv, R.portrait(R.folk(of, +cv.dataset.face).look)));
   // en la ciudad: lo que opina un vecino, o la invitación a ponerle nombre
   function folkTip(box) {
     const el = document.createElement('button'), name = canName() && !city.d.id, say = !name && R.gossip(city, 1)[0]; if (!name && !say) return;
@@ -765,8 +769,9 @@
   // en la ficha de una casa, quién vive en ella
   function homeCard(row, b) {
     const l = b.state === R.CITY_RULES.OK ? R.livingIn(city, b) : []; if (!l.length) return;
-    row.insertAdjacentHTML('beforebegin', `<div class="homes">${l.map((p) => `<div>${face(p)}<span><b>${esc(p.name)}</b> trabaja en ${esc(p.work)}. Le gusta${/^(los|las) /.test(p.likes) ? 'n' : ''} ${esc(p.likes)}.</span></div>`).join('')}</div>`); drawFaces(row.parentNode);
+    row.insertAdjacentHTML('beforebegin', homesHtml(l)); drawFaces(row.parentNode);
   }
+  const homesHtml = (l) => `<div class="homes">${l.map((p) => `<div>${face(p)}<span><b>${esc(p.name)}</b> trabaja en ${esc(p.work)}. Le gusta${/^(los|las) /.test(p.likes) ? 'n' : ''} ${esc(p.likes)}.</span></div>`).join('')}</div>`;
   // en la de un mural, qué cuenta; el dibujo se puede cambiar por otro recuerdo
   function muralCard(row, b, act) {
     const id = b.art || 'abrazo', e = R.diary.find(city, id), el = document.createElement('div'), n = R.diary.paintable(city).length;
@@ -778,7 +783,9 @@
 
   let cardBlob = null, cardNo = 0;
   const fileName = (ext) => 'renacer-' + R.cityName(city).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-') + '.' + ext;
-  const shareText = () => `${R.cityName(city)}: ${R.styleOf(city).title.replace(/^./, (c) => c.toLowerCase())}. Mi ciudad en Renacer.`;
+  const shareText = () => `${R.cityName(city)}: ${R.styleOf(city).title.replace(/^./, (c) => c.toLowerCase())}. Mi ciudad en Renacer.${myLink() ? `\nVisítala: ${myLink()}` : ''}`;
+  // el enlace lleva la ciudad tal como está ahora (js/enlace.js)
+  const myLink = () => R.linkTo(R.packCity(city, lookNow(), gifts()));
   const SAID = { ok: '', no: '', mal: 'No se ha podido. Prueba otra vez o haz una captura de pantalla.', galeria: 'Guardado en la galería, en la carpeta Renacer.', descarga: 'Guardado en las descargas.' };
   // la postal se prepara al entrar: el menú de compartir solo se abre si ya está lista cuando se toca el botón
   async function drawCard() {
@@ -793,7 +800,7 @@
     const st = R.styleOf(city), id = city.d.id, folk = R.folks(city), log = R.diary.list(city).slice().sort((a, b) => b.r - a.r), pic = R.diary.pick(city);
     drawFlag($('a-flag'), 102, 96); $('a-name').textContent = R.cityName(city); $('a-style').textContent = st.title; $('a-motto').textContent = id ? `«${id.motto}»` : '';
     $('a-rename').textContent = id ? 'Cambiar nombre y bandera' : 'Ponerle nombre y bandera'; $('a-rename').classList.toggle('hidden', !canName()); $('a-rename').className = id ? 'ghost mini' : canName() ? 'big' : 'hidden';
-    $('a-say').textContent = '';
+    $('a-say').textContent = ''; $('a-link').classList.toggle('hidden', !myLink());
     $('a-folk').innerHTML = !folk.length ? '<h3>Vecinos</h3><p class="small">Todavía no vive nadie. Cuando llegue gente, aquí verás quién es y qué opina de tu ciudad.</p>' :
       `<h3>Lo que dicen los vecinos</h3>${R.gossip(city).map(([p, t]) => `<div class="quote">${face(p)}<div><b>${esc(p.name)}</b><p>${esc(t)}</p></div></div>`).join('')}` +
       `<details class="all"><summary>${folk.length === 1 ? 'La única persona que vive aquí' : `Todos los vecinos: ${folk.length}`}</summary><div>${folk.map((p) => `<div>${face(p)}<span><b>${esc(p.name)}</b>${p.i ? '' : ' · llegó antes que nadie'}<br>Trabaja en ${esc(p.work)}. Le gusta${/^(los|las) /.test(p.likes) ? 'n' : ''} ${esc(p.likes)}.</span></div>`).join('')}</div></details>`;
@@ -811,6 +818,56 @@
   $('a-rename').addEventListener('click', () => { R.audio.play('shield'); showNaming(showAlbum); });
   $('a-share').addEventListener('click', async () => { if (cardBlob) $('a-say').textContent = SAID[await R.shareFile(cardBlob, fileName('png'), shareText())]; });
   $('a-save').addEventListener('click', async () => { if (cardBlob) $('a-say').textContent = SAID[await R.saveFile(cardBlob, fileName('png'))]; });
+
+  $('a-link').addEventListener('click', async () => { R.audio.play('catch'); $('a-say').textContent = await R.copyText(myLink()) ? 'Enlace copiado. Quien lo abra verá tu ciudad como está ahora.' : 'No se ha podido copiar. Usa «Compartir postal»: el enlace va con ella.'; });
+
+  // ---------- de visita en la ciudad de otra persona (js/enlace.js) ----------
+  // es una copia aparte: no toca la partida de quien mira
+  let guest = null, guestT = 0;
+  function showVisit(code) {
+    const g = R.unpackCity(code); $('link-bad').classList.toggle('hidden', !!g);
+    if (!g) { R.linkGone(); return; }
+    if (state === 'rain' || state === 'pausa') activePointer = null;
+    if (state === 'pelicula') closeFilm();
+    const s = Object.assign(freshSave(), { at: g.at, runs: g.runs, city: g.city, cities: {}, robot: {}, map: 8, diary: true, story: { step: 0, made: {} } }); for (const m of ALL_MATS) s.stock[m] = 50;
+    const c = new R.City(s); new R.Plant(s, c); new R.Story(s, c);
+    guest = { city: c, look: g.look, gifts: g.gifts }; state = 'visita'; cardNo++; fingers.clear(); hideFeat();
+    R.setPaint(gifts()); R.setLook(g.look); openVisit();
+    const st = R.styleOf(c), id = c.d.id; $('i-flag').classList.toggle('hidden', !id); if (id) drawIn($('i-flag'), R.flagImage(id.flag));
+    $('i-name').textContent = R.cityName(c); $('i-style').textContent = id ? `«${id.motto}»` : st.title;
+    $('i-sum').textContent = `${many(s.runs, 'lluvia', 'lluvias')} · ${many(c.pop, 'vecino', 'vecinos')} · ${c.atm} % de aire`;
+    $('i-go').textContent = save.runs ? 'Ir a mi partida' : 'Construye tu propia ciudad';
+    showOnly('visita'); visitCard();
+  }
+  function openVisit() { H = computeH(); sizeCanvas(CITY_ZOOM); view = new R.CityView(guest.city, Math.round(W * Z), Math.round(H * Z), guest.city.atm / 100, guest.look, true); view.photo = true; }
+  function tapVisit(p) { view.tap(p.x, p.y); R.audio.play('shield'); visitCard(); }
+  // abajo: lo que se ha tocado o, si no, lo que dice alguien que vive allí
+  function visitCard() {
+    const c = guest.city, b = view.sel && c.at(view.sel.c, view.sel.r), box = $('i-card'), say = R.gossip(c);
+    if (!b) {
+      const q = say[guestT++ % (say.length || 1)];
+      box.innerHTML = `<p class="small">Estás de visita. Toca una casa para ver quién vive en ella, o un mural.</p>${q ? `<div class="quote">${face(q[0])}<div><b>${esc(q[0].name)}</b><p>${esc(q[1])}</p></div></div>` : ''}`;
+    } else {
+      const D = R.BUILDINGS[b.type], e = b.type === 'mural' && R.diary.find(c, b.art), l = b.state === 'ok' ? R.livingIn(c, b) : [], why = { averiado: 'Averiado en la última lluvia.', destruido: 'Destruido en la última lluvia.' }[b.state];
+      box.innerHTML = b.type === 'mural' ? `<div class="m-card"><canvas width="112" height="140"></canvas><div><b>${e ? esc(R.diary.say(e, c)) : 'De la mano'}</b><div class="small">${e ? R.diary.when(e) + '. ' : ''}Los murales pintan lo que ha pasado en esta ciudad.</div></div></div>`
+        : `<b class="i-what">${D.name}${b.big ? ' grande' : ''}</b>${why ? `<p class="small">${why}</p>` : l.length ? homesHtml(l) : `<p class="small">${D.beds ? 'Todavía no vive nadie aquí.' : esc(D.desc)}</p>`}`;
+      if (b.type === 'mural') drawIn(box.querySelector('canvas'), R.muralImage(c, b.art));
+    }
+    drawFaces(box, c); document.querySelector('#visita .c-panel').scrollTop = 0;
+  }
+  function leaveVisit() { guest = null; R.linkGone(); view = null; state = 'title'; showTitle(); }
+  $('i-go').addEventListener('click', () => { R.audio.play('shield'); leaveVisit(); });
+  $('i-in').addEventListener('click', () => view.zoom(1.4)); $('i-out').addEventListener('click', () => view.zoom(1 / 1.4));
+  const openLink = () => { const code = R.linkHere(); if (code !== null) showVisit(code); };
+  window.addEventListener('hashchange', openLink); // otro enlace con el juego ya abierto
+
+  // ---------- la web: se visitan ciudades y se juega a la de piedra ----------
+  if (R.WEB) {
+    $('f-app').innerHTML = `Aquí acaba la versión web. El viaje sigue en la app de Android, con otras cuatro ciudades${R.STORE ? `: <a href="${R.STORE}">descárgala</a>` : ', muy pronto'}. Podrás llevarte esta partida: en el menú, «Pasar la partida a otro sitio».`;
+    const lab = $('lab'), reset = $('btn-reset'); lab.querySelector('summary').textContent = 'Empezar de cero'; // sin el Laboratorio: solo queda borrar
+    for (const el of [...lab.children]) if (el !== reset && el.tagName !== 'SUMMARY') el.classList.add('hidden');
+    reset.addEventListener('click', (e) => { if (reset.dataset.sure) { delete reset.dataset.sure; reset.textContent = 'Borrar progreso'; return; } e.stopImmediatePropagation(); reset.dataset.sure = 1; reset.textContent = '¿Seguro? Toca otra vez para borrarlo todo'; }, true);
+  }
 
   // ---------- nombre, bandera y lema: el juego propone y el jugador elige ----------
   let naming = null;
@@ -1022,7 +1079,7 @@
     return { x: ((e.clientX - r.left) / r.width) * W * Z, y: ((e.clientY - r.top) / r.height) * H * Z };
   }
   canvas.addEventListener('pointerdown', (e) => {
-    if (state === 'ciudad') {
+    if (onMap()) {
       const p = toLogical(e);
       e.preventDefault();
       // en el mapa: un dedo arrastra, dos acercan, y un toque corto elige casilla
@@ -1060,7 +1117,7 @@
   }
   canvas.addEventListener('pointermove', (e) => {
     const f = fingers.get(e.pointerId);
-    if (f && state === 'ciudad') {
+    if (f && onMap()) {
       const p = toLogical(e), o = [...fingers.values()].find((q) => q !== f);
       if (!o && !dragged && Math.hypot(p.x - f.sx, p.y - f.sy) < 7) return;
       if (o) {
@@ -1079,7 +1136,7 @@
     const f = fingers.get(e.pointerId);
     if (f) {
       fingers.delete(e.pointerId);
-      if (!dragged && e.type === 'pointerup' && state === 'ciudad') tapCity({ x: f.sx, y: f.sy });
+      if (!dragged && e.type === 'pointerup' && onMap()) (state === 'ciudad' ? tapCity : tapVisit)({ x: f.sx, y: f.sy });
       return;
     }
     if (e.pointerId !== activePointer) return;
@@ -1088,7 +1145,7 @@
   };
   canvas.addEventListener('pointerup', release);
   canvas.addEventListener('pointercancel', release);
-  canvas.addEventListener('wheel', (e) => { if (state !== 'ciudad') return; const p = toLogical(e); view.zoom(e.deltaY < 0 ? 1.15 : 1 / 1.15, p.x, p.y); e.preventDefault(); }, { passive: false });
+  canvas.addEventListener('wheel', (e) => { if (!onMap()) return; const p = toLogical(e); view.zoom(e.deltaY < 0 ? 1.15 : 1 / 1.15, p.x, p.y); e.preventDefault(); }, { passive: false });
   $('z-in').addEventListener('click', () => view.zoom(1.4));
   $('z-out').addEventListener('click', () => view.zoom(1 / 1.4));
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -1198,7 +1255,7 @@
   function updateMusic() {
     const rain = state === 'rain' && game && !game.ended && countT <= 0;
     const level = !rain ? 0 : game.phase === 'recoge' ? 1 : 2 + Math.min(2, game.lesson ? 0 : game.wave);
-    R.music.set(state === 'final' ? 'final' : city.id, level, lookNow(), !!(rain && game.held && game.anchor && game.slowT < game.slowMax));
+    R.music.set(state === 'final' ? 'final' : state === 'visita' ? guest.city.id : city.id, level, lookNow(), !!(rain && game.held && game.anchor && game.slowT < game.slowMax));
   }
 
   $('btn-reset').addEventListener('click', () => {
@@ -1721,7 +1778,7 @@
     if (plant.update(dt)) persist();
     saveT += dt;
     if (saveT > 2) { saveT = 0; if (plant.list.some((b) => b.on)) persist(); }
-    if (game && state !== 'taller' && state !== 'gesture' && state !== 'ciudad' && state !== 'final') {
+    if (game && state !== 'taller' && state !== 'gesture' && !onMap() && state !== 'final') {
       if (countT > 0) countT -= dt;
       else if (state !== 'results' && state !== 'pausa') game.update(dt);
       ctx.setTransform(R.PX, 0, 0, R.PX, 0, 0);
@@ -1732,6 +1789,7 @@
     }
     $('btn-pause').classList.toggle('hidden', state !== 'rain' || !game || game.ended || countT > 0);
     if (state === 'ciudad') { view.update(dt); ctx.setTransform(R.PX, 0, 0, R.PX, 0, 0); ctx.imageSmoothingEnabled = false; view.draw(ctx); refreshCity(); refreshMachine(now / 1000); }
+    if (state === 'visita') { view.update(dt); ctx.setTransform(R.PX, 0, 0, R.PX, 0, 0); ctx.imageSmoothingEnabled = false; view.draw(ctx); }
     if (state === 'final' && ending) ending(dt);
     if (state === 'taller') updateTaller(now / 1000);
     refreshGuide();
@@ -1740,7 +1798,7 @@
     updateMusic();
     if (cycleT >= 0) cycleT += dt;
     uiT += dt;
-    if (uiT > 0.25) { uiT = 0; if (state !== 'rain' && state !== 'trial') { refreshMissions(); if (++winT % 4 === 0) checkWins(); showFeat(); } else hideFeat(); }
+    if (uiT > 0.25) { uiT = 0; if (state === 'visita') hideFeat(); else if (state !== 'rain' && state !== 'trial') { refreshMissions(); if (++winT % 4 === 0) checkWins(); showFeat(); } else hideFeat(); }
     requestAnimationFrame(frame);
   }
 
@@ -1754,6 +1812,7 @@
   refreshCycles();
   refreshMissions(); checkWins(); refreshWins(); refreshArms();
   R.metrics.start(() => { refreshData(); if (state === 'title' && R.metrics.pending) showData(); });
+  openLink();
   requestAnimationFrame(frame);
 
   // botón o gesto «atrás» del móvil (lo llama la app). Devuelve false si no hay adónde volver: la app se cierra.
@@ -1768,10 +1827,11 @@
     else if (state === 'ciudad' && view.sel) { view.sel = view.moving = null; refreshCity(); }
     else if (state === 'pausa') resume();
     else if (state === 'rain') pause();
+    else if (state === 'visita') leaveVisit();
     else showTitle();
     return true;
   };
 
   // acceso para pruebas automáticas
-  R._debug = { get game() { return game; }, get state() { return state; }, get save() { return save; }, get city() { return city; }, get plant() { return plant; }, get fusion() { return fusion; }, get view() { return view; }, get story() { return story; }, travel, startRain, showTaller, showCity, useSave };
+  R._debug = { get game() { return game; }, get state() { return state; }, get save() { return save; }, get city() { return city; }, get plant() { return plant; }, get fusion() { return fusion; }, get view() { return view; }, get story() { return story; }, travel, startRain, showTaller, showCity, useSave, get guest() { return guest; }, get link() { return R.packCity(city, lookNow(), gifts()); } };
 })();

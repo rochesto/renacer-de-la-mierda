@@ -494,3 +494,11 @@ h3 { margin: 0; font-size: 17px; color: var(--title); }
 .pick button { padding: 10px; letter-spacing: 0; font-size: 16px; background: var(--card); color: var(--ink); border: 2px solid var(--edge); box-shadow: none; }
 #b-mottos button { font-size: 14px; font-weight: 500; }
 .pick.flags { flex-direction: row; } .pick.flags button { flex: 1; min-width: 0; padding: 6px 2px; } .pick.flags canvas { width: 76px; height: 72px; image-rendering: pixelated; }
+
+/* de visita en la ciudad de otra persona */
+#visita { position: absolute; inset: 0; pointer-events: none; }
+.i-head { display: flex; align-items: center; gap: 10px; margin: 5px; padding: 6px 10px; color: var(--ink); background: var(--card); border: 2px solid var(--edge); }
+.i-head canvas { flex: none; width: 68px; height: 64px; image-rendering: pixelated; }
+.i-head h2 { margin: 0; font-size: 20px; line-height: 1.1; } .i-head p { margin: 2px 0 0; font-size: 13px; line-height: 1.25; } #i-sum { opacity: 0.85; }
+#visita .c-panel { max-height: 52%; } #i-go { flex: none; width: 100%; } #i-card .quote { margin: 6px 0 0; } #i-card .small { margin: 0; } .i-what { color: var(--title); }
+#link-bad { max-width: 320px; }

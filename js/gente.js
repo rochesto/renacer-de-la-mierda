@@ -123,6 +123,20 @@
     const first = deal(FIRST[rasgo] || FIRST.llano, 3), of = deal(LAND[skin] || LAND[city.id], 1).concat(deal(st.of, 2)), bg = deal(['franjas', 'palos', 'diagonal', 'pico', 'sol', 'onda'], 3), inks = deal(INKS[TINT[skin]] || INKS.verde, 3), syms = deal([st.sym, SIGN[rasgo] || 'arbol', st.sym === 'robot' ? 'corazon' : 'robot'], 3);
     return { names: first.map((f, i) => `${f} ${de(of[i])}`), flags: bg.map((b, i) => ({ b, s: syms[i], c: inks[i] })), mottos: deal(st.motto, 2).concat(deal(MOTTO, 1)) };
   };
+  // nombre, bandera y lema en números, para el enlace (js/enlace.js): [valor, bits]. null si no salen de estas listas.
+  // Por eso FIRST, LAND, STYLES, MOTTO, INKS y las banderas solo pueden crecer por el final
+  const pairs = (o, f = (v) => v) => Object.keys(o).flatMap((k, i) => f(o[k]).map((v, j) => [i, j, v]));
+  const LANDS = pairs(LAND), STYLED = pairs(STYLES, (s) => s.of), FIRSTS = pairs(FIRST), SAID = pairs(STYLES, (s) => s.motto), COLORS = pairs(INKS);
+  R.idCode = (id) => {
+    const find = (l, ok) => l.find((q) => ok(q[2])), f = FIRSTS.find((q) => id.name.startsWith(q[2] + ' de')), of = (l) => f && find(l, (v) => id.name === `${f[2]} ${de(v)}`), a = of(LANDS), b = a || of(STYLED);
+    const c = find(COLORS, (v) => v.join() === id.flag.c.join()), m = MOTTO.indexOf(id.motto), n = find(SAID, (v) => v === id.motto), bg = R.FLAG.bg.indexOf(id.flag.b), sym = R.FLAG.sym.indexOf(id.flag.s);
+    return b && c && (m >= 0 || n) && bg >= 0 && sym >= 0 ? [[f[0], 3], [f[1], 2], [a ? 0 : 1, 1], [b[0], 5], [b[1], 2], [bg, 3], [sym, 4], [c[0], 3], [c[1], 2], [n ? 1 : 0, 1], [n ? n[0] : m, 4], [n ? n[1] : 0, 2]] : null;
+  };
+  R.idFrom = (get) => {
+    const pick = (l, i, j) => l.find((q) => q[0] === i && q[1] === j)[2], f = pick(FIRSTS, get(3), get(2)), of = pick(get(1) ? STYLED : LANDS, get(5), get(2)), flag = { b: R.FLAG.bg[get(3)], s: R.FLAG.sym[get(4)], c: pick(COLORS, get(3), get(2)) };
+    const own = get(1), i = get(4), j = get(2), motto = own ? pick(SAID, i, j) : MOTTO[i]; if (!motto || !R.flagOk(flag)) throw new Error('raro');
+    return { name: `${f} ${de(of)}`, flag, motto };
+  };
   // cómo se llama: el nombre elegido o, si no, el de siempre
   R.cityName = (city) => (city.d.id && city.d.id.name) || city.def.name;
   R.fixId = (d) => { const q = d.id; if (q && !(typeof q.name === 'string' && q.name && typeof q.motto === 'string' && q.flag && R.flagOk(q.flag))) delete d.id; };

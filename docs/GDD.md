@@ -456,7 +456,13 @@ es lo que has hecho.
 - **El robot pasea** por las calles, sin pisar el agua ni la fuente: va de una manzana a otra por el camino más corto y se para un momento. Si hay algo averiado, suele ir a verlo. Es solo dibujo.
 - Todo está en el botón de la bandera, encima de + y −. Nada se envía solo: compartir abre el menú del móvil.
 - Medido (20 partidas de Piedra de un bot en el mapa dibujado y 20 en mapas nuevos, con la misma recogida): entre 7 y 10 lluvias en los dos casos, y ninguna atascada.
-- Pendiente de decidir: un enlace para visitar la ciudad de otra persona. Necesita el juego en una web pública.
+- **Enlace para visitarla** (`js/enlace.js`): la ciudad entera viaja en la dirección, detrás de `#c=`, que no se envía al servidor: no hay cuentas ni base de datos. Una ciudad de 36
+  edificios ocupa unas 175 letras; la más grande, unas 400. Es la ciudad del día en que se comparte. Solo lleva números de listas, nunca texto, y al abrirla se comprueba todo.
+  Quien entra pasea por una copia, toca casas y murales y no cambia nada de su partida. El enlace va con la postal y el vídeo, y también se copia solo.
+  Las listas de las que salen esos números solo pueden crecer por el final: si cambia el orden, los enlaces ya enviados enseñan otra cosa.
+- **Edición web**: se visitan ciudades y se juega a la Ciudad de piedra; las otras cuatro están en la app. Al terminarla se cuenta, y la partida se puede pasar a la app.
+  Es una puerta de entrada, no una protección: el código de las demás ciudades también se descarga.
+- Pendiente: la dirección pública (`R.SITE`, vacía). Hasta entonces la app no ofrece el enlace; la web usa la suya. Que el enlace abra la app instalada necesita la firma definitiva.
 
 ### 3.4 Daño al pueblo ← *jugable en el prototipo*
 
@@ -935,5 +941,5 @@ dos partidas se pueden comparar de verdad: sin atmósfera, sin bodega y sin las 
     La lluvia de récord está pendiente de pensar (§8.1).
 14. ✅ Manzanas conectadas, energía y fábricas grandes en las cinco ciudades. Falta probarlas con personas.
 15. ✅ Logros con estrellas (§8.0). Falta ajustar las metas con personas.
-16. ✅ Ciudad distinta en cada partida: mapa, diario, murales, vecinos, nombre, postal y vídeo (§3.3). Falta probar en móviles reales que se comparten.
+16. ✅ Ciudad distinta en cada partida: mapa, diario, murales, vecinos, nombre, postal, vídeo y enlace para visitarla (§3.3). Falta probar en móviles reales que se comparten y poner el juego en una web.
 17. Empaquetado con Capacitor y pruebas en dispositivos reales.

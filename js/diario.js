@@ -27,6 +27,7 @@
 
   const diary = R.diary = {
     KINDS, idOf,
+    valid: (e) => !!e && !!KINDS[e.k] && typeof e.r === 'number' && (e.k !== 'obra' || !!FIRSTS[e.t]),
     list: (city) => (Array.isArray(city.d.log) ? city.d.log : []),
     find: (city, id) => diary.list(city).find((e) => idOf(e) === id) || null,
     say: (e, city) => (KINDS[e.k] ? KINDS[e.k].say(e, city) : ''),
@@ -52,7 +53,7 @@
     // al llegar a una ciudad: si es de antes de que hubiera diario, se apunta lo que se puede saber
     open(city) {
       const d = city.d;
-      if (Array.isArray(d.log)) { d.log = d.log.filter((e) => e && KINDS[e.k] && typeof e.r === 'number' && (e.k !== 'obra' || FIRSTS[e.t])).slice(0, 60); R.syncFolk(city); diary.hang(city); return; }
+      if (Array.isArray(d.log)) { d.log = d.log.filter(diary.valid).slice(0, 60); R.syncFolk(city); diary.hang(city); return; }
       d.log = [];
       const best = Math.max(0, ...Object.keys(R.MODES).map((m) => R.bestRecord(city.save, city.id, m).combo || 0));
       if (best >= COMBO) diary.note(city, 'combo', 0, { n: best });

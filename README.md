@@ -42,6 +42,7 @@ Prototipo jugable de las fases de **Lluvia**, **Taller** y **Ciudad**, sin motor
 - **Nombre, bandera y lema**: el juego propone tres según el paisaje y cómo juegas, y tú eliges. No se escribe nada.
 - **Vecinos con nombre**, que viven en una casa y opinan de cómo está la ciudad.
 - **Postal y vídeo** para compartir: una imagen de 1080 × 1350 y unos diez segundos de las ruinas a hoy.
+- **Enlace para visitar tu ciudad** (`js/enlace.js`): quien lo abre pasea por ella en el navegador, sin instalar nada.
 - **Laboratorio** en el menú: deslizadores de atmósfera extra y de aspecto, mejoras del robot y el escudo original, para probar el
   riesgo principal del diseño. Cada partida guarda sus unidades por minuto.
 
@@ -63,11 +64,23 @@ y abre la dirección desde el móvil. En el ordenador se juega con el ratón.
 El juego se puede instalar desde el navegador y funciona sin conexión. Hace falta servirlo por HTTPS.
 
 ```sh
-node tools/empaquetar.js   # pone al día sw.js y crea dist/renacer-web.zip, listo para subir a cualquier alojamiento
+node tools/empaquetar.js   # pone al día sw.js y crea dist/renacer-web.zip, la web que se sube al alojamiento
 node tools/iconos.js       # solo si cambia el dibujo del icono (necesita Playwright)
 ```
 
 Hay que ejecutar `empaquetar.js` antes de cada versión: si no, quien ya lo tenga instalado seguirá con la anterior.
+
+### Ponerlo en un alojamiento
+
+Son archivos sueltos: no hacen falta base de datos, PHP ni Node. Sí hacen falta tres cosas: poder subir una carpeta, `https://` y una dirección
+que no vaya a cambiar, porque los enlaces de las ciudades la llevan dentro.
+
+1. Descomprime `dist/renacer-web.zip` en la carpeta pública (suele llamarse `public_html`): queda en `https://tudominio/renacer/`.
+2. Pon esa dirección, acabada en `/`, en `R.SITE` (`js/enlace.js`) y ejecuta `node tools/empaquetar.js` otra vez. Así la app también ofrece el enlace y los
+   chats enseñan la imagen del juego (`icons/vista.jpg`, que dibuja `tools/vista.js`).
+3. Para actualizar, sube la carpeta nueva encima de la anterior.
+
+La web no es igual que la app: se visitan todas las ciudades, pero solo se juega a la Ciudad de piedra, y no está el Laboratorio.
 
 ## App de Android
 
@@ -139,6 +152,7 @@ js/diario.js    lo que ha pasado en la ciudad y qué recuerdo pinta cada mural
 js/murales.js   los dibujos: murales, retratos de los vecinos y banderas
 js/gente.js     los vecinos y lo que opinan; el nombre, el lema y el carácter de la ciudad
 js/postal.js    la postal, el vídeo y cómo se comparten
+js/enlace.js    el enlace para visitar una ciudad y la dirección pública del juego
 js/region.js    lo que une las ciudades: terreno, aleaciones, trenes, grandes obras y drones
 js/migrate.js   convierte las partidas de versiones anteriores
 js/guide.js     el tutorial guiado: oscurece la pantalla y señala lo que hay que tocar
