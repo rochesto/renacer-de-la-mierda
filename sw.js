@@ -1,6 +1,6 @@
 // Generado por tools/empaquetar.js: no lo edites a mano.
 // Guarda el juego entero en el dispositivo. Una versión nueva se descarga aparte y entra cuando el jugador lo pide.
-const CACHE = 'renacer-720312968e';
+const CACHE = 'renacer-531db414ca';
 const FILES = [
   "index.html",
   "manifest.webmanifest",
@@ -12,6 +12,7 @@ const FILES = [
   "js/city.js",
   "js/diario.js",
   "js/ending.js",
+  "js/enlace.js",
   "js/fusion.js",
   "js/fx.js",
   "js/gente.js",
@@ -49,7 +50,7 @@ self.addEventListener('activate', (e) => e.waitUntil(caches.keys()
   .then((ks) => Promise.all(ks.filter((k) => k.startsWith('renacer-') && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('message', (e) => { if (e.data === 'actualizar') self.skipWaiting(); });
 self.addEventListener('fetch', (e) => {
-  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
-  const page = e.request.mode === 'navigate';
+  const url = new URL(e.request.url); if (e.request.method !== 'GET' || url.origin !== location.origin) return;
+  const home = new URL('./', location).pathname, page = e.request.mode === 'navigate' && (url.pathname === home || url.pathname === home + 'index.html'); // otras páginas de la carpeta, como la de privacidad, van aparte
   e.respondWith(caches.open(CACHE).then((c) => c.match(page ? 'index.html' : e.request, { ignoreSearch: true })).then((r) => r || fetch(e.request)));
 });

@@ -154,6 +154,7 @@
     ola: (p, x, y) => { for (const [k, c] of [[-4, 0xffffff], [0, 0x8ce4f4], [4, 0xffffff]]) p.shape(x - 8, y + k - 3, x + 8, y + k + 3, (a, b) => Math.abs(a - x) < 7 && Math.abs(b - y - k - 1.4 * Math.sin((a - x) * 0.9)) < 1.1, c, INK); },
   };
   R.flagOk = (f) => !!(f && BG[f.b] && SYM[f.s] && Array.isArray(f.c) && f.c.length === 3 && f.c.every((n) => Number.isInteger(n) && n >= 0 && n <= 0xffffff));
+  R.FLAG = { bg: Object.keys(BG), sym: Object.keys(SYM) };
   const flags = new Map();
   // la bandera en su mástil: 51 × 48 píxeles lógicos
   R.flagImage = (f) => {
