@@ -47,7 +47,7 @@
         <div id="mode-list"></div>
         <p id="mode-text" class="small"></p>
       </div>
-      <button id="btn-logros" class="ghost mini"></button>
+      <div class="actions"><button id="btn-historia" class="ghost mini"></button><button id="btn-logros" class="ghost mini"></button></div>
       <details id="recs" class="hidden"><summary id="recs-now"></summary><p id="recs-arm" class="small hidden"></p><table id="recs-all"></table></details>
       <div class="actions">
         <button id="btn-music" class="ghost mini"></button>
@@ -216,6 +216,25 @@
       <p id="f-end" class="small">FIN. Gracias por jugar. Puedes volver a cualquier ciudad y seguir.</p>
     </section>
 
+    <section id="cuento" class="screen hidden">
+      <canvas id="q-canvas" width="360" height="300" aria-hidden="true"></canvas>
+      <div id="q-page">
+        <p id="q-where"></p>
+        <h2 id="q-title"></h2>
+        <div id="q-text" aria-live="polite"></div>
+      </div>
+      <div id="q-dots" aria-hidden="true"></div>
+      <div class="actions"><button id="q-skip" class="ghost">Saltar</button><button id="q-next">Seguir</button></div>
+    </section>
+
+    <section id="historia" class="screen hidden">
+      <h2>HISTORIA</h2>
+      <p id="h-lore" class="lore"></p>
+      <button id="h-all" class="big"></button>
+      <div id="h-list"></div>
+      <button id="h-ok" class="ghost">Volver</button>
+    </section>
+
     <section id="novedades" class="screen hidden">
       <h2 id="n-title"></h2>
       <p id="n-lore" class="lore"></p>
@@ -320,6 +339,7 @@
   <script src="js/murales.js"></script>
   <script src="js/gente.js"></script>
   <script src="js/diario.js"></script>
+  <script src="js/cuento.js"></script>
   <script src="js/postal.js"></script>
   <script src="js/enlace.js"></script>
   <script src="js/robot.js"></script>

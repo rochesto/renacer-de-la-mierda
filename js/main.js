@@ -25,7 +25,7 @@
     for (const m of ALL_MATS) if (typeof save.stock[m] !== 'number') save.stock[m] = 0;
     // una ciudad que empieza de cero estrena mapa (js/mapa.js); las empezadas conservan el suyo
     if (!save.city || (!save.runs && !save.city.seed && !(save.city.buildings || []).length)) save.city = Object.assign({}, save.city, { seed: R.newSeed(R.CITIES[save.at] ? save.at : 'piedra') });
-    R.migrate(save); }
+    R.migrate(save); R.tale.fix(save); }
   // las partidas de antes se convierten: se guarda una copia de cómo estaban
   if (save.runs && save.map !== 8) try { localStorage.setItem(SAVE_KEY + (save.map === 7 ? '.reglas' : save.map === 6 ? '.energia' : save.map === 5 ? '.conectadas' : save.map === 4 ? '.casa' : save.map === 3 ? '.manzanas' : save.map === 2 ? '.vetas' : '.taller'), localStorage.getItem(SAVE_KEY)); } catch (e) { /* sin almacenamiento */ }
   fixSave();
@@ -110,7 +110,7 @@
   let state = 'title';
   const onMap = () => state === 'ciudad' || state === 'visita'; // el mapa de una ciudad, la tuya o la de otra persona
   let game = null;
-  const SCREENS = ['title', 'results', 'taller', 'gesture', 'ciudad', 'final', 'novedades', 'pausa', 'logros', 'trial', 'datos', 'album', 'nombre', 'pelicula', 'visita'];
+  const SCREENS = ['title', 'results', 'taller', 'gesture', 'ciudad', 'final', 'novedades', 'pausa', 'logros', 'trial', 'datos', 'album', 'nombre', 'pelicula', 'visita', 'cuento', 'historia'];
   // mejoras del robot: las compradas y, para probar, las del Laboratorio
   function activeUpgrades() {
     const out = {};
@@ -161,7 +161,7 @@
   // el rótulo de misión completa. Espera a que acabe el tutorial y no sale en mitad de la lluvia; varias a la vez van juntas
   let feats = [], featT = 0;
   function showFeat() {
-    if (!(feats.length || wins.length) || ['rain', 'logros', 'album', 'nombre', 'pelicula', 'visita'].includes(state) || !$('logro').classList.contains('hidden') || $('app').classList.contains('guided')) return;
+    if (!(feats.length || wins.length) || ['rain', 'logros', 'album', 'nombre', 'pelicula', 'visita', 'cuento', 'historia'].includes(state) || !$('logro').classList.contains('hidden') || $('app').classList.contains('guided')) return;
     if (!feats.length) return showWins();
     const l = feats.splice(0), m = story.mission, box = $('logro');
     box.classList.remove('win');
@@ -259,6 +259,75 @@
     R.audio.play('end');
   }
 
+  // ---------- la historia (js/cuento.js) ----------
+  // un capítulo sale al ir de una pantalla a otra, nunca en la lluvia ni en el tutorial. Al acabar se sigue adonde se iba
+  let reading = null; // { list: los capítulos, i, page, t, next, auto: ha salido solo }
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  function taleTurn(next) {
+    if (inLesson()) return false;
+    if (save.tale.hello) { save.tale.hello = false; persist(); showTales(next); return true; } // una partida de antes de que se contara
+    const t = R.tale.next(save); if (!t) return false;
+    readTales([t], next, true); return true;
+  }
+  function readTales(list, next, auto) { state = 'cuento'; reading = { list, i: 0, page: 0, t: 0, next, auto }; hideFeat(); showOnly('cuento'); tellPage(); }
+  function tellPage() {
+    const t = reading.list[reading.i], [art, text] = t.pages[reading.page], last = reading.page === t.pages.length - 1, more = last && reading.i < reading.list.length - 1;
+    $('q-where').textContent = `${R.CITIES[t.at].short} · Capítulo ${R.TALES.indexOf(t) + 1}`;
+    $('q-title').textContent = R.tale.say(save, t.title);
+    $('q-text').innerHTML = R.tale.say(save, text).split('\n').map((l) => `<p>${esc(l)}</p>`).join('');
+    $('q-dots').innerHTML = t.pages.map((_, i) => `<i${i === reading.page ? ' class="on"' : ''}></i>`).join('');
+    $('q-next').textContent = more ? 'Siguiente' : last ? (reading.auto ? 'Continuar' : 'Cerrar') : 'Seguir';
+    $('q-skip').textContent = reading.auto ? 'Saltar' : 'Cerrar'; $('q-skip').classList.toggle('hidden', last && !more);
+    R.taleDraw($('q-canvas'), save, art, calm.matches ? -1 : reading.t);
+    $('q-page').style.animation = 'none'; void $('q-page').offsetWidth; $('q-page').style.animation = '';
+    $('cuento').scrollTop = 0; $('q-next').focus({ preventScroll: true });
+  }
+  function turnPage(n) {
+    const t = reading.list[reading.i]; R.audio.play(n > 0 ? 'catch' : 'shield');
+    if (t.pages[reading.page + n]) { reading.page += n; return tellPage(); }
+    R.tale.read(save, t);
+    if (n > 0 && reading.list[reading.i + 1]) { reading.i++; reading.page = 0; persist(); return tellPage(); }
+    endTale();
+  }
+  function endTale() {
+    const { list, i, next, auto } = reading;
+    if (auto) { R.tale.read(save, list[i]); save.tale.run = save.runs; } // también si se salta: se puede leer luego en el menú
+    reading = null; persist(); refreshTales(); next();
+  }
+  function updateTale(dt) { if (!reading || calm.matches) return; reading.t += dt; R.taleDraw($('q-canvas'), save, reading.list[reading.i].pages[reading.page][0], reading.t); }
+  $('q-next').addEventListener('click', () => turnPage(1));
+  $('q-canvas').addEventListener('click', () => turnPage(1));
+  $('q-skip').addEventListener('click', () => { R.audio.play('shield'); endTale(); });
+  function refreshTales() {
+    const all = R.tale.list().length, n = R.tale.open(save).length, u = R.tale.unread(save).length, b = $('btn-historia');
+    b.classList.toggle('hidden', !save.tale.seen.length && !save.tale.miss.length); b.textContent = `Historia: ${n} de ${all}${u ? ` · ${u} sin leer` : ''}`;
+  }
+  // todos los capítulos, para volver a leerlos. next: adónde se iba, si ha salido sola
+  function showTales(next) {
+    state = 'historia'; hideFeat();
+    const open = R.tale.open(save), unread = R.tale.unread(save), back = () => showTales(next), all = R.tale.list();
+    $('h-lore').textContent = next ? 'Ahora el juego va contando su historia. Esto es lo que ya ha pasado en tu partida.' : open.length === all.length ? `Los ${all.length} capítulos.` : `${open.length} de ${all.length} capítulos. Los demás llegan al avanzar.`;
+    const list = unread.length ? unread : open;
+    $('h-all').textContent = unread.length && unread.length < open.length ? `Leer lo que falta: ${unread.length}` : 'Leer desde el principio';
+    $('h-all').onclick = () => { R.audio.play('catch'); readTales(list, back); };
+    $('h-ok').textContent = next ? 'Seguir jugando' : 'Volver'; $('h-ok').onclick = () => { R.audio.play('shield'); (next || showTitle)(); };
+    $('h-list').innerHTML = '';
+    for (const at of Object.keys(R.CITIES)) {
+      const l = all.filter((t) => t.at === at); if (!l.length) continue;
+      const h = document.createElement('h3'); h.textContent = l.some((t) => open.includes(t)) ? R.CITIES[at].name : 'Más adelante'; $('h-list').appendChild(h);
+      if (h.textContent === 'Más adelante') { const p = document.createElement('p'); p.className = 'small'; p.textContent = 'Aún queda viaje.'; $('h-list').appendChild(p); break; }
+      for (const t of l) {
+        const el = document.createElement('button'), is = open.includes(t); el.className = 'chap'; el.disabled = !is;
+        el.innerHTML = `<canvas width="120" height="100"></canvas><span><b>${R.TALES.indexOf(t) + 1}. ${is ? esc(R.tale.say(save, t.title)) : '· · ·'}</b>${!is ? 'Todavía no ha pasado' : unread.includes(t) ? '<em>Sin leer</em>' : ''}</span>`;
+        if (is) { const c = el.firstChild.getContext('2d'); c.imageSmoothingEnabled = true; c.drawImage(R.talePicture(save, t.pages[0][0]), 0, 0, 120, 100); el.addEventListener('click', () => { R.audio.play('catch'); readTales([t], back); }); }
+        $('h-list').appendChild(el);
+      }
+    }
+    if (R.WEB) $('h-list').insertAdjacentHTML('beforeend', '<p class="small">La historia sigue en la app, en otras cuatro ciudades.</p>');
+    showOnly('historia'); $('historia').scrollTop = 0;
+  }
+  $('btn-historia').addEventListener('click', () => { R.audio.init(); R.audio.play('shield'); showTales(); });
+
   // ---------- métricas (js/metricas.js) ----------
   // las partidas de prueba no cuentan: ensuciarían los datos
   function measure(name, more) { if (!mine) R.metrics.log(name, Object.assign({ ciudad: save.at || 'piedra' }, more)); }
@@ -286,6 +355,7 @@
 
   function startRain() {
     R.audio.init();
+    if (taleTurn(startRain)) return;
     if (finalPending()) return showFinal();
     if (newsPending()) return showNews(startRain);
     if (story.firstRain && !save.runs) measure('tutorial_inicio');
@@ -368,7 +438,7 @@
     if (R.metrics.pending) return showData();
     state = 'title';
     showOnly('title');
-    refreshStock(); refreshTest(); refreshPiece(); refreshArm(); refreshRecord(); checkWins(); refreshWins(); refreshArms();
+    refreshStock(); refreshTest(); refreshPiece(); refreshArm(); refreshRecord(); checkWins(); refreshWins(); refreshTales(); refreshArms();
     refreshCycles();
     startDemo();
   }
@@ -564,6 +634,7 @@
 
   function showCity() {
     R.audio.init();
+    if (taleTurn(showCity)) return;
     if (finalPending()) return showFinal();
     if (newsPending()) return showNews(showCity);
     state = 'ciudad';
@@ -1267,7 +1338,7 @@
     save = s; fixSave(); fusion = new R.Fusion(save); city = new R.City(save); plant = new R.Plant(save, city);
     clearTable(); tab = 'mesa';
     story = new R.Story(save, city); track(); meet(); justDone = []; missionKey = ''; feats = []; wins = []; hideFeat(); cycleT = -1; refreshCycles();
-    buildRobot(); persist(); refreshStock(); refreshTest(); refreshPiece(); refreshArm(); refreshRecord(); refreshWins(); startDemo();
+    buildRobot(); persist(); refreshStock(); refreshTest(); refreshPiece(); refreshArm(); refreshRecord(); refreshWins(); refreshTales(); startDemo();
   }
 
   // ---------- pasar la partida: un código de texto que se copia y se pega ----------
@@ -1336,6 +1407,7 @@
         : [['huerto', o, o + 1], ['vivienda', 2, 4], ['horno', 3, 4], ['planta', 2, 5], ['escuela', 3, 5], ['vivienda', 4, 3], ['fusor', 5, 3], ['vivienda', 4, 2], ['planta', 5, 2]]);
       s.cities[p] = { story: { step: R.MISSIONS[p].length, made: {}, seen: true }, city: { atm: 25, humans: { ingeniero: 5, agricultor: 5, artista: 4 }, buildings: at.map(([type, c, r]) => Object.assign({ type, c, r, state: 'ok' }, R.BUILDINGS[type].machine ? { lvl: 2 } : {})) } };
     }
+    R.tale.fix(s); s.tale = { seen: R.tale.open(s).filter((t) => t.at !== id).map((t) => t.id), miss: [], run: -1, hello: false }; // lo de las ciudades anteriores ya se ha contado
     if (n) {
       R.powerUp(s);
       Object.assign(s.stock, { grava: 60, hierro: 12, niquel: 10, bloque: 30, acero: 16, aguaL: 60, oxigeno: 35, armado: 4 });
@@ -1612,6 +1684,7 @@
 
   function showTaller(where) {
     R.audio.init();
+    if (taleTurn(() => showTaller(where))) return;
     if (finalPending()) return showFinal();
     state = 'taller';
     R.setPaint(gifts()); R.setLook(lookNow()); // el robot de la sala
@@ -1778,7 +1851,7 @@
     if (plant.update(dt)) persist();
     saveT += dt;
     if (saveT > 2) { saveT = 0; if (plant.list.some((b) => b.on)) persist(); }
-    if (game && state !== 'taller' && state !== 'gesture' && !onMap() && state !== 'final') {
+    if (game && state !== 'taller' && state !== 'gesture' && !onMap() && state !== 'final' && state !== 'cuento') {
       if (countT > 0) countT -= dt;
       else if (state !== 'results' && state !== 'pausa') game.update(dt);
       ctx.setTransform(R.PX, 0, 0, R.PX, 0, 0);
@@ -1791,6 +1864,7 @@
     if (state === 'ciudad') { view.update(dt); ctx.setTransform(R.PX, 0, 0, R.PX, 0, 0); ctx.imageSmoothingEnabled = false; view.draw(ctx); refreshCity(); refreshMachine(now / 1000); }
     if (state === 'visita') { view.update(dt); ctx.setTransform(R.PX, 0, 0, R.PX, 0, 0); ctx.imageSmoothingEnabled = false; view.draw(ctx); }
     if (state === 'final' && ending) ending(dt);
+    if (state === 'cuento') updateTale(dt);
     if (state === 'taller') updateTaller(now / 1000);
     refreshGuide();
     if (state === 'gesture') updateGesture(dt);
@@ -1810,7 +1884,7 @@
   refreshTest();
   refreshPiece(); refreshArm();
   refreshCycles();
-  refreshMissions(); checkWins(); refreshWins(); refreshArms();
+  refreshMissions(); checkWins(); refreshWins(); refreshTales(); refreshArms();
   R.metrics.start(() => { refreshData(); if (state === 'title' && R.metrics.pending) showData(); });
   openLink();
   requestAnimationFrame(frame);
@@ -1821,6 +1895,7 @@
     if (state === 'title' || (state === 'datos' && R.metrics.pending)) return false;
     if (state === 'gesture') $('g-close').click();
     else if (state === 'novedades') $('n-ok').click();
+    else if (state === 'cuento') { if (reading.page) turnPage(-1); else $('q-skip').click(); }
     else if (state === 'nombre') $('b-back').click();
     else if (state === 'pelicula') $('v-ok').click();
     else if (state === 'album') $('a-ok').click();

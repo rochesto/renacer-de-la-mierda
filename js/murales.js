@@ -47,6 +47,7 @@
     if (o.hat === 'paja') { p.shape(x - 3.4, y - 27, x + 3.4, y - 22, (a, b) => Math.abs(a - x) < 3.2 && b > y - 26.4 && b < y - 22.4, 0xf0d080, INK); p.plate(x - 7, y - 23.4, 14, 1.6, 0xd8a850, 0, INK, 0.5); }
     if (o.hat === 'boina') { p.ball(x - 0.6, y - 24.4, 5.2, 2.2, 0x8c3cc8, 0, INK); p.rect(x - 1, y - 27.5, 0.8, 1.4, INK); }
   }
+  R.art.person = person; // también sale en la historia (js/cuento.js)
   // retrato de un vecino: de cintura para arriba, 18 × 20
   const faces = new Map();
   R.portrait = (look) => { const id = JSON.stringify(look); if (!faces.has(id)) { if (faces.size > 150) faces.clear(); const p = new Px(18, 20, 9, 30); person(p, 0, 0, look); faces.set(id, p.canvas()); } return faces.get(id); };
