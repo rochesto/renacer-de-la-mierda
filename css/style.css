@@ -502,3 +502,27 @@ h3 { margin: 0; font-size: 17px; color: var(--title); }
 .i-head h2 { margin: 0; font-size: 20px; line-height: 1.1; } .i-head p { margin: 2px 0 0; font-size: 13px; line-height: 1.25; } #i-sum { opacity: 0.85; }
 #visita .c-panel { max-height: 52%; } #i-go { flex: none; width: 100%; } #i-card .quote { margin: 6px 0 0; } #i-card .small { margin: 0; } .i-what { color: var(--title); }
 #link-bad { max-width: 320px; }
+
+/* ---------- la historia ---------- */
+#cuento { gap: 10px; padding: 16px 16px 18px; }
+#q-canvas { width: min(100%, 360px, calc(var(--h) * 0.5 * 1.2)); flex: none; image-rendering: pixelated; border: 2px solid var(--edge); box-shadow: 0 0 0 3px var(--hi), 0 0 0 5px var(--edge); margin: 5px; cursor: pointer; }
+#q-page { width: 100%; max-width: 340px; animation: q-in 0.35s ease-out; }
+#q-where { margin: 0; font-size: 12px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--title); }
+#q-title { font-size: 21px; margin: 2px 0 8px; }
+#q-text { min-height: 132px; text-align: left; font-size: 16px; line-height: 1.42; }
+#q-text p { margin: 0 0 6px; }
+#q-dots { display: flex; gap: 8px; }
+#q-dots i { width: 8px; height: 8px; background: var(--well); border: 2px solid var(--edge); }
+#q-dots i.on { background: var(--accent); border-color: var(--accentd); }
+#cuento .actions button { min-width: 116px; min-height: 44px; }
+@keyframes q-in { from { opacity: 0; transform: translateY(6px); } }
+@media (prefers-reduced-motion: reduce) { #q-page { animation: none; } }
+@media (max-height: 600px) { #q-text { font-size: 15px; min-height: 126px; } #cuento { gap: 7px; padding-top: 8px; } #q-canvas { width: min(100%, calc(var(--h) * 0.42 * 1.2)); } }
+#historia { justify-content: flex-start; }
+#h-list { display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: 340px; text-align: left; }
+#h-list h3 { margin: 8px 0 0; font-size: 15px; color: var(--title); }
+.chap { display: flex; align-items: center; gap: 10px; width: 100%; padding: 6px; text-align: left; font-weight: 500; font-size: 12px; background: var(--card); border: 2px solid var(--edge); box-shadow: none; }
+.chap canvas { width: 72px; height: 60px; flex: none; background: var(--well); border: 1px solid var(--edge); }
+.chap b { display: block; font-size: 14px; color: var(--ink); }
+.chap em { font-style: normal; font-weight: 700; color: var(--title); }
+.chap:disabled { border-style: dashed; }

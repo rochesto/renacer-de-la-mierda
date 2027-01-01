@@ -464,6 +464,25 @@ es lo que has hecho.
   Es una puerta de entrada, no una protección: el código de las demás ciudades también se descarga.
 - Pendiente: la dirección pública (`R.SITE`, vacía). Hasta entonces la app no ofrece el enlace; la web usa la suya. Que el enlace abra la app instalada necesita la firma definitiva.
 
+### 3.3 bis La historia ← *jugable en el prototipo*
+
+`js/cuento.js`. 24 capítulos de dos o tres páginas, cada una con su dibujo y unas pocas frases. Salen al ir de una pantalla a otra, nunca en la lluvia ni
+en el tutorial, y como mucho uno por lluvia, salvo las llegadas y lo que va pegado a un final. Se pueden saltar y releer en el menú, en «Historia».
+
+| Dónde | Qué se cuenta |
+|---|---|
+| Piedra (6) | Un robot despierta sin memoria, con tres palabras: «Haz que vuelvan». Enciende una luz, alguien la ve desde arriba y baja. Le falta un día: el último de la guerra. |
+| Desierto (4) | Un muro enterrado y una historia vieja: antes de la guerra, un robot como él enseñó a plantar. |
+| Helada (4) | El archivo de las máquinas. Falta la grabación del último día, y se la llevó él. |
+| Costa (4) | De aquí salieron las naves. Y la lluvia no es natural: las piedras van en fila, desde la Capital. |
+| Capital (6) | La orden de lanzar piedras la firmó él, para que nadie siguiera a los humanos que salvó. Lo que sube, baja. Después se borró la memoria. Da la orden que faltaba y, al final, pinta una pared. |
+
+- El primer humano que llega a Piedra es un personaje, con el nombre y la cara que tiene en cada partida. Los textos no dicen si es hombre o mujer.
+- Un capítulo se abre al pasar la misión que le toca, también si se deja para luego: por eso ningún texto da por hecho que se haya construido algo.
+- Justo antes de un final se cuentan los que falten de esa ciudad. Después del monumento hay un epílogo.
+- Una partida empezada antes de esta versión no los ve todos de golpe: se le ofrecen una vez, y siguen en el menú.
+- La web cuenta los seis de Piedra.
+
 ### 3.4 Daño al pueblo ← *jugable en el prototipo*
 
 Durante la lluvia el pueblo se ve detrás del robot, en las mismas columnas que en la

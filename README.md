@@ -149,6 +149,7 @@ js/blocks.js    las manzanas: qué color tiene cada edificio y cuánta gente atr
 js/net.js       las manzanas conectadas: cadenas, energía, manos, humo y fábricas grandes
 js/mapa.js      el mapa de cada partida, a partir de un número. Cambiarlo cambia las ciudades ya empezadas
 js/diario.js    lo que ha pasado en la ciudad y qué recuerdo pinta cada mural
+js/cuento.js    la historia: textos, dibujos y qué capítulo toca
 js/murales.js   los dibujos: murales, retratos de los vecinos y banderas
 js/gente.js     los vecinos y lo que opinan; el nombre, el lema y el carácter de la ciudad
 js/postal.js    la postal, el vídeo y cómo se comparten
