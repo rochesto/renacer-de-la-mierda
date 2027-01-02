@@ -4,7 +4,9 @@
 (function () {
   const R = (window.R = window.R || {});
   const { Px, mix } = R.art, K = R.PX, INK = 0x2a3142;
-  const SKIN = [0xfcdcc0, 0xf8ccac, 0xecb890, 0xcc9064, 0xa06c48, 0x7c5038], HAIR = [0x3c2c3c, 0x6c4430, 0xa45c34, 0xd87434, 0xf0c058, 0xc8d0dc, 0xec80b4, 0x5c9cdc], COAT = { ingeniero: 0x4c98e4, agricultor: 0x58b468, artista: 0xb474e4 }, SCARF = [0, 0xffc848, 0xf46874, 0x54ccbc];
+  const SKIN = [0xfcdcc0, 0xf8ccac, 0xecb890, 0xcc9064, 0xa06c48, 0x7c5038], HAIR = [0x3c2c3c, 0x6c4430, 0xa45c34, 0xd87434, 0xf0c058, 0xc8d0dc, 0xec80b4, 0x5c9cdc], COAT = { ingeniero: 0x4c98e4, agricultor: 0x58b468, artista: 0xb474e4 }, SCARF = [0, 0xffc848, 0xf46874, 0x54ccbc, 0xa47cec, 0xf4f0e4];
+  const COATS = [0x4c98e4, 0x58b468, 0xb474e4, 0xf06c6c, 0xf49c44, 0x44c0c4, 0xf088b8, 0x6c7890]; // los que se pueden elegir (js/gente.js); los tres primeros son los de cada oficio
+  R.TINTS = { s: SKIN, h: HAIR, scarf: SCARF, coat: COATS };
   const dark = (c, k) => mix(c, 0x281c48, k), pale = (c, k) => mix(c, 0xffffff, k), ramp = (c) => [dark(c, 0.34), dark(c, 0.14), c, pale(c, 0.22), pale(c, 0.46)];
   const SIZE = 0.73; // lo que miden paseando, junto a los edificios y el robot
   const W = 24, H = 25, OX = 12, OY = 23.5; // lo que mide el dibujo y dónde caen los pies, en píxeles lógicos
@@ -31,18 +33,20 @@
   function draw(L, pose, f, S) {
     const p = new Px(W * S, H * S, OX * S, OY * S), e = 1 / K / S, walk = typeof pose === 'number', bob = walk && pose % 2 ? -0.5 : 0, side = f || 1;
     const { at, rr, el, part, box, ball, rect } = kit(p, S);
-    const skin = ramp(SKIN[L.s]), hair = ramp(HAIR[L.h]), coat = ramp(COAT[L.kind]), pant = ramp(0x4c5c94), shoe = ramp(0x8c5840);
+    const skin = ramp(SKIN[L.s]), hair = ramp(HAIR[L.h]), coat = ramp(L.coat === undefined ? COAT[L.kind] : COATS[L.coat]), wear = L.wear || L.kind, veil = L.hat === 'panuelo', bald = L.cut === 'calvo', curly = L.cut === 'rizo' && !veil, VEIL = ramp(0x5cb8c8), pant = ramp(0x4c5c94), shoe = ramp(0x8c5840);
     const face = f * 0.9, y0 = bob;
 
     // ---------- lo que queda detrás ----------
-    if (L.long) box(-5.2 - f * 0.5, -15.6 + y0, 10.4, 9.4, 3, hair.slice(0, 4));
-    if (L.bun) ball(L.hat ? -f * 4.6 || 4.4 : -f * 1.6, (L.hat ? -10.4 : -19) + y0, 2, 1.9, hair);
+    if (veil) { box(-5.1 - f * 0.2, -18.5 + y0, 10.2, 11.6, 4.4, VEIL.slice(0, 4)); }
+    if (curly) for (const [a, b, r] of L.hat ? [[-4.6, -12.6, 2.6], [4.6, -12.6, 2.6], [-4.2, -10.4, 2], [4.2, -10.4, 2]] : [[-4.6, -12, 2.5], [4.6, -12, 2.5], [-5, -14.8, 2.7], [5, -14.8, 2.7], [-3.4, -17.6, 2.7], [3.4, -17.6, 2.7], [0, -18.5, 2.7]]) ball(a - f * 0.5, b + y0, r, r * 0.95, hair.slice(0, 4));
+    if (L.long && !veil) box(-5.2 - f * 0.5, -15.6 + y0, 10.4, 9.4, 3, hair.slice(0, 4));
+    if (L.bun && !veil) ball(L.hat ? -f * 4.6 || 4.4 : -f * 1.6, (L.hat ? -10.4 : -19) + y0, 2, 1.9, hair);
     // ---------- piernas ----------
     const legs = { 0: [[-2.9, 0], [2.9, 0]], 1: [[-1.5, 1], [1.5, 0]], 2: [[2.9, 0], [-2.9, 0]], 3: [[-1.5, 0], [1.5, 1]] }[walk ? pose : 'x'] || [[-1.7, 0], [1.7, 0]];
     for (const [x, up] of legs) { const s = walk ? x * 0.62 : x; part(Math.min(s, x) - 1.2, -4.6 - up + y0, Math.abs(x - s) + 2.4, 4 - y0, (a, b) => { const k = Math.max(0, Math.min(1, (b + 4.6 + up - y0) / 4)); return Math.abs(a - (s + (x - s) * k)) < 1.1 && b >= -4.6 - up + y0 && b < -0.8 - up; }, pant); box(x - 1.3 + f * 0.35, -1.5 - up, 2.8, 1.5, 0.6, shoe); }
     // ---------- brazos ----------
     const arm = (x, y, w, h, hx, hy) => { box(x, y + y0, w, h, 0.9, coat); ball(hx, hy + y0, 1.05, 1.05, skin); };
-    const load = walk || pose === 'quieto' ? (L.s * 7 + L.h * 3 + (L.long ? 1 : 0)) % 3 === 0 : false, box1 = load && L.kind === 'agricultor', sw = walk ? [1, 0, -1, 0][pose] : 0;
+    const load = !L.own && (walk || pose === 'quieto') ? (L.s * 7 + L.h * 3 + (L.long ? 1 : 0)) % 3 === 0 : false, box1 = load && L.kind === 'agricultor', sw = walk ? [1, 0, -1, 0][pose] : 0;
     let UP = null; // el brazo en alto va por delante de la cabeza
     for (const s of [-1, 1]) {
       if (box1) continue; const mine = s === side;
@@ -52,17 +56,21 @@
     }
     // ---------- cuerpo ----------
     const body = rr(-3.7, -9.6 + y0, 7.4, 6, 1.7); part(-3.7, -9.6 + y0, 7.4, 6, body, coat); const on = (x, y, w, h, c) => at(x, y + y0, x + w, y + h + y0, (a, b) => body(a, b) && a >= x && a < x + w && b >= y + y0 && b < y + h + y0, c);
-    if (L.kind === 'ingeniero') { on(-2.9, -9.6, 1.4, 6, 0xffa83c); on(1.5, -9.6, 1.4, 6, 0xffa83c); on(-3.7, -6.6, 7.4, 1, 0xfff4c0); } // chaleco de obra
-    if (L.kind === 'agricultor') { on(-2.4, -7.6, 4.8, 4, 0x5474b8); on(-2.4, -7.6, 4.8, 0.5, 0x84a0dc); on(-2.4, -9.6, 1, 2, 0x5474b8); on(1.4, -9.6, 1, 2, 0x5474b8); on(-0.9, -6.3, 1.8, 1.3, 0x40588c); } // peto
-    if (L.kind === 'artista') { on(-2.4, -7.9, 4.8, 4.3, 0xfcf0dc); on(-1.7, -6.9, 1, 1, 0xf46874); on(0.4, -6.1, 1, 1, 0x48b8e8); on(-0.8, -5.2, 1, 1, 0xffc848); } // delantal con manchas
+    if (wear === 'ingeniero') { on(-2.9, -9.6, 1.4, 6, 0xffa83c); on(1.5, -9.6, 1.4, 6, 0xffa83c); on(-3.7, -6.6, 7.4, 1, 0xfff4c0); } // chaleco de obra
+    if (wear === 'agricultor') { on(-2.4, -7.6, 4.8, 4, 0x5474b8); on(-2.4, -7.6, 4.8, 0.5, 0x84a0dc); on(-2.4, -9.6, 1, 2, 0x5474b8); on(1.4, -9.6, 1, 2, 0x5474b8); on(-0.9, -6.3, 1.8, 1.3, 0x40588c); } // peto
+    if (wear === 'artista') { on(-2.4, -7.9, 4.8, 4.3, 0xfcf0dc); on(-1.7, -6.9, 1, 1, 0xf46874); on(0.4, -6.1, 1, 1, 0x48b8e8); on(-0.8, -5.2, 1, 1, 0xffc848); } // delantal con manchas
+    if (wear === 'liso') { on(-0.25, -9.6, 0.5, 6, coat[0]); for (const b of [-8.2, -6.6, -5]) on(0.6, b, 0.6, 0.6, 0xfff4d8); on(-3.7, -4.4, 7.4, 0.8, coat[1]); } // abrigo con botones
     if (L.scarf) { box(-3.5, -10.3 + y0, 7, 1.9, 0.9, ramp(SCARF[L.scarf])); box(-side * 2.6 - 0.8, -8.9 + y0, 1.6, 2.8, 0.5, ramp(SCARF[L.scarf])); }
     // ---------- cabeza ----------
-    if (!L.long) for (const s of [-1, 1]) if (s !== f) ball(s * 4.6, -12.7 + y0, 0.9, 1.1, skin);
+    if (!L.long && !veil && !curly) for (const s of [-1, 1]) if (s !== f) ball(s * 4.6, -12.7 + y0, 0.9, 1.1, skin);
     const hx = -4.6, hy = -18 + y0, head = rr(hx, hy, 9.2, 8.8, 3.9); part(hx, hy, 9.2, 8.8, head, skin);
-    if (!L.hat && !L.bun && !L.long) { const q = L.h % 2 ? 1 : -1; for (const [a, r] of [[0.3, 1.3], [1.9, 1]]) ball(q * a - f * 0.8, hy + 0.5, r, r * 0.9, hair.slice(0, 4)); } // mechones
+    if (curly && !L.hat) at(hx - 1, hy - 1, hx + 10.2, hy + 6, (a, b) => !head(a, b) && (head(a - e, b) || head(a + e, b) || head(a, b + e)), hair[1]); // el rizo sigue sin corte hasta la frente
+    if (!L.hat && !L.bun && !L.long && !L.cut) { const q = L.h % 2 ? 1 : -1; for (const [a, r] of [[0.3, 1.3], [1.9, 1]]) ball(q * a - f * 0.8, hy + 0.5, r, r * 0.9, hair.slice(0, 4)); } // mechones
     // pelo: el flequillo cae hacia un lado, y por detrás baja más
     const fringe = (a) => hy + 2.7 + (L.h % 2 ? 0.5 * Math.cos(a * 1.1) : a * f * -0.12 + 0.35 * Math.abs(a)) + (Math.abs(a - face) > 3.5 ? (L.beard ? 1 : L.long ? 6 : 2.7) : 0) + (f && a * f < -2.6 && !L.beard ? 1.6 : 0);
-    at(hx, hy, hx + 9.2, hy + 9, (a, b) => head(a, b) && b < fringe(a) + e * 1.01, mix(skin[0], hair[0], 0.45)); at(hx, hy, hx + 9.2, hy + 9, (a, b) => head(a, b) && b < fringe(a), (a, b) => (!head(a, b - e) || !head(a - e, b) ? hair[3] : b < hy + 1.9 && b > hy + 1.1 && a < face + 1 && a > face - 2.6 ? hair[4] : !head(a + e, b) ? hair[0] : hair[2]));
+    if (bald && !L.hat) at(hx, hy, hx + 9.2, hy + 4, (a, b) => head(a, b) && ((a + 1.6) / 1.7) ** 2 + ((b - hy - 1.5) / 0.7) ** 2 < 1, skin[4]);
+    else if (veil) { const open = el(face, hy + 5.5, 3.7, 3.6); at(hx, hy, hx + 9.2, hy + 9, (a, b) => head(a, b) && !open(a, b), (a, b) => (open(a, b - 1.01 * e) || open(a - 1.01 * e, b) || open(a + 1.01 * e, b) ? VEIL[1] : b < hy + 1.5 ? VEIL[3] : !head(a + e, b) ? VEIL[0] : VEIL[2])); }
+    else if (!bald) { at(hx, hy, hx + 9.2, hy + 9, (a, b) => head(a, b) && b < fringe(a) + e * 1.01, mix(skin[0], hair[0], 0.45)); at(hx, hy, hx + 9.2, hy + 9, (a, b) => head(a, b) && b < fringe(a), (a, b) => (curly && !L.hat ? hair[b < hy + 1.6 && Math.abs(a) < 2 ? 3 : 2] : !head(a, b - e) || !head(a - e, b) ? hair[3] : b < hy + 1.9 && b > hy + 1.1 && a < face + 1 && a > face - 2.6 ? hair[4] : !head(a + e, b) ? hair[0] : hair[2])); }
     // ---------- cara ----------
     if (L.beard) { const B = ramp(dark(HAIR[L.h], 0.22)), cut = (a) => hy + 6.5 - (Math.abs(a - face) < 1.2 ? 0 : 0.3); // solo la barbilla: con las mejillas tapadas parecía una capucha
       at(hx, hy + 4, hx + 9.2, hy + 9, (a, b) => head(a, b) && b > cut(a) && Math.abs(a - face) < 3.4, (a, b) => (!head(a, b + e) || !head(a + e, b) ? B[0] : b < cut(a) + 0.6 ? B[3] : B[2])); }
@@ -78,6 +86,8 @@
     if (L.hat === 'casco') { const C = ramp(0xffc83c); part(-5, hy - 1.4, 10, 4.4, (a, b) => el(0, hy + 3, 5, 4.4)(a, b) && b < hy + 2.6, C); box(-0.8 + f * 0.6, hy - 1.7, 1.6, 4, 0.7, C, false); box(-5.7 + f * 0.7, hy + 2.1, 11.4, 1.3, 0.6, C); }
     if (L.hat === 'paja') { const C = ramp(0xf0cc78); box(-3.5, hy - 1.7, 7, 4, 1.7, C); rect(-3.5, hy + 0.8, 7, 1, 0xd8584c); box(-6.9, hy + 1.7, 13.8, 1.5, 0.75, C); }
     if (L.hat === 'boina') { const C = ramp(0xe0505c); rect(-0.4 - f, hy - 1.9, 0.8, 1, 0x7c2c3c); ball(-f * 0.9 - (f ? 0 : 0.5), hy + 0.9, 5.3, 2.3, C); }
+    if (L.hat === 'lana') { const C = ramp(0xf07c5c); ball(0, hy - 1.6, 1.5, 1.4, ramp(0xfff0d8)); part(-4.9, hy - 1, 9.8, 4.4, (a, b) => el(0, hy + 3.2, 4.9, 4.2)(a, b) && b < hy + 2.4, C); box(-5.2, hy + 1.4, 10.4, 2, 0.8, ramp(0xfff0d8)); for (let a = -4; a <= 4; a += 2) rect(a - 0.25, hy + 1.8, 0.5, 1.2, 0xe0c8a8); }
+    if (L.hat === 'gorra') { const C = ramp(0x4c74d8), q = f || 1; part(-4.9, hy - 0.8, 9.8, 4.4, (a, b) => el(0, hy + 3.2, 4.9, 4)(a, b) && b < hy + 2.6, C); ball(0, hy - 0.7, 0.6, 0.5, ramp(0xfff0d8), false); rect(-0.9 + q * 0.6, hy + 0.4, 1.8, 1.4, 0xfff0d8); box(q > 0 ? -1.4 : -6.6, hy + 2, 8, 1.3, 0.6, C.slice(0, 4)); }
     if (UP) UP();
     // ---------- lo que lleva ----------
     if (box1) { const C = ramp(0xc88c50); for (const [x, c] of [[-2.2, 0x58b85c], [-0.2, 0xf48c44], [1.9, 0x58b85c]]) ball(x, -7.9 + y0, 1.3, 1.3, ramp(c)); box(-4, -7.3 + y0, 8, 3, 0.5, C); rect(-3.4, -5.9 + y0, 6.8, 0.5, C[0]); for (const s of [-1, 1]) ball(s * 4, -6 + y0, 1.05, 1.05, skin); }
@@ -98,7 +108,7 @@
     rect(f * 0.7 - 0.75, -11.1 + y0, 1.5, 0.5, 0x7cf0ff);
     return p;
   }
-  const look0 = (kind, look) => (kind === 'maquina' ? { kind } : look || BASE[kind]), key = (L) => [L.kind, L.s, L.h, L.hat, L.long ? 1 : 0, L.bun ? 1 : 0, L.specs ? 1 : 0, L.beard ? 1 : 0, L.scarf || 0].join('.');
+  const look0 = (kind, look) => (kind === 'maquina' ? { kind } : look || BASE[kind]), key = (L) => [L.kind, L.s, L.h, L.hat, L.long ? 1 : 0, L.bun ? 1 : 0, L.specs ? 1 : 0, L.beard ? 1 : 0, L.scarf || 0, L.own ? [L.cut || '', L.wear, L.coat] : ''].join('.');
   const made = new Map();
   R.neighbour = (kind, pose, look, f = 1, S = 1) => { const L = look0(kind, look), id = [key(L), pose, f, S].join(); if (!made.has(id)) { if (made.size > 1200) made.clear(); made.set(id, (kind === 'maquina' ? machine(pose, f, S) : draw(L, pose, f, S)).canvas()); } return made.get(id); };
   R.NEIGHBOUR = { W, H, OX, OY };

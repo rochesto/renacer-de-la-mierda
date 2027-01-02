@@ -450,8 +450,13 @@ es lo que has hecho.
 - **Murales**: cada uno pinta un recuerdo, por orden de lo que más lo merece. Al tocarlo se cambia. Dan lo mismo de siempre.
 - **Vecinos** (`js/gente.js`): nombre, cara, oficio, un gusto y una casa. Opinan de cosas que están pasando de verdad (falta luz, hay humo, no hay sitio) y de lo que
   recuerdan. No dan ni quitan nada.
+- **Crear un humano** (desde la 1.35): antes del capítulo «Alguien llama» se elige cómo es quien llega primero, que acompaña al robot en toda la historia: piel, gafas, barba, seis
+  peinados, color del pelo, siete cosas para la cabeza, bufanda, ropa, color y nombre. Se ve a la vez como sale en la ciudad y en la historia. Se puede dejar para luego y cambiar
+  cuando se quiera, a esa persona y a cualquier otra: en la ficha de su casa, en «Tu ciudad» o, desde otra ciudad, en «Historia». Es solo aspecto: el oficio no cambia, aunque lleve otra ropa.
+  Se guarda en la ciudad (`mine`, por puesto de llegada) con números de listas que solo pueden crecer por el final.
+- El nombre del humano es lo único que se puede escribir en el juego: hasta 12 letras, sin signos. Se queda en la partida: en el enlace solo viaja si es de la lista; si no, sale el que tenía.
 - **Nombre, bandera, lema y carácter**: el carácter es lo que más destaca de cómo se juega (artistas, jardín, fábricas, puntería, refugio, resistente o paz). Con él y
-  con el paisaje se proponen tres nombres, tres banderas y tres lemas. No hay texto libre: así no hace falta moderar lo que se comparte.
+  con el paisaje se proponen tres nombres, tres banderas y tres lemas. No se escriben: así no hace falta moderar lo que se comparte.
 - **Postal** (1080 × 1350) y **vídeo** (720 × 900, 9,6 s): `js/postal.js`. El vídeo levanta los edificios en el orden en que se construyeron (`rain` en cada edificio); en los
   de antes de esta versión el orden es el bueno, pero la lluvia es aproximada. Se graba con `MediaRecorder` mientras se ve, sin sonido.
 - **El robot pasea** por las calles, sin pisar el agua ni la fuente: va de una manzana a otra por el camino más corto y se para un momento. Si hay algo averiado, suele ir a verlo. Es solo dibujo.
@@ -485,7 +490,7 @@ en el tutorial, y como mucho uno por lluvia, salvo las llegadas y lo que va pega
 - Las escenas son imágenes ya hechas (`historia/`). El primer humano se dibuja encima en cada partida, entre lo de detrás y lo de delante. Después se añade lo que se mueve: humo, chispas, nieve, meteoritos, luces. Con «menos movimiento» se quedan quietas.
 - La web solo lleva los dibujos de Piedra.
 - **Este estilo es solo para la historia.** En la 1.33 lo llevaron también los vecinos, pero en la ciudad miden muy poco y parecían borrones. Desde la 1.34, dentro del juego van con el estilo del robot: cabeza grande, ojos, contorno propio y luz por arriba a la izquierda. El chaleco, el peto o el delantal dicen el oficio, y cada cual conserva el pelo, la piel, el gorro, las gafas y la barba que tiene en la historia. Se dibujan a la medida de cada zoom, para que la cara no se deforme (`js/vecinos.js`). Los robots vecinos de la Capital siguen la misma regla.
-- El primer humano que llega a Piedra es un personaje, con el nombre y la cara que tiene en cada partida. Los textos no dicen si es hombre o mujer.
+- El primer humano que llega a Piedra es un personaje, con el nombre y la cara que tiene en cada partida, o los que elija quien juega. Los textos no dicen si es hombre o mujer.
 - Un capítulo se abre al pasar la misión que le toca, también si se deja para luego: por eso ningún texto da por hecho que se haya construido algo.
 - Justo antes de un final se cuentan los que falten de esa ciudad. Después del monumento hay un epílogo.
 - Una partida empezada antes de esta versión no los ve todos de golpe: se le ofrecen una vez, y siguen en el menú.

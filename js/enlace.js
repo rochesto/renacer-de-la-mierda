@@ -15,7 +15,7 @@
   const TYPE = ('planta vivienda huerto cupula estufa muelle nave monumento faro escuela bomberos plaza mural mercado pisos molino invernadero hospital barco farolas jardin termas depuradora acuario teatro mixta ' +
     'prensa horno fusor hormigonera electro vidrio caldera vivero ensambla dinamo central generador laser reactor solar drones estacion reloj acueducto observatorio puerto').split(' ');
   const KIND = 'primera combo golpe lluvia gente grande limpia amigo obra fin'.split(' ');
-  const V = 1, ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_', SIDE = 10;
+  const V = 2, ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_', SIDE = 10;
   R.LINK = { CITY, TYPE, KIND };
 
   const writer = () => {
@@ -34,7 +34,8 @@
     R.syncFolk(city);
     const d = city.d, o = writer(), put = o.put, log = R.diary.list(city).filter((e) => KIND.includes(e.k) && (!e.t || TYPE.includes(e.t))).slice(0, 63), ids = log.map(R.diary.idOf), id = d.id && R.idCode(d.id);
     const spot = (q) => { put(q.c, 4); put(q.r, 4); }, all = d.buildings.filter((b) => TYPE.includes(b.type)).slice(0, 127);
-    put(V, 4); put(CITY.indexOf(city.id), 3); put(d.seed, 31); put(d.face, 31); put(look * 100, 7); for (const k of CITY) put(gifts.includes(k) ? 1 : 0, 1);
+    const own = R.ownCode(d).slice(0, 63); // la versión 2 añade al final a quién ha cambiado el aspecto
+    put(own.length ? V : 1, 4); put(CITY.indexOf(city.id), 3); put(d.seed, 31); put(d.face, 31); put(look * 100, 7); for (const k of CITY) put(gifts.includes(k) ? 1 : 0, 1);
     put(city.save.runs, 12); put(city.atm, 7); put(d.machines, 7); put(d.hits, 8);
     put(id ? 1 : 0, 1); if (id) id.forEach(([v, k]) => put(v, k));
     const who = d.who.slice(0, 255); put(who.length, 8); who.forEach((k) => put(k, 2));
@@ -47,6 +48,7 @@
       if (R.BUILDINGS[b.type].machine) { put((b.lvl || 1) - 1, 2); put(b.big ? 1 : 0, 1); if (b.big) b.big.forEach((q) => { spot(q); put((q.lvl || 1) - 1, 2); }); }
       if (b.type === 'mural') put(ids.indexOf(b.art) + 1, 6); // 0: el dibujo de siempre
     }
+    if (own.length) { put(own.length, 6); own.forEach((l) => l.forEach(([v, k]) => put(v, k))); }
     const s = o.end(); return s + seal(s);
   };
 
@@ -54,7 +56,7 @@
   R.unpackCity = (code) => {
     try {
       const s = String(code).slice(0, -3); if (!/^[\w-]{20,1500}$/.test(s) || seal(s) !== String(code).slice(-3)) return null;
-      const get = reader(s); if (get(4) !== V) return null;
+      const get = reader(s), v = get(4); if (v < 1 || v > V) return null;
       const at = CITY[get(3)], d = { seed: get(31), face: get(31) }, look = Math.min(1, get(7) / 100), gifts = CITY.filter(() => get(1)); if (!at) return null;
       const spot = () => { const q = { c: get(4), r: get(4) }; if (q.c >= SIDE || q.r >= SIDE) throw new Error('fuera'); return q; }, list = (k, f) => Array.from({ length: get(k) }, f), kind = (l, k) => { const v = l[get(k)]; if (!v) throw new Error('raro'); return v; };
       const runs = get(12); d.atm = Math.min(100, get(7)); d.machines = get(7); d.hits = get(8);
@@ -70,6 +72,7 @@
         if (b.type === 'mural') b.art = ids[get(6) - 1] || 'abrazo';
         return b;
       });
+      if (v > 1) d.mine = R.ownFrom(get, get(6));
       if (d.seed && !R.seedPlan(at, d.seed)) return null; // de esa semilla no sale ningún mapa
       return { at, runs, look, gifts, city: d };
     } catch (e) { return null; }

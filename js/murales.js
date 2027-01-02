@@ -103,7 +103,7 @@
   // la clave de un dibujo dice todo lo que cambia en él: así vale para guardarlo aquí y en la caché de los edificios
   R.muralKey = (city, id) => {
     const e = id && id !== 'abrazo' && R.diary.find(city, id); if (id !== 'abrazo' && !(e && PAINT[e.k])) return 0;
-    const key = [id, (e && (e.n || e.t)) || '', city.d.face || 0, id === 'grande' || id === 'lluvia' || id === 'gente' || id === 'fin' ? Math.min(7, city.pop) : 0].join('.');
+    const key = [id, (e && (e.n || e.t)) || '', city.d.face || 0, id === 'grande' || id === 'lluvia' || id === 'gente' || id === 'fin' ? Math.min(7, city.pop) : 0, R.ownKey(city.d, 7)].join('.');
     if (!done.has(key)) { if (done.size > 40) done.clear(); done.set(key, { paint: () => PAINT[e ? e.k : 'abrazo'](city, e) }); }
     return key;
   };

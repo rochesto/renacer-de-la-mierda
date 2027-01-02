@@ -66,14 +66,14 @@
   // prepara los pasos y devuelve la película. on(k): cuánto falta, de 0 a 1. stop(): si se ha dejado
   R.film = async (city, atm, see, on = () => {}, stop = () => false) => {
     await letters();
-    const c = copyOf(city), all = history(c), land = c.d.land.slice(), runs = Math.max(1, c.save.runs), pop = Object.assign({}, c.d.humans), full = c.d.atm, bots = c.d.machines, piers = c.d.piers || [], shots = [], end = look(c, LW, LH, atm, see, 0.46, 0.62);
+    const c = copyOf(city), all = history(c), land = c.d.land.slice(), runs = Math.max(1, c.save.runs), full = c.d.atm, bots = c.d.machines, piers = c.d.piers || [], shots = [], end = look(c, LW, LH, atm, see, 0.46, 0.62);
     const log = R.diary.list(city).slice().sort((a, b) => a.r - b.r), dated = log.filter((e) => e.r), who = c.d.who.slice(), first = Math.min(runs, ...all.map((o) => o.r), ...dated.map((e) => e.r)), name = R.cityName(city), events = [[0, 'Solo ruinas y un robot']].concat(dated.map((e) => [Math.max(0.06, (e.r - first) / Math.max(1, runs - first)) * 0.94, R.diary.say(e, city)]));
     for (let s = 0; s < STEPS; s++) {
       if (stop()) return null;
       const k = s / (STEPS - 1), r = first + (runs - first) * k, n = Math.max(Math.round(all.length * k * 0.25), all.filter((o) => (o.r - first) / Math.max(1, runs - first) <= k * 1.0001).length), now = s === STEPS - 1 ? all : all.slice(0, n);
       c.d.buildings = now.map((o) => o.b);
       const used = Math.max(5, ...now.map(({ b }) => land.indexOf((b.c >> 1) + ',' + (b.r >> 1)) + 1)); c.d.land = land.slice(0, s === STEPS - 1 ? land.length : Math.max(Math.round(land.length * k), used));
-      for (const h in pop) c.d.humans[h] = Math.round(pop[h] * k); c.d.who = who; c.d.atm = Math.round(full * k); c.d.machines = Math.round(bots * k); c.version++; c.walkers = [];
+      c.d.who = who.slice(0, Math.round(who.length * k)); Object.keys(R.HUMANS).forEach((h, i) => { c.d.humans[h] = c.d.who.filter((q) => q === i).length; }); c.d.atm = Math.round(full * k); c.d.machines = Math.round(bots * k); c.version++; c.walkers = [];
       const v = look(c, LW, LH, atm * k, see * k, 0.46, 0.62); Object.assign(v, { k: end.k, px: end.px, py: end.py }); v.t = s * 0.17; v.update(1 / 30); for (let i = 0; s && i < 10; i++) v.rove(0.05); // el robot va de un lado a otro
      
       const e = events.filter((o) => o[0] <= k).pop(); // si hace mucho que no pasa nada, cuánto se ha construido

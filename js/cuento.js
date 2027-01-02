@@ -125,7 +125,9 @@
     },
     read(save, t) { const d = save.tale; if (!d.seen.includes(t.id)) d.seen.push(t.id); },
     // el primer humano de Piedra: { name, look }
-    first(save) { const d = (save.at || 'piedra') === 'piedra' ? save.city : ((save.cities || {}).piedra || {}).city; if (d && d.humans) R.syncFolk({ d }); return R.folk({ d: d || {} }, 0); },
+    // la ciudad de Piedra de esta partida, se esté donde se esté; su primer vecino es quien sale en la historia
+    home(save) { return { d: ((save.at || 'piedra') === 'piedra' ? save.city : ((save.cities || {}).piedra || {}).city) || {} }; },
+    first(save) { const c = tale.home(save); if (c.d.humans) R.syncFolk(c); return R.folk(c, 0); },
     say: (save, text) => text.replace(/\{n\}/g, tale.first(save).name),
   };
 
