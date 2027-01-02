@@ -86,4 +86,90 @@
     },
   };
   R.drawIcon = (cv, name) => { const p = new Px(18, 18); ICON[name](p); paint(cv, p); };
+
+  // ---------- la gente de la portada: cuantos más humanos viven en tus ciudades, más se ven ----------
+  const LEVELS = [1, 2, 4, 7, 12, 20, 30, 42, 56, 76], BOTS = [1, 6, 14]; // con cuántos en total aparece cada uno
+  const upTo = (l, n) => l.filter((q) => n >= q).length;
+  // quién sale: primero quien acompaña al robot; luego, los de la ciudad en la que estás (antes, los que has creado) y los de las anteriores
+  R.coverFolk = (save) => {
+    const all = Object.keys(R.CITIES).map((id) => ({ id, d: id === save.at ? save.city : (save.cities[id] || {}).city })).filter((c) => c.d && c.d.humans), out = [];
+    let total = 0;
+    for (const c of all) { R.syncFolk(c); total += c.d.who.length; }
+    const add = (c, i) => { const key = c.id + i; if (!out.some((o) => o.key === key)) { const f = R.folk(c, i); out.push({ key, kind: f.kind, look: f.look }); } };
+    const home = all.find((c) => c.id === 'piedra'), here = all.find((c) => c.id === save.at);
+    if (home && home.d.who.length) add(home, 0);
+    for (const c of [here, ...all.slice().reverse()]) if (c) for (const mine of [true, false]) c.d.who.forEach((_, i) => { if (R.isOwn(c, i) === mine) add(c, i); });
+    out.length = Math.min(out.length, upTo(LEVELS, total));
+    const bots = here && R.CITIES[save.at].peace ? upTo(BOTS, here.d.machines || 0) : 0; // en la Capital, también sus robots
+    for (let i = 0; i < bots; i++) out.push({ key: 'bot' + i, kind: 'maquina' });
+    return out;
+  };
+
+  const SIZE = 1.15, WALK = 15, RUN = 52, rnd = (a, b) => a + Math.random() * (b - a);
+  // pasean por la acera, se paran, saludan al robot, celebran lo que rompe y se apartan de lo que va a caer
+  R.Crowd = class {
+    constructor() { this.l = []; this.t = 0; this.broken = 0; this.open = false; }
+    // quien ya estaba sigue donde estaba; quien es nuevo llega andando desde fuera y saluda
+    set(list, W) {
+      const old = new Map(this.l.map((p) => [p.key, p])), n = list.length;
+      this.W = W; this.broken = 0;
+      const slots = list.map((_, i) => i).sort(() => Math.random() - 0.5); // al abrir el juego, repartidos sin amontonarse
+      this.l = list.map((q, i) => {
+        const p = old.get(q.key) || { key: q.key, x: 0, to: null, wait: rnd(0.5, 4), face: 0, wave: 0, rest: rnd(2, 6), hop: 0, run: false, lane: (i % 3) * 1.5, beat: rnd(0, 4) };
+        if (!old.has(q.key)) {
+          if (this.open) { const left = Math.random() < 0.5; p.x = left ? -14 - i * 5 : W + 14 + i * 5; p.to = this.spot(p, left ? W * 0.3 : W * 0.7, 40); p.fresh = true; }
+          else p.x = 10 + ((slots[i] + rnd(0.3, 0.7)) / n) * (W - 20);
+        } else { // si la pantalla ha cambiado, que nadie se quede fuera; quien está entrando sigue su camino
+          if (p.x > W - 9 && !p.fresh) { p.x = W - 9; p.to = null; }
+          if (p.to !== null) p.to = Math.min(p.to, W - 9);
+        }
+        p.kind = q.kind; p.look = q.look; return p;
+      });
+      this.open = true;
+    }
+    // un sitio libre cerca de x
+    spot(p, x, far) {
+      let best = x, room = -1;
+      for (let i = 0; i < 8; i++) {
+        const q = Math.max(9, Math.min(this.W - 9, x + rnd(-far, far))), d = Math.min(99, ...this.l.filter((o) => o !== p).map((o) => Math.abs((o.to === null ? o.x : o.to) - q)));
+        if (d > room) { room = d; best = q; } if (d > 20) break;
+      }
+      return best;
+    }
+    step(dt, sim) {
+      this.t += dt;
+      const falls = sim.bodies.filter((b) => b.kind === 'chunk' && b.vy > 0 && b.y > sim.groundY - 130).map((b) => ({ x: sim.landing(b), r: b.r + 13 })), yes = sim.stats.broken > this.broken, rx = sim.robot.x;
+      this.broken = sim.stats.broken;
+      for (const p of this.l) {
+        p.hop = Math.max(0, p.hop - dt); p.wave = Math.max(0, p.wave - dt); p.rest -= dt;
+        const danger = falls.find((f) => Math.abs(f.x - p.x) < f.r);
+        if (danger) { // hacia el lado más corto, sin salirse
+          let s = p.x < danger.x ? -1 : 1; const end = danger.x + s * (danger.r + 8);
+          if (end < 8 || end > this.W - 8) s = -s;
+          p.to = danger.x + s * (danger.r + 8); p.run = true; p.wave = p.hop = 0;
+        }
+        if (p.to !== null && (p.run || !(p.wave > 0))) {
+          const d = p.to - p.x, go = (p.run ? RUN : p.fresh ? WALK * 1.6 : WALK) * dt;
+          p.face = d < 0 ? -1 : 1; p.beat += dt * (p.run ? 15 : p.fresh ? 11 : 7.5);
+          if (Math.abs(d) > go) { p.x += p.face * go; continue; }
+          p.x = p.to; p.to = null; p.wait = p.run ? 1 : rnd(2, 6); p.run = false;
+          const near = this.l.find((o) => o !== p && Math.abs(o.x - p.x) < 24 && Math.abs(o.x - p.x) > 8); // si hay alguien al lado, se miran
+          p.face = near ? Math.sign(near.x - p.x) : Math.random() < 0.6 ? 0 : p.face;
+          if (near && near.to === null && !(near.wave > 0)) near.face = -p.face;
+          if (p.fresh) { p.fresh = false; p.face = 0; p.wave = 1.6; p.rest = 5; }
+          continue;
+        }
+        if (yes && p.rest < 4 && Math.abs(rx - p.x) < 90 && Math.random() < 0.35) { p.hop = p.wave = 0.9; p.rest = rnd(5, 9); p.face = rx < p.x ? -1 : 1; }
+        else if (p.rest <= 0 && Math.abs(rx - p.x) < 30 && Math.abs(rx - p.x) > 9) { p.wave = 1.2; p.rest = rnd(6, 12); p.face = rx < p.x ? -1 : 1; }
+        if (!(p.wave > 0) && (p.wait -= dt) <= 0) p.to = this.spot(p, p.x, 55);
+      }
+    }
+    draw(ctx, gy, calm) {
+      for (const p of this.l.slice().sort((a, b) => a.lane - b.lane)) {
+        const up = p.hop > 0 && !calm ? Math.abs(Math.sin(p.hop * 7)) * 4 : 0, x = R.snap(p.x), y = gy + p.lane;
+        ctx.fillStyle = 'rgba(20,24,40,0.28)'; ctx.fillRect(x - 5 + up / 2, y - 0.5, 10 - up, 1);
+        R.stand(ctx, x, y - R.snap(up), p.kind, p.to !== null && (p.run || !(p.wave > 0)) ? Math.floor(p.beat) % 4 : p.wave > 0 ? 'arriba' : 'quieto', p.look, p.face, SIZE);
+      }
+    }
+  };
 })();

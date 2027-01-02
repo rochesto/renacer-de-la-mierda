@@ -720,6 +720,10 @@ Pedido: una pantalla principal más limpia y un menú de ajustes aparte. Antes t
 - **Portada:** el título en el cielo, tu ciudad con el robot jugando solo y, sobre la tierra, los botones. Cabe entera y sin deslizar desde 320 × 568.
   El suelo de la escena sube hasta quedar justo encima de los botones, ocupen lo que ocupen (`rise`, en `js/main.js` y `js/rain.js`).
 - **El título se restaura con la ciudad:** empieza con una letra limpia y seis oxidadas, y acaba entero y con brotes. Usa el mismo *aspecto* que el mundo.
+- **La gente llega con la partida** (desde la 1.37): al principio el robot está solo. Con 1, 2, 4, 7, 12, 20, 30, 42, 56 y 76 humanos entre todas las ciudades sale
+  una persona más, hasta diez, así que viajar a una ciudad vacía no quita a nadie. Son vecinos de la partida: primero quien acompaña al robot, luego los de la ciudad
+  actual (antes, los creados por quien juega) y los de las anteriores. En la Capital salen también hasta tres robots vecinos. Quien es nuevo entra andando desde fuera
+  y saluda; los demás pasean, charlan, celebran lo que rompe el robot y se apartan de lo que va a caer (`js/portada.js`). No cambia ninguna regla.
 - **Solo lo de jugar:** la misión en una línea, «Empezar lluvia», la próxima lluvia, y Ciudad, Taller, Historia y Logros. Una estrella marca el botón donde se
   hace la misión y un punto rojo, que hay capítulos sin leer. El aviso de versión nueva y el de la partida de prueba salen solo cuando hacen falta.
 - **Tu próxima lluvia:** dificultad, brazo, pieza y récords en un panel. El botón dice lo que llevas («Normal · Honda · Casco»).
