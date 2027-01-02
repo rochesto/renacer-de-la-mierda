@@ -4,7 +4,7 @@
   const R = (window.R = window.R || {});
   const W = 180, H = 170, BAND = 88; // el lienzo y la franja de abajo donde ocurre la escena
 
-  R.makeEnding = function (cv, look, gifts, at) {
+  R.makeEnding = function (cv, look, gifts, at, folk = []) { // folk: el aspecto de los vecinos de esta ciudad
     const c = cv.getContext('2d'), base = document.createElement('canvas');
     base.width = cv.width; base.height = cv.height;
     base.getContext('2d').drawImage(cv, 0, 0);
@@ -38,10 +38,10 @@
       for (const [kind, dx, i] of helpers) {
         const come = Math.max(0, 1 - (t - 1.4 - i * 0.12) / 0.9), walk = come > 0, x = W / 2 + dx + Math.sign(dx) * come * 60;
         const hop = done ? Math.abs(Math.sin(t * 6 + i)) * 4 : walk ? 0 : Math.abs(Math.sin(t * 9 + i)) * (i % 2 ? 0 : 1.5);
-        const img = R.personSprite(kind, walk ? Math.floor(t * 8) % 2 : 0);
+        const near = folk.filter((l) => l.kind === kind), who = near.length ? near[i % near.length] : undefined, big = kind === 'maquina', img = R.personSprite(kind, walk ? Math.floor(t * 8) % 4 : done ? 'arriba' : i % 2 === 0 ? 'brocha' : 'quieto', who);
         c.save(); c.translate(R.snap(x), R.snap(gy - hop)); if (dx > 0) c.scale(-1, 1);
-        c.drawImage(img, -8, -20, 16, 22);
-        if (!walk && !done && i % 2 === 0) { c.fillStyle = '#7a4a28'; c.fillRect(6, -11, 5, 1); c.fillStyle = ['#ffd03c', '#38a8f4', '#ffffff'][Math.floor(t * 3) % 3]; c.fillRect(11, -12, 2, 3); }
+        if (big) c.drawImage(img, -8, -20, 16, 22); else c.drawImage(img, -10, -28, 20, 28);
+        if (!big && !walk && !done && i % 2 === 0) { c.fillStyle = '#7a4a28'; c.fillRect(5, -15, 5, 1); c.fillStyle = ['#ffd03c', '#38a8f4', '#ffffff'][Math.floor(t * 3) % 3]; c.fillRect(10, -16, 2, 3); }
         c.restore();
       }
       if (done) for (const b of bits) { c.fillStyle = b.c; c.fillRect(R.snap(b.x + Math.sin(t * 2 + b.p) * 4), top + ((b.v * (t + b.p)) % BAND), 1.5, 1.5); }

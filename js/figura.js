@@ -1,6 +1,7 @@
-// LAS PERSONAS DE LA HISTORIA. Altas, de perfil y sin cara; se dibujan en grande, con curvas, y luego se pasan a píxeles.
-// En el juego solo se dibuja así al primer humano, que es distinto en cada partida. El resto de cada escena ya viene pintado
-// (historia/*.webp): lo pinta tools/dibujar.js, que usa también el trozo de aquí entre las dos marcas.
+// LAS PERSONAS. Altas, de perfil y sin cara; se dibujan en grande, con curvas, y luego se pasan a píxeles.
+// En la historia, el juego solo dibuja así al primer humano, que es distinto en cada partida. El resto de cada escena ya viene
+// pintado (historia/*.webp): lo pinta tools/dibujar.js, que usa también el trozo de aquí entre las dos marcas.
+// Los vecinos siguen el mismo estilo: en los retratos y los murales, con el mismo dibujo; paseando por la ciudad, punto a punto.
 (function () {
   const R = (window.R = window.R || {});
   const mix = R.art.mix;
@@ -79,7 +80,7 @@
   };
   // de pie. o.f: -1 mira a la derecha; o.arm / o.arm2: codo y muñeca de cada brazo; o.paso: andando
   function humano(x, y, T, L, o = {}) {
-    g.save(); g.translate(x, y); if (o.f) g.scale(o.f, 1);
+    g.save(); g.translate(x, y); if (o.f || o.ancho) g.scale((o.f || 1) * (o.ancho || 1), 1); // ancho: más robusto, para que aguante en pequeño
     const k = T / 100, P = at2(0, 0, k), h = o.head || 10.8, w = o.viento === undefined ? 1 : o.viento, O = { k }, coat = tint(COAT3[L.kind] || COAT3.ingeniero, 'abrigo'), pant = tint(0x3c4468, 'pant'), boot = tint(0x6c4434, 'bota'), skin = tint(SKIN3[L.s], 'piel'), a2 = o.arm2 || [[3.6, -70], [2, -58]], a1 = o.arm || [[-9, -69], [-17.5, -70.5]], q = o.paso ? 1 : 0;
     part(limb(P([[2, -82], ...a2]), [4.6 * k, 3.6 * k, 2.9 * k]), dk3(coat, 0.3), O); if (!o.strap) mano(P([a2[1]])[0][0] - 1 * k, P([a2[1]])[0][1] + 0.6 * k, 1.35 * k, dk3(skin, 0.25), -0.9, k);
     if (o.tank) bombona(P, k, O); else if (o.pack !== false) mochila(P, k, O);
@@ -108,4 +109,79 @@
     S0 = q.T > 300 ? 4 : 6; const [c, x] = cv((x1 - x0) * S0, (y1 - y0) * S0); g = x; g.setTransform(S0, 0, 0, S0, -x0 * S0, -y0 * S0);
     st = DET.st; V = Object.assign({}, DET.v, q.v); capa(() => humano(q.x, q.y, q.T, look, q.o || {})); return [pixelar(c, S0), x0, y0];
   };
+
+  const DIA = { rim: [[0xfff0cc, -1, -0.3, 0.8], [0x6c74c8, 1, 0, 0.35]] };
+  // el retrato de un vecino, 36 × 40, con el color de su oficio detrás
+  const faces = new Map(), FONDO = { ingeniero: [0x7cb4dc, 0xa4d0ec, 0xd0e8f4], agricultor: [0x84c494, 0xacdcac, 0xd8f0c8], artista: [0xb898dc, 0xd4b4e8, 0xf0d4ec] };
+  R.portrait = (look) => {
+    const id = JSON.stringify(look); if (faces.has(id)) return faces.get(id); if (faces.size > 150) faces.clear();
+    const [c, x] = cv(36, 40), l = FONDO[look.kind]; for (let b = 0; b < 40; b++) for (let a = 0; a < 36; a++) { const q = Math.hypot(a - 18, b - 46); x.fillStyle = hx(q > 38 ? l[0] : q > 27 ? l[1] : l[2]); x.fillRect(a, b, 1, 1); }
+    const [f, a, b] = R.figure(look, { x: 18, y: 150, T: 140, v: DIA, o: { pack: false, viento: 0.6, arm: [[-6, -70], [-4, -58]] } }, 36, 40); x.drawImage(f, a, b);
+    x.fillStyle = '#2a3142'; for (const q of [[0, 0, 36, 1], [0, 39, 36, 1], [0, 0, 1, 40], [35, 0, 1, 40]]) x.fillRect(...q); faces.set(id, c); return c;
+  };
+  // en un mural (p: un dibujo de js/style.js), de pie en (x, y), en píxeles lógicos. pose: 'mano', 'arriba' o nada; f: -1, mira a la derecha
+  const POSE = { mano: { arm: [[-8, -69], [-16, -62]], ha: 0.3 }, arriba: { arm: [[-11, -84], [-17, -98]], ha: 1 } };
+  R.art.person = (p, x, y, look, pose, f = 1) => {
+    const [c, a, b] = R.figure(look, { x: x * R.PX, y: y * R.PX, T: 49, v: { rim: [[0xfff0cc, -1, 0, 0.3], [0x1c1440, 1, 0, 0.3]], pliegues: 0 }, o: Object.assign({ f, pack: false, viento: 0.5, head: 13.4, ancho: 1.36, arm: [[-5.6, -70], [-5, -58]] }, POSE[pose]) }, p.w, p.h), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+    for (let j = 0; j < c.height; j++) for (let i = 0; i < c.width; i++) { const k = (j * c.width + i) * 4; if (d[k + 3]) p.put((b + j) * p.w + a + i, (d[k] << 16) | (d[k + 1] << 8) | d[k + 2], 1); }
+  };
+
+  // ---------- en pequeño: quien pasea por la ciudad ----------
+  // La misma gente, punto a punto, porque ahí mide 23 píxeles: de perfil, sin contorno y casi sin cara, con abrigo, bufanda y botas.
+  // Un dibujo mide 20 × 28 y los pies caen en (10, 28). Se pinta mirando a la derecha; la luz viene siempre de la izquierda
+  const PW = 20, PH = 28, small = new Map(), COAT_S = { ingeniero: 0x4488cc, agricultor: 0x50a464, artista: 0x9c64cc }; // los abrigos, algo más vivos que en la historia
+  const BASE = { ingeniero: { s: 2, h: 1, hat: 'casco', scarf: 0, kind: 'ingeniero' }, agricultor: { s: 4, h: 0, hat: 'paja', scarf: 2, kind: 'agricultor' }, artista: { s: 1, h: 3, hat: 'boina', long: true, scarf: 3, kind: 'artista' } };
+  // pose: 0 a 3, los pasos; 'quieto', 'brocha' (pintando) y 'arriba' (con un brazo en alto)
+  function citizen(L, pose, f) {
+    const d = new Int32Array(PW * PH).fill(-1), put = (x, y, c) => { x += 10; y += PH; if (x >= 0 && x < PW && y >= 0 && y < PH) d[y * PW + x] = c; }, row = (x0, x1, y, c) => { for (let x = x0; x <= x1; x++) put(x, y, c); };
+    const DK = 0x241840, sh = (c, k) => mix(c, DK, k), coat = COAT_S[L.kind], skin = SKIN3[L.s], hair = HAIR3[L.h], scarf = SCARF3[L.scarf || 0], pant = 0x505c8c, boot = 0x84523c, pale = 0xf8f4dc;
+    const walk = typeof pose === 'number', up = walk && pose % 2 ? 1 : 0, Y = (y) => y - up, load = pose === 'brocha' || pose === 'arriba' ? 0 : (L.s * 7 + L.h * 3 + (L.long ? 1 : 0)) % 3 === 0;
+    // una pierna: dónde está la rodilla y el pie; lift: el pie en el aire
+    const leg = (hip, knee, foot, lift, k) => { const P = sh(pant, k), B = sh(boot, k); for (let y = -8 - up; y <= -4 - lift; y++) { const u = (y + 8 + up) / (4 + up - lift), x = Math.round(u < 0.5 ? hip + (knee - hip) * u * 2 : knee + (foot - knee) * (u - 0.5) * 2); row(x, x + 1, y, P); } row(foot, foot + 1, -3 - lift, B); row(foot, foot + 1, -2 - lift, B); row(foot, foot + 2, -1 - lift, sh(B, 0.2)); };
+    const arm = (x0, y0, x1, y1, c, hand) => { for (let y = y0; y <= y1; y++) { const x = Math.round(x0 + ((x1 - x0) * (y - y0)) / (y1 - y0)); row(x, x + 1, Y(y), c); } row(x1, x1 + 1, Y(y1 + 1), hand); };
+    const far = sh(coat, 0.34), farHand = sh(skin, 0.28);
+    if (pose === 0) { arm(0, -15, 3, -12, far, farHand); leg(-1, -2, -4, 0, 0.3); leg(-1, 1, 2, 0, 0); }
+    else if (pose === 1) { leg(-1, 0, -3, 1, 0.3); leg(-1, -1, -1, 0, 0); }
+    else if (pose === 2) { arm(-1, -15, -4, -12, far, farHand); leg(-1, 1, 2, 0, 0.3); leg(-1, -2, -4, 0, 0); }
+    else if (pose === 3) { leg(-1, -1, -1, 0, 0.3); leg(-1, 0, -3, 1, 0); }
+    else { leg(0, 0, 0, 0, 0.3); leg(-2, -2, -2, 0, 0); }
+    // el abrigo, con vuelo abajo
+    for (let y = -16; y <= -9; y++) { const a = y > -11 ? -3 : -2, b = y > -12 ? 2 : 1; row(a, b, Y(y), coat); put(b, Y(y), sh(coat, 0.16)); }
+    row(-2, 1, Y(-12), 0x5c3c34); row(-3, 2, Y(-10), pale);
+    if (L.kind === 'agricultor') { for (let y = -15; y <= -9; y++) row(0, 1, Y(y), 0xc4a06c); row(0, 1, Y(-12), 0x8c6c4c); }
+    if (L.kind === 'ingeniero') { row(0, 1, Y(-11), 0xa8683c); put(0, Y(-13), 0xc8ccd8); }
+    if (L.kind === 'artista') { put(1, Y(-14), 0xffc838); put(-3, Y(-9), 0x58c8d8); put(1, Y(-9), 0xff7c6c); }
+    // la cabeza
+    const hy = -18; for (let y = -22; y <= hy; y++) row(-1, 1, Y(y), skin); put(2, Y(-20), skin); put(2, Y(-19), sh(skin, 0.12)); row(-1, 0, Y(-18), sh(skin, 0.26)); put(0, Y(-19), sh(skin, 0.14)); put(1, Y(-22), skin);
+    row(-1, 1, Y(-23), hair); row(-2, 0, Y(-22), hair); row(-2, -1, Y(-21), hair); put(-2, Y(-20), hair); put(-1, Y(-20), hair); put(-2, Y(-19), hair); if (!L.hat) put(1, Y(-22), sh(hair, 0.1));
+    if (L.beard) { row(0, 1, Y(-18), hair); put(1, Y(-19), hair); put(-1, Y(-19), hair); put(1, Y(-17), hair); }
+    if (L.specs) { put(1, Y(-20), 0xbcecff); put(0, Y(-20), 0x2c2438); }
+    if (L.hat === 'casco') { row(-1, 1, Y(-25), 0xffd860); row(-2, 2, Y(-24), 0xf4c03c); row(-2, 2, Y(-23), 0xf4c03c); row(-2, 4, Y(-22), 0xc88c28); }
+    if (L.hat === 'boina') { row(-3, 0, Y(-25), 0xc85060); row(-4, 2, Y(-24), 0xb84454); row(-3, 2, Y(-23), 0x983448); }
+    if (L.hat === 'paja') { row(-1, 1, Y(-26), 0xecc478); row(-2, 2, Y(-25), 0xd8a858); row(-2, 2, Y(-24), 0xb84c4c); row(-5, 5, Y(-23), 0xe4b868); }
+    if (L.bun) { const y = L.hat ? -20 : -24; row(-4, -3, Y(y), hair); row(-4, -3, Y(y + 1), sh(hair, 0.16)); }
+    // la bufanda, con el cabo al viento
+    const t = walk ? pose : 1, k = [[-4, -17], [-5, -17], [-6, -16]].map(([x, y], i) => [x, y + ((t + i) % 4 < 2 ? 0 : -1)]);
+    row(-2, 1, Y(-17), scarf); put(2, Y(-17), sh(scarf, 0.14)); row(-3, -2, Y(-16), sh(scarf, 0.18)); if (!L.long || walk) for (const [x, y] of k) put(x, Y(y), sh(scarf, 0.1)); put(-3, Y(-17), scarf);
+    if (L.long) { for (let y = -20; y <= -14; y++) { row(y > -18 ? -3 : -2, y > -18 ? -2 : -1, Y(y), hair); } put(-3, Y(-13), sh(hair, 0.14)); }
+    // el brazo de delante, y lo que lleva
+    const sl = sh(coat, 0.2);
+    if (pose === 'arriba') { row(1, 2, Y(-16), sl); row(2, 3, Y(-17), sl); row(3, 4, Y(-18), sl); row(4, 5, Y(-19), sl); row(4, 5, Y(-20), sl); row(5, 5, Y(-21), skin); row(5, 6, Y(-22), skin); }
+    else if (pose === 'brocha') { row(-1, 2, Y(-15), sl); row(1, 4, Y(-14), sl); row(5, 6, Y(-14), skin); }
+    else if (load && L.kind === 'agricultor') { for (const [a, b, c] of [[3, -16, 0x58b06c], [5, -17, 0x58b06c], [6, -16, 0xf08444], [4, -16, 0x3c8c54], [7, -16, 0x58b06c]]) put(a, Y(b), c); row(2, 8, Y(-15), 0xc88c50); row(2, 8, Y(-14), 0x9c6438); row(2, 8, Y(-13), 0xc88c50); row(-1, 1, Y(-15), sl); row(0, 3, Y(-14), sl); row(4, 5, Y(-13), skin); }
+    else if (load && L.kind === 'ingeniero') { for (let y = -18; y <= -11; y++) row(3, 4, Y(y), y === -18 || y === -11 ? 0xd8ecff : 0x3c78c0); row(-1, 1, Y(-15), sl); row(0, 2, Y(-14), sl); row(3, 4, Y(-14), skin); }
+    else if (load) { arm(-2, -15, -4, -11, sl, skin); put(-5, Y(-9), 0x6c7088); put(-3, Y(-9), 0x6c7088); row(-6, -3, Y(-8), 0xffc838); row(-6, -3, Y(-7), 0xd4d8e4); row(-6, -3, Y(-6), 0xb0b4c4); row(-5, -4, Y(-5), 0x9094a8); }
+    else if (pose === 0) arm(-2, -15, -5, -12, sl, skin); else if (pose === 2) arm(-1, -15, 3, -12, sl, skin); else arm(-2, -15, -2, -11, sl, skin);
+    // a dónde mira, y la luz: un filo claro a la izquierda y sombra a la derecha
+    const e = new Int32Array(PW * PH).fill(-1); for (let y = 0; y < PH; y++) for (let x = 0; x < PW; x++) { const c = d[y * PW + x], X = f < 0 ? PW - 1 - x : x; if (c >= 0) e[y * PW + X] = c; }
+    const [c, x2] = cv(PW, PH), im = x2.createImageData(PW, PH), at = (x, y) => x >= 0 && x < PW && y >= 0 && y < PH && e[y * PW + x] >= 0;
+    for (let y = 0; y < PH; y++) for (let x = 0; x < PW; x++) { let q = e[y * PW + x]; if (q < 0) continue; if (!at(x - 1, y)) q = mix(q, 0xffecc8, 0.34); else if (!at(x + 1, y)) q = mix(q, 0x2c2058, 0.26); const i = (y * PW + x) * 4; im.data[i] = q >> 16; im.data[i + 1] = (q >> 8) & 255; im.data[i + 2] = q & 255; im.data[i + 3] = 255; }
+    // un borde suave, para que se les distinga sobre la hierba y la acera
+    for (let y = 0; y < PH; y++) for (let x = 0; x < PW; x++) { if (at(x, y)) continue; const l = at(x - 1, y), r = at(x + 1, y), a = at(x, y - 1), b = at(x, y + 1); if ((l || r || a || b) && !(l && r) && !(a && b)) im.data.set([0x1c, 0x14, 0x30, 150], (y * PW + x) * 4); }
+    x2.putImageData(im, 0, 0); return c;
+  }
+  // solo de pecho para arriba, para los iconos
+  R.bustSprite = (kind) => { const [c, x] = cv(12, 16); x.drawImage(R.citizenSprite(kind, 'quieto', Object.assign({}, BASE[kind], { s: 1, h: 1 })), -4, -2); return c; };
+  // kind: su oficio; look: el de un vecino (js/gente.js), para que cada cual lleve su pelo y su ropa; f: -1, mira a la izquierda
+  R.citizenSprite = (kind, pose, look, f = 1) => { const L = look || BASE[kind], id = [pose, f, kind, L.s, L.h, L.hat, L.long, L.bun, L.specs, L.beard ? 1 : 0, L.scarf].join(); if (!small.has(id)) { if (small.size > 900) small.clear(); small.set(id, citizen(L, pose, f)); } return small.get(id); };
 })();

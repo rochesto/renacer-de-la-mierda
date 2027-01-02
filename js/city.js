@@ -433,11 +433,11 @@
       }
       this.walkers.forEach((w, i) => {
         // reparte los que se ven entre todos los oficios
-        const at = Math.floor((i * kinds.length) / n); w.kind = kinds[at];
+        const at = Math.floor((i * kinds.length) / n); w.kind = kinds[at]; w.id = i;
         // uno de los vecinos de ese oficio (js/gente.js)
         const same = (this.d.who || []).flatMap((k, j) => (Object.keys(R.HUMANS)[k] === w.kind ? [j] : [])); w.look = same.length ? R.folk(this, same[(at - kinds.indexOf(w.kind)) % same.length]).look : undefined;
         if (w.wait > 0) { w.wait -= dt; return; }
-        const step = 0.5 * dt, dc = w.tc - w.c, dr = w.tr - w.r;
+        const step = 0.42 * dt, dc = w.tc - w.c, dr = w.tr - w.r;
         if (Math.abs(dc) + Math.abs(dr) <= step) {
           w.c = w.tc; w.r = w.tr;
           const [mc, mr] = [[1, 0], [-1, 0], [0, 1], [0, -1]][Math.floor(Math.random() * 4)];
@@ -586,7 +586,8 @@
       const go = Math.abs(w.tc - w.c) + Math.abs(w.tr - w.r) > 0.02, h = 0.12, dc = Math.sign(w.tc - w.c) * h, dr = Math.sign(w.tr - w.r) * h, p = this.plan.way(w.c, w.r);
       if (go) { const q = this.plan.way(Math.max(0, Math.min(10, w.c + dc)), Math.max(0, Math.min(10, w.r + dr))), l = Math.hypot(q[0] - p[0], q[1] - p[1]); if (l > 0.01) w.dir = [(q[0] - p[0]) / l, (q[1] - p[1]) / l]; }
       const d = w.dir || [1, 0], u = p[0] - d[1] * side, v = p[1] + d[0] * side, k = w.u === undefined ? 1 : Math.min(1, dt * quick);
-      w.u = w.u === undefined ? u : w.u + (u - w.u) * k; w.v = w.v === undefined ? v : w.v + (v - w.v) * k;
+      const x = w.u === undefined ? u - v : w.u - w.v; w.u = w.u === undefined ? u : w.u + (u - w.u) * k; w.v = w.v === undefined ? v : w.v + (v - w.v) * k;
+      w.go = (w.go || 0) + ((w.u - w.v - x) / (dt || 1) - (w.go || 0)) * Math.min(1, dt * 12); if (Math.abs(w.go) > 0.12) w.face = w.go < 0 ? -1 : 1; // mira hacia donde va en la pantalla
     }
     // ¿hay calle, junto a algo tuyo, de este cruce al siguiente?
     street(c, r, dc, dr) {
@@ -826,7 +827,7 @@
           const a = this.spot(it.from), b = this.spot(it.to), k = (this.t * (it.what === 'humo' ? 0.4 : 0.6) + it.z * 0.37) % 1;
           const x = a.x + (b.x - a.x) * k, y = a.y + (b.y - a.y) * k, up = 9 * Math.sin(k * Math.PI);
           ctx.globalAlpha = Math.min(1, 5 * Math.min(k, 1 - k));
-          if (it.what === 'manos') R.blit(ctx, R.personSprite('ingeniero', Math.floor(this.t * 6) % 2), R.snap(x) - 4, R.snap(y - up) - 4);
+          if (it.what === 'manos') R.person(ctx, x, y - up + 7, 'ingeniero', Math.floor(this.t * 7) % 4, undefined, b.x < a.x ? -1 : 1);
           else if (it.what === 'humo') { ctx.globalAlpha *= 0.85; this.cloud(ctx, x, y - 12); }
           else ctx.drawImage(R.matImage(it.what), R.snap(x - 3.5), R.snap(y - 8 - up), 7, 7);
           ctx.globalAlpha = 1;
@@ -840,10 +841,10 @@
         }
         if (it.w) {
           if (veil) continue;
-          const p = this.iso(...(it.w.u !== undefined ? [it.w.u, it.w.v] : this.plan.way(it.w.c, it.w.r))), step = it.w.wait > 0 ? 0 : Math.floor(this.t * 6) % 2;
+          const p = this.iso(...(it.w.u !== undefined ? [it.w.u, it.w.v] : this.plan.way(it.w.c, it.w.r))), go = !(it.w.wait > 0), h = it.w.kind === 'maquina' && go ? (Math.floor(this.t * 6) % 2) * 0.5 : 0;
           ctx.fillStyle = 'rgba(10,8,20,0.3)';
           ctx.fillRect(R.snap(p.x) - 2, R.snap(p.y) - 0.5, 4, 1);
-          R.blit(ctx, R.personSprite(it.w.kind, step, it.w.look), R.snap(p.x) - 4, R.snap(p.y) - 10 - step * 0.5);
+          R.person(ctx, p.x, p.y - h, it.w.kind, go ? Math.floor(this.t * 8.5 + (it.w.id || 0) * 1.3) % 4 : 'quieto', it.w.look, it.w.face);
           continue;
         }
         const b = it.b, p = this.spot(b), kind = R.BUILDINGS[b.type].kind;

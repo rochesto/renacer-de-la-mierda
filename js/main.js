@@ -245,7 +245,7 @@
     c.setTransform(R.PX, 0, 0, R.PX, 0, 0);
     c.imageSmoothingEnabled = false;
     v.draw(c);
-    ending = R.makeEnding($('f-canvas'), lookNow(), gifts(), save.at);
+    ending = R.makeEnding($('f-canvas'), lookNow(), gifts(), save.at, R.folks(city).map((p) => p.look));
     $('f-title').textContent = R.cityName(city).toUpperCase();
     $('f-text').textContent = city.def.ending;
     const next = !R.WEB && city.def.next, prize = R.PRIZES[save.at], what = R.ARMS[prize] || R.SKILLS[prize];
@@ -1000,7 +1000,7 @@
 
   // ---------- lo que explica cada color ----------
   const little = (k) => R.matIcon(k).replace('class="ic"', 'class="ic s"');
-  const folk = {}, one = (kind) => folk[kind] || (folk[kind] = `<i class="ic p" style="background-image:url(${R.personSprite(kind, 0).toDataURL()})"></i>`);
+  const folk = {}, one = (kind) => folk[kind] || (folk[kind] = `<i class="ic p" style="background-image:url(${(kind === 'maquina' ? R.personSprite(kind, 'quieto') : R.bustSprite(kind)).toDataURL()})"></i>`);
   // en una línea, qué gasta y qué da un edificio
   function gist(type) {
     const m = R.MACHINES.find((o) => o.id === type), side = (o) => Object.entries(o).map(([k, v]) => `<span class="nb">${v}${little(k)}</span>`).join('');
