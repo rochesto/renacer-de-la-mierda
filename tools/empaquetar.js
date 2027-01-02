@@ -2,7 +2,8 @@
 const fs = require('fs'), path = require('path'), crypto = require('crypto'), { execFileSync } = require('child_process');
 const root = path.join(__dirname, '..'), at = (...p) => path.join(root, ...p);
 const dir = (d) => fs.readdirSync(at(d)).filter((f) => !f.startsWith('.')).sort().map((f) => d + '/' + f);
-const files = ['index.html', 'manifest.webmanifest', ...dir('css'), ...dir('js'), ...dir('fuentes'), ...dir('icons')];
+const files = ['index.html', 'manifest.webmanifest', ...dir('css'), ...dir('js'), ...dir('fuentes'), ...dir('historia'), ...dir('icons')];
+const inWeb = (f) => !f.startsWith('historia/') || f.startsWith('historia/p-'); // la web solo cuenta la Ciudad de piedra
 
 // la web no lleva el mismo index.html que la app: dice que es la edición web y cómo se ve el enlace en los chats
 const site = (fs.readFileSync(at('js/enlace.js'), 'utf8').match(/R\.SITE = '([^']*)'/) || [])[1];
@@ -14,7 +15,7 @@ const page = fs.readFileSync(at('index.html'), 'utf8');
 const webPage = swap(swap(page.replace(/ *<meta name="claude:search"[^>]*>\n/, ''), '<html lang="es">', '<html lang="es" data-edicion="web">'), '  <link rel="stylesheet"', card + '  <link rel="stylesheet"');
 
 // html: el index.html de esa edición. Devuelve la versión y el sw.js que le toca
-function worker(html) {
+function worker(html, files) {
   const hash = crypto.createHash('sha256');
   for (const f of files) hash.update(f).update(f === 'index.html' ? html : fs.readFileSync(at(f)));
   const version = hash.digest('hex').slice(0, 10), kept = files.filter((f) => f !== 'icons/vista.jpg').map((f) => (f === 'index.html' ? './' : f)); // './' y no index.html: hay alojamientos, como Cloudflare, que lo redirigen, y una página redirigida no se puede guardar
@@ -33,13 +34,13 @@ self.addEventListener('fetch', (e) => {
 });
 `];
 }
-const [version, sw] = worker(page), [webVersion, webSw] = worker(webPage);
+const [version, sw] = worker(page, files), [webVersion, webSw] = worker(webPage, files.filter(inWeb));
 fs.writeFileSync(at('sw.js'), sw);
 
 // dist/web: lo que lleva la app. dist/sitio/renacer: la carpeta que se sube al alojamiento
 fs.rmSync(at('dist'), { recursive: true, force: true });
 const put = (to, f, data) => { fs.mkdirSync(path.dirname(at(to, f)), { recursive: true }); if (data) fs.writeFileSync(at(to, f), data); else fs.copyFileSync(at(f), at(to, f)); };
-for (const f of files) { if (f !== 'icons/vista.jpg') put('dist/web', f); put('dist/sitio/renacer', f, f === 'index.html' ? webPage : null); }
+for (const f of files) { if (f !== 'icons/vista.jpg') put('dist/web', f); if (inWeb(f)) put('dist/sitio/renacer', f, f === 'index.html' ? webPage : null); }
 put('dist/web', 'sw.js', sw); put('dist/sitio/renacer', 'sw.js', webSw);
 execFileSync('zip', ['-qr', '../renacer-web.zip', 'renacer'], { cwd: at('dist/sitio') });
-console.log('app', version, '· web', webVersion, '·', files.length + 1, 'archivos ·', Math.round(fs.statSync(at('dist/renacer-web.zip')).size / 1024), 'KB ·', site || 'sin dirección pública todavía (R.SITE en js/enlace.js)');
+console.log('app', version, '· web', webVersion, '·', files.filter(inWeb).length + 1, 'archivos ·', Math.round(fs.statSync(at('dist/renacer-web.zip')).size / 1024), 'KB ·', site || 'sin dirección pública todavía (R.SITE en js/enlace.js)');
