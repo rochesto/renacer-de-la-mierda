@@ -1948,7 +1948,7 @@
   // ---------- bucle ----------
   let lastT = performance.now(), saveT = 0, uiT = 0;
   function frame(now) {
-    const dt = Math.min(0.05, (now - lastT) / 1000);
+    const dt = Math.max(0, Math.min(0.05, (now - lastT) / 1000)); // el primer fotograma puede traer una hora anterior
     lastT = now;
     // las máquinas trabajan en todas las pantallas
     if (plant.update(dt)) persist();
