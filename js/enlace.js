@@ -4,7 +4,7 @@
 (function () {
   const R = (window.R = window.R || {});
   // la dirección pública del juego, acabada en «/». Vacía: la app no ofrece el enlace, y la web usa la suya
-  R.SITE = '';
+  R.SITE = 'https://xogosnofaiado.com/renacer/';
   // la ficha del juego en la tienda, para cuando exista
   R.STORE = '';
   // la web que se sube al alojamiento (la prepara tools/empaquetar.js): se visitan ciudades y se juega a la de piedra

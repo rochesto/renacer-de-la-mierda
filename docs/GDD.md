@@ -468,7 +468,7 @@ es lo que has hecho.
   Las listas de las que salen esos números solo pueden crecer por el final: si cambia el orden, los enlaces ya enviados enseñan otra cosa.
 - **Edición web**: se visitan ciudades y se juega a la Ciudad de piedra; las otras cuatro están en la app. Al terminarla se cuenta, y la partida se puede pasar a la app.
   Es una puerta de entrada, no una protección: el código de las demás ciudades también se descarga.
-- Pendiente: la dirección pública (`R.SITE`, vacía). Hasta entonces la app no ofrece el enlace; la web usa la suya. Que el enlace abra la app instalada necesita la firma definitiva.
+- Dirección pública (desde la 1.38): `https://xogosnofaiado.com/renacer/`, en `R.SITE`. La app y la web dan enlaces a ella. Que el enlace abra la app instalada necesita la firma definitiva.
 
 ### 3.3 bis La historia ← *jugable en el prototipo*
 
