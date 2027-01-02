@@ -959,6 +959,7 @@
   if (R.WEB) {
     $('f-app').innerHTML = `Aquí acaba la versión web. El viaje sigue en la app de Android, con otras cuatro ciudades${R.STORE ? `: <a href="${R.STORE}">descárgala</a>` : ', muy pronto'}. Podrás llevarte esta partida: en Ajustes, «Pasar la partida a otro sitio».`;
     $('lab').classList.add('hidden');
+    $('btn-web').classList.remove('hidden'); // la web que aloja el juego, en la carpeta de arriba
   }
 
   // ---------- crear un humano: cómo es y cómo se llama (js/gente.js). Se ve en la ciudad, en los murales y en la historia ----------
