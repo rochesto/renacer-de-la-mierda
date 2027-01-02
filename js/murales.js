@@ -1,4 +1,4 @@
-// LOS DIBUJOS QUE CUENTAN LA PARTIDA: murales con lo que ha pasado (js/diario.js), retratos de los vecinos y banderas.
+// LOS DIBUJOS QUE CUENTAN LA PARTIDA: murales con lo que ha pasado (js/diario.js) y banderas.
 // Un mural mide 56 × 70 píxeles lógicos. En la pared de la ciudad se ve en pequeño (js/buildings.js lo muestrea).
 (function () {
   const R = (window.R = window.R || {});
@@ -27,30 +27,7 @@
   let bot = null; const robot = () => bot || (bot = R.robotWith(1, []));
 
   // ---------- personas ----------
-  const SKIN = [0xf8d4b4, 0xf4c8a4, 0xe8b48f, 0xc88c60, 0x9c6444, 0x6c4430], HAIR = [0x241820, 0x4a2c20, 0x8c4c28, 0xc8642c, 0xe8b850, 0xb4bcc8, 0xe070a8, 0x4c8cc8], SHIRT = { ingeniero: 0x3c8cd8, agricultor: 0x48a860, artista: 0xb468f0 }, SCARF = [0, 0xffd24d, 0xff6a7c, 0x5cd0c0];
-  R.LOOKS = { SKIN, HAIR };
-  // de pie en (x, y), que es el suelo; mide 12 × 24. o: el look de un vecino (js/gente.js); up: con un brazo en alto
-  function person(p, x, y, o, up) {
-    const skin = SKIN[o.s], hair = HAIR[o.h], shirt = SHIRT[o.kind], beard = o.beard ? HAIR[o.beard - 1] : 0, S = (a, b, w, h, c) => p.plate(x + a, y + b, w, h, c, 0, INK, 0.5);
-    for (const a of [-3, 0.5]) S(a, -8, 2.5, 8, 0x34487c); for (const a of [-3.5, 0.5]) S(a, -1.5, 3, 1.5, 0x5c3828);
-    S(3.4, up ? -20 : -15, 2, 6, skin); S(-5.4, -15, 2, 6, skin);
-    S(-4, -16, 8, 9, shirt); p.rect(x - 4, y - 16, 2.5, 8.5, mix(shirt, 0xffffff, 0.25)); if (o.bib) S(-2.4, -13, 4.8, 5.5, 0x4c6cb0);
-    if (o.long) p.shape(x - 5.6, y - 26, x + 5.6, y - 13, (a, b) => (b < y - 21 ? ((a - x) / 5.5) ** 2 + ((b - y + 21) / 5) ** 2 < 1 : Math.abs(a - x) < 5.4 && b < y - 14), hair, INK);
-    p.ball(x, y - 20.5, 4.4, 4.6, skin, 0, INK);
-    p.draw(x - 5, y - 26, x + 5, y - 20, (a, b) => ((a - x) / 4.9) ** 2 + ((b - y + 20.5) / 5.2) ** 2 < 1 && b < y - 21.6 - Math.abs(a - x + 1) * 0.12, hair);
-    if (o.bun) p.ball(x + 1, y - 27, 2.4, 2.2, hair, 0, INK);
-    if (beard) p.draw(x - 5, y - 21, x + 5, y - 15, (a, b) => ((a - x) / 4.4) ** 2 + ((b - y + 20.5) / 4.8) ** 2 < 1 && b > y - 19.2, beard);
-    p.rect(x - 2, y - 20.5, 1, 1.5, INK); p.rect(x + 1.2, y - 20.5, 1, 1.5, INK); p.rect(x - 1, y - 18, 2.2, 0.5, beard ? 0x7c3c34 : INK);
-    if (o.specs) { for (const q of [-2.9, 0.5]) p.shape(x + q, y - 21.4, x + q + 2.6, y - 18.8, (a, b) => a > x + q && a < x + q + 2.6 && b > y - 21.4 && b < y - 18.8, 0xd4f4ff, INK); p.rect(x - 1.9, y - 20.6, 0.8, 1.2, INK); p.rect(x + 1.4, y - 20.6, 0.8, 1.2, INK); p.rect(x - 0.4, y - 20.3, 1, 0.5, INK); }
-    if (o.scarf) p.plate(x - 4.4, y - 16.6, 8.8, 2.2, SCARF[o.scarf], 0, INK, 0.5);
-    if (o.hat === 'casco') { p.shape(x - 5, y - 27, x + 5, y - 21, (a, b) => ((a - x) / 5) ** 2 + ((b - y + 21.8) / 5) ** 2 < 1 && b < y - 21.8, 0xffd03c, INK); p.plate(x - 6, y - 22.4, 12, 1.4, 0xe0a020, 0, INK, 0.5); }
-    if (o.hat === 'paja') { p.shape(x - 3.4, y - 27, x + 3.4, y - 22, (a, b) => Math.abs(a - x) < 3.2 && b > y - 26.4 && b < y - 22.4, 0xf0d080, INK); p.plate(x - 7, y - 23.4, 14, 1.6, 0xd8a850, 0, INK, 0.5); }
-    if (o.hat === 'boina') { p.ball(x - 0.6, y - 24.4, 5.2, 2.2, 0x8c3cc8, 0, INK); p.rect(x - 1, y - 27.5, 0.8, 1.4, INK); }
-  }
-  R.art.person = person; // también sale en la historia (js/cuento.js)
-  // retrato de un vecino: de cintura para arriba, 18 × 20
-  const faces = new Map();
-  R.portrait = (look) => { const id = JSON.stringify(look); if (!faces.has(id)) { if (faces.size > 150) faces.clear(); const p = new Px(18, 20, 9, 30); person(p, 0, 0, look); faces.set(id, p.canvas()); } return faces.get(id); };
+  const person = (...a) => R.art.person(...a); // js/figura.js
 
   // ---------- los murales ----------
   const dawn = [0xfff0a8, 0xffd87c, 0xffb868, 0xf88c74, 0xdc6888], clear = [0xd4f4ff, 0xa8e0fc, 0x78c4f0, 0x5ca8e0];
@@ -58,7 +35,7 @@
   const PAINT = {
     // el dibujo de siempre: de la mano
     abrazo(city) {
-      const p = new Px(W, H); sky(p, clear, 80, 30, 12); rainbow(p, 50); cloud(p, 13, 12); cloud(p, 44, 8); meadow(p); person(p, 38, 66, R.folk(city, 0).look); flowers(p);
+      const p = new Px(W, H); sky(p, clear, 80, 30, 12); rainbow(p, 50); cloud(p, 13, 12); cloud(p, 44, 8); meadow(p); person(p, 37, 66.5, R.folk(city, 0).look, 'mano'); flowers(p);
       const c = p.canvas(); put(ctx(c), robot(), 20, 66.5); return c;
     },
     combo(city, e) {
@@ -75,7 +52,7 @@
     primera(city) {
       const p = new Px(W, H); sky(p, dawn, 46, 13, 9); rays(p, W / 2, 46, 11, 0xfff4c8, 0.45, 14); p.ball(W / 2, 46, 13, 13, 0xffffff, 0); p.ball(W / 2, 46, 12, 12, 0xffe48c, 0); meadow(p);
       p.draw(0, 48, W, H, (a, b) => Math.abs(a - W / 2 - Math.sin(b * 0.18) * 3) < (b - 47) * 0.42 && b > 50, 0xf0d8a0);
-      person(p, 39, 66, R.folk(city, 0).look, true); flowers(p); const c = p.canvas(); put(ctx(c), robot(), 17, 66.5); return c;
+      person(p, 40, 66.5, R.folk(city, 0).look, 'arriba'); flowers(p); const c = p.canvas(); put(ctx(c), robot(), 17, 66.5); return c;
     },
     golpe(city, e) {
       const p = new Px(W, H); sky(p, [0xf08850, 0xd45c4c, 0xa43c50, 0x702c50, 0x481f48], 76, 18, 12); hill(p, 58, 1.4, 0.2, 0, 0x4c2c44, 0x84506c);
@@ -85,11 +62,11 @@
     },
     lluvia(city) {
       const p = new Px(W, H); sky(p, clear, 80, 30, 12); rainbow(p, 52); cloud(p, 12, 13); cloud(p, 42, 9); const r = R.rng(8); for (let i = 0; i < 34; i++) p.rect(r() * W, 18 + r() * 34, 0.5, 2, 0x3c8cd8);
-      hill(p, 53, 2, 0.13, 1, 0x7ccc74, 0xb8ec9c); hill(p, 60, 1.4, 0.19, 3, 0x4cac60, 0x88d47c); person(p, 41, 67, R.folk(city, Math.min(1, city.pop - 1)).look, true); const c = p.canvas(); put(ctx(c), robot(), 18, 67); return c;
+      hill(p, 53, 2, 0.13, 1, 0x7ccc74, 0xb8ec9c); hill(p, 60, 1.4, 0.19, 3, 0x4cac60, 0x88d47c); person(p, 41, 67.5, R.folk(city, Math.min(1, city.pop - 1)).look, 'arriba'); const c = p.canvas(); put(ctx(c), robot(), 18, 67); return c;
     },
     gente(city, e) {
       const p = new Px(W, H); sky(p, [0xfff0c0, 0xffe08c, 0xffc470, 0xf8a070], 74, 26, 13); rays(p, W / 2, 40, 12, 0xffffff, 0.4); hill(p, 52, 1.5, 0.15, 2, 0x5cb468, 0xa4e08c);
-      for (const [n, x, y] of [[3, 9, 57], [4, 21, 55], [5, 34, 55], [6, 47, 57], [0, 13, 68], [1, 28, 69], [2, 43, 68]]) person(p, x, y, R.folk(city, n % Math.max(1, city.pop)).look, n % 2 === 0);
+      for (const [n, x, y] of [[3, 9, 57], [4, 21, 55], [5, 34, 55], [6, 47, 57], [0, 13, 68], [1, 28, 69], [2, 43, 68]]) person(p, x, y, R.folk(city, n % Math.max(1, city.pop)).look, n % 2 ? '' : 'arriba', x < W / 2 ? -1 : 1);
       const c = p.canvas(); big(ctx(c), String(e.n), W / 2 + 1, 6, 6, '#ffffff', '#a8441c'); return c;
     },
     limpia() {
@@ -105,11 +82,11 @@
     fin(city) {
       const p = new Px(W, H); sky(p, [0x5c5cb4, 0x44449c, 0x303080, 0x242464, 0x1c1c50], 74, 26, 11); stars(p, 22, 0xf4f8ff, 5);
       for (const [x, y, r, c] of [[14, 16, 11, 0xff6a8c], [42, 12, 10, 0xffd24d], [30, 30, 8, 0x74f0d0]]) for (let i = 0; i < 14; i++) for (let k = 0.4; k <= 1; k += 0.2) { const a = (i / 14) * Math.PI * 2; p.rect(x + Math.cos(a) * r * k, y + Math.sin(a) * r * k, k > 0.9 ? 1.5 : 0.75, k > 0.9 ? 1.5 : 0.75, k > 0.9 ? 0xffffff : c); }
-      hill(p, 58, 1.4, 0.16, 1, 0x3c6c8c, 0x7cb4c4); person(p, 9, 67, R.folk(city, 0).look, true); person(p, 47, 67, R.folk(city, Math.min(1, Math.max(0, city.pop - 1))).look, true); const c = p.canvas(); put(ctx(c), robot(), W / 2, 67); return c;
+      hill(p, 58, 1.4, 0.16, 1, 0x3c6c8c, 0x7cb4c4); person(p, 8, 67.5, R.folk(city, 0).look, 'arriba', -1); person(p, 48, 67.5, R.folk(city, Math.min(1, Math.max(0, city.pop - 1))).look, 'arriba'); const c = p.canvas(); put(ctx(c), robot(), W / 2, 67); return c;
     },
   };
   function hero(type, huge, l, city) {
-    const p = new Px(W, H); sky(p, l, 74, 24, 13); rays(p, W / 2, 42, 10, 0xffffff, 0.35, 0, 0.02); hill(p, 56, 1.5, 0.15, 2, 0x4ca45c, 0x98d87c); person(p, 48, 68, R.folk(city, 0).look, true);
+    const p = new Px(W, H); sky(p, l, 74, 24, 13); rays(p, W / 2, 42, 10, 0xffffff, 0.35, 0, 0.02); hill(p, 56, 1.5, 0.15, 2, 0x4ca45c, 0x98d87c); person(p, 49, 68, R.folk(city, 0).look, 'arriba');
     const c = p.canvas(), img = R.buildingSprite(type, 'ok', type === 'molino' ? 0 : 1, 1, false, huge), k = huge ? 1.25 : 1.6; put(ctx(c), img, 26, 66, k); return c;
   }
   // pintado sobre bloques: juntas finas y un marco blanco

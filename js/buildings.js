@@ -219,7 +219,7 @@
       p.rect(CX - 9.5, by - 9, 0.5, 4.5, W[0]); p.rect(CX - 11, by - 11.5, 3.5, 3, dust(HUE.vida, t)); p.rect(CX - 10, by - 10.5, 1.5, 1, dust(0xffffff, t));
     },
 
-    // painted: qué recuerdo tiene pintado (js/murales.js); sin él, el robot y una niña de la mano
+    // painted: qué recuerdo tiene pintado (js/murales.js); sin él, el robot y una criatura de la mano
     mural(p, t, painted) {
       const A = 14, B = 3, h = 17.5, cx = CX + 5.5, by = BY - 3.6, M = tones(METAL, t), K = tones([0x8458cc, 0xa87cf0, 0xd0b4ff], t), W = tones([0x9c6438, 0xc48850], t);
       base(p, t, 12);
@@ -234,8 +234,8 @@
         if (u > 3.8 && u < 4.4 && v > 8 && v < 10) return 0xb4c0cc;
         if (u > 2.8 && u < 5.4 && v > 3 && v < 5.5) return 0xf08c44;
         if ((ball(3.4, 2.3, 0.6) || ball(4.8, 2.3, 0.6))) return 0x9cf0ff;
-        if (u > 5.6 && u < 7 && Math.abs(v - 4.6) < 0.4) return 0xf2b48c; // de la mano
-        if (u > 6.8 && u < 8.6 && v > 2.5) { if (v < 3.6) return 0x4c64a8; if (v < 5.2) return 0xff5a84; if (v < 6.6) return 0xf2b48c; if (v < 7.3) return 0x6c3c2c; }
+        if (u > 5.6 && u < 7 && Math.abs(v - 4.6) < 0.4) return 0xffc838; // de la mano
+        if (u > 6.8 && u < 8.6 && v > 2.4) { if (v < 3.2) return 0xd84848; if (v < 5.4) return 0xffc838; if (v < 6.6) return u < 7.8 ? 0xe8b48f : 0xf0a830; if (v < 7.3) return 0xffc838; } // con su chubasquero, como en la historia
         if (ball(10.6, 12.6, 2.1)) return 0xffe48c; if (ball(10.6, 12.6, 2.8)) return 0xffc850;
         const hill = 3.6 + 1.4 * Math.sin(u * 0.7 + 1), far = 7 + 1.6 * Math.sin(u * 0.5 + 3.4);
         if (v < hill) return 0x4ca854; if (v < far) return 0x8cd874;
@@ -978,26 +978,17 @@
 
   // ---------- habitantes ----------
   const people = {};
-  // look: el de un vecino (js/gente.js), para que cada cual lleve su pelo y su piel
-  R.personSprite = function (kind, frame, look) {
-    const id = kind + frame + (look ? '.' + look.s + look.h + (look.hat ? 1 : 0) : '');
-    if (people[id]) return people[id];
-    if (kind === 'maquina') {
-      // vecino de la capital: un robot pequeño
-      const p = new Px(8, 11, 4, 10), M = [0x7488a8, 0xb4c8e0, 0xf0f8ff];
-      p.rect(-2.5, -1.5, 5, 1.5, 0x34405c); p.rect(-2.5 + (frame ? 0.5 : 0), -1, 1, 0.5, M[1]); p.rect(0.5 + (frame ? 0.5 : 0), -1, 1, 0.5, M[1]);
-      p.rect(-2, -4, 4, 2.5, 0xf4783c); p.rect(-2, -4, 4, 0.5, 0xffb070); p.rect(-2.5, -8, 5, 4, M[1]); p.rect(-2.5, -8, 5, 0.5, M[2]); p.rect(2, -8, 0.5, 4, M[0]);
-      p.rect(-2, -7, 4, 2, 0x16284c); p.rect(-1.5, -6.5, 1, 1, 0x5ff4ff); p.rect(0.5, -6.5, 1, 1, 0x5ff4ff); p.rect(0, -9.5, 0.5, 1.5, M[0]); p.rect(-0.25, -10, 1, 1, 0xff5a4d);
-      return (people[id] = p.outline(0x1a1220).canvas());
-    }
-    const p = new Px(8, 11, 4, 10), shirt = hex(R.HUMANS[kind].color), skin = look ? R.LOOKS.SKIN[look.s] : { ingeniero: 0xe8b48f, agricultor: 0x9c6444, artista: 0xf4c8a4 }[kind], hair = look ? R.LOOKS.HAIR[look.h] : { ingeniero: 0x4a2c20, agricultor: 0x241820, artista: 0xc8642c }[kind], bare = look && !look.hat;
-    const legs = 0x34487c, a = frame ? 0.5 : 0;
-    p.rect(-1.5, -2, 1, 2 - a, legs); p.rect(0.5, -2, 1, 2 - (frame ? 0 : 0.5), legs);
-    p.rect(-1.5, -5, 3, 3, shirt); p.rect(0.5, -5, 1, 3, mix(shirt, 0x301830, 0.25)); p.rect(-2, -4.5 + a, 0.5, 2, skin); p.rect(1.5, -4.5 + (0.5 - a), 0.5, 2, skin);
-    p.ball(0, -6.5, 1.7, 1.6, skin, 0); p.rect(-1.5, -8.5, 3, 1.2, hair); p.rect(-0.5, -6.5, 0.5, 0.5, 0x241820); p.rect(1, -6.5, 0.5, 0.5, 0x241820);
-    if (!bare && kind === 'ingeniero') { p.rect(-1.5, -9, 3, 1.5, 0xffd03c); p.rect(-2, -7.5, 4, 0.5, 0xe0a020); }
-    if (kind === 'agricultor') { if (!bare) { p.rect(-1, -9, 2, 1, 0xf0d080); p.rect(-2.5, -8, 5, 0.5, 0xd8a850); } p.rect(-1, -4, 2, 2, 0x4c6cb0); }
-    if (kind === 'artista') { if (!bare) { p.rect(-1.5, -9, 3, 1, 0x8c3cc8); p.rect(-2, -8.5, 1, 0.5, 0x8c3cc8); } p.rect(2, -4, 0.5, 2, 0x7a4a28); p.rect(2, -4.5, 0.5, 0.5, 0x5ff4ff); }
+  // los humanos están en js/figura.js, con el estilo de la historia; aquí, los robots pequeños de la capital.
+  // pose: 0 a 3, los pasos; 'quieto', 'brocha' y 'arriba'. look: el de un vecino (js/gente.js). f: -1, mira a la izquierda
+  R.personSprite = function (kind, pose, look, f) {
+    if (kind !== 'maquina') return R.citizenSprite(kind, pose, look, f);
+    const frame = typeof pose === 'number' ? pose % 2 : 0, id = kind + frame; if (people[id]) return people[id];
+    const p = new Px(8, 11, 4, 10), M = [0x7488a8, 0xb4c8e0, 0xf0f8ff];
+    p.rect(-2.5, -1.5, 5, 1.5, 0x34405c); p.rect(-2.5 + (frame ? 0.5 : 0), -1, 1, 0.5, M[1]); p.rect(0.5 + (frame ? 0.5 : 0), -1, 1, 0.5, M[1]);
+    p.rect(-2, -4, 4, 2.5, 0xf4783c); p.rect(-2, -4, 4, 0.5, 0xffb070); p.rect(-2.5, -8, 5, 4, M[1]); p.rect(-2.5, -8, 5, 0.5, M[2]); p.rect(2, -8, 0.5, 4, M[0]);
+    p.rect(-2, -7, 4, 2, 0x16284c); p.rect(-1.5, -6.5, 1, 1, 0x5ff4ff); p.rect(0.5, -6.5, 1, 1, 0x5ff4ff); p.rect(0, -9.5, 0.5, 1.5, M[0]); p.rect(-0.25, -10, 1, 1, 0xff5a4d);
     return (people[id] = p.outline(0x1a1220).canvas());
   };
+  // con los pies en (x, y)
+  R.person = (ctx, x, y, kind, pose, look, f) => { const img = R.personSprite(kind, pose, look, f); R.blit(ctx, img, R.snap(x) - (kind === 'maquina' ? 4 : 5), R.snap(y) - (kind === 'maquina' ? 10 : 14)); };
 })();

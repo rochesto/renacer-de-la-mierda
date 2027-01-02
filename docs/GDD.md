@@ -484,6 +484,7 @@ en el tutorial, y como mucho uno por lluvia, salvo las llegadas y lo que va pega
 - **Dibujos (desde la 1.32):** 42 escenas verticales de 360 × 432. La norma es la escena entera con detalle; a contraluz o en primer plano, los momentos clave; el mural, solo para el final. Gente y robots comparten estilo: sin contorno, de perfil, con luz en los bordes. Los humanos casi no tienen cara; quien gesticula es el robot.
 - Las escenas son imágenes ya hechas (`historia/`). El primer humano se dibuja encima en cada partida, entre lo de detrás y lo de delante. Después se añade lo que se mueve: humo, chispas, nieve, meteoritos, luces. Con «menos movimiento» se quedan quietas.
 - La web solo lleva los dibujos de Piedra.
+- **Los vecinos siguen este estilo (desde la 1.33):** de perfil, con abrigo, bufanda y botas, y el pelo, la piel y la ropa de cada cual. Es el mismo dibujo en los retratos y los murales; paseando miden 23 píxeles y van punto a punto, con cuatro pasos y un borde suave para que se distingan del suelo. Algunos llevan un plano, una caja de la huerta o un bote de pintura. El robot y las máquinas de la Capital conservan su dibujo.
 - El primer humano que llega a Piedra es un personaje, con el nombre y la cara que tiene en cada partida. Los textos no dicen si es hombre o mujer.
 - Un capítulo se abre al pasar la misión que le toca, también si se deja para luego: por eso ningún texto da por hecho que se haya construido algo.
 - Justo antes de un final se cuentan los que falten de esa ciudad. Después del monumento hay un epílogo.
