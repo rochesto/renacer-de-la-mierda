@@ -298,6 +298,9 @@ h3 { margin: 0; font-size: 17px; color: var(--title); }
 #t-top { display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; padding: 58px 20px 0; }
 #title h1 { line-height: 0; } #logo { width: min(336px, 84vw, 100%); image-rendering: pixelated; }
 #btn-ajustes { position: absolute; top: 10px; right: 10px; display: grid; place-items: center; width: 46px; height: 46px; padding: 0; }
+/* solo en la web, y no si está instalada: vuelve a la página que aloja el juego */
+#btn-web:not(.hidden) { position: absolute; top: 10px; left: 10px; display: grid; place-items: center; width: 46px; height: 46px; padding-bottom: 4px; font-size: 26px; font-weight: 700; line-height: 1; text-decoration: none; color: var(--ink); background: var(--card); border: 2px solid var(--edge); border-radius: 4px; box-shadow: inset 0 -3px 0 var(--hi); }
+@media (display-mode: standalone), (display-mode: fullscreen) { #btn-web:not(.hidden) { display: none; } }
 #btn-ajustes canvas, #t-nav canvas { width: 36px; height: 36px; image-rendering: pixelated; }
 #dock { flex: none; display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; max-width: 380px; padding: 16px 18px 18px; }
 #dock > * { width: 100%; }
