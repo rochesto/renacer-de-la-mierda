@@ -27,7 +27,7 @@
   let bot = null; const robot = () => bot || (bot = R.robotWith(1, []));
 
   // ---------- personas ----------
-  const person = (...a) => R.art.person(...a); // js/figura.js
+  const person = (...a) => R.art.person(...a); // js/vecinos.js
 
   // ---------- los murales ----------
   const dawn = [0xfff0a8, 0xffd87c, 0xffb868, 0xf88c74, 0xdc6888], clear = [0xd4f4ff, 0xa8e0fc, 0x78c4f0, 0x5ca8e0];
@@ -35,7 +35,7 @@
   const PAINT = {
     // el dibujo de siempre: de la mano
     abrazo(city) {
-      const p = new Px(W, H); sky(p, clear, 80, 30, 12); rainbow(p, 50); cloud(p, 13, 12); cloud(p, 44, 8); meadow(p); person(p, 37, 66.5, R.folk(city, 0).look, 'mano'); flowers(p);
+      const p = new Px(W, H); sky(p, clear, 80, 30, 12); rainbow(p, 50); cloud(p, 13, 12); cloud(p, 44, 8); meadow(p); person(p, 40.5, 66.5, R.folk(city, 0).look, 'mano'); flowers(p);
       const c = p.canvas(); put(ctx(c), robot(), 20, 66.5); return c;
     },
     combo(city, e) {
@@ -66,7 +66,7 @@
     },
     gente(city, e) {
       const p = new Px(W, H); sky(p, [0xfff0c0, 0xffe08c, 0xffc470, 0xf8a070], 74, 26, 13); rays(p, W / 2, 40, 12, 0xffffff, 0.4); hill(p, 52, 1.5, 0.15, 2, 0x5cb468, 0xa4e08c);
-      for (const [n, x, y] of [[3, 9, 57], [4, 21, 55], [5, 34, 55], [6, 47, 57], [0, 13, 68], [1, 28, 69], [2, 43, 68]]) person(p, x, y, R.folk(city, n % Math.max(1, city.pop)).look, n % 2 ? '' : 'arriba', x < W / 2 ? -1 : 1);
+      for (const [n, x, y] of [[3, 9, 57], [4, 21, 55], [5, 34, 55], [6, 47, 57], [0, 13, 68], [1, 28, 69], [2, 43, 68]]) person(p, x, y, R.folk(city, n % Math.max(1, city.pop)).look, n % 2 ? 'quieto' : 'arriba', x < W / 2 ? -1 : 1, 0.95);
       const c = p.canvas(); big(ctx(c), String(e.n), W / 2 + 1, 6, 6, '#ffffff', '#a8441c'); return c;
     },
     limpia() {
@@ -82,7 +82,7 @@
     fin(city) {
       const p = new Px(W, H); sky(p, [0x5c5cb4, 0x44449c, 0x303080, 0x242464, 0x1c1c50], 74, 26, 11); stars(p, 22, 0xf4f8ff, 5);
       for (const [x, y, r, c] of [[14, 16, 11, 0xff6a8c], [42, 12, 10, 0xffd24d], [30, 30, 8, 0x74f0d0]]) for (let i = 0; i < 14; i++) for (let k = 0.4; k <= 1; k += 0.2) { const a = (i / 14) * Math.PI * 2; p.rect(x + Math.cos(a) * r * k, y + Math.sin(a) * r * k, k > 0.9 ? 1.5 : 0.75, k > 0.9 ? 1.5 : 0.75, k > 0.9 ? 0xffffff : c); }
-      hill(p, 58, 1.4, 0.16, 1, 0x3c6c8c, 0x7cb4c4); person(p, 8, 67.5, R.folk(city, 0).look, 'arriba', -1); person(p, 48, 67.5, R.folk(city, Math.min(1, Math.max(0, city.pop - 1))).look, 'arriba'); const c = p.canvas(); put(ctx(c), robot(), W / 2, 67); return c;
+      hill(p, 58, 1.4, 0.16, 1, 0x3c6c8c, 0x7cb4c4); person(p, 8.4, 67.5, R.folk(city, 0).look, 'arriba', -1, 0.9); person(p, W - 8.4, 67.5, R.folk(city, Math.min(1, Math.max(0, city.pop - 1))).look, 'arriba', 1, 0.9); const c = p.canvas(); put(ctx(c), robot(), W / 2, 67); return c;
     },
   };
   function hero(type, huge, l, city) {

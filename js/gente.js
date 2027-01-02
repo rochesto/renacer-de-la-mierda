@@ -24,7 +24,7 @@
   };
   let deck = null, deckOf = 0;
   const names = (face) => { if (deckOf === face) return deck; const rnd = R.rng(face), l = NAMES.slice(); for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } deckOf = face; return (deck = l); };
-  // el vecino que llegó en el puesto i: { i, kind, name, likes, look }. look es lo que se dibuja (js/murales.js)
+  // el vecino que llegó en el puesto i: { i, kind, name, likes, look }. look es lo que se dibuja (js/vecinos.js y, en la historia, js/figura.js)
   R.folk = (city, i) => {
     const d = city.d, w = Array.isArray(d.who) && d.who[i] !== undefined ? d.who[i] : i % 3, face = num(d.face) || 1, l = names(face), rnd = R.rng(face + i * 7919), kind = KIND[w];
     const some = (n) => Math.floor(rnd() * n);
