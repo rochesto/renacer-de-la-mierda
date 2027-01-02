@@ -472,14 +472,18 @@ en el tutorial, y como mucho uno por lluvia, salvo las llegadas y lo que va pega
 
 | Dónde | Qué se cuenta |
 |---|---|
-| Piedra (6) | El encargo de los robots. La primera casa con luz, las huellas de alguien que viene de noche y el primer humano que se queda. Pinta una pared, y el robot descubre qué es algo que no está copiado. |
-| Desierto (4) | Gente encerrada bajo la arena, que se fía poco. Un plano por debajo de la puerta y una conversación junto al fuego: por qué los echaron. |
-| Helada (4) | Un refugio bajo el hielo y un cuento inventado. Los robots piden una copia de la imaginación. El truco: juntar dos cosas que nadie haya juntado, como en el taller. |
-| Costa (4) | Humanos que viven en barcas, lejos de la orilla. El robot dibuja una barca con alas y vienen todos. La gente decide acompañarle a la Capital. |
+| Piedra (6) | El encargo: los robots se quedaron con las fábricas y llevan siglos haciendo siempre la misma pieza. La primera casa con luz, unas huellas junto al horno y el primer humano, que sale de un refugio con compuerta. Pinta una pared, y el robot descubre qué es algo que no está en sus archivos. |
+| Desierto (4) | Refugios bajo la arena y gente que se fía poco. Un plano por debajo de la puerta: «Si tu fábrica sabe hacer esto, salimos». En el turno de noche le preguntan por qué los echaron. |
+| Helada (4) | Un refugio bajo el hielo y un cuento inventado junto a la caldera. Los robots piden una muestra de la imaginación para fabricarla en serie. El truco: juntar dos cosas que nadie haya juntado, como en el taller. |
+| Costa (4) | Humanos que viven en barcos, lejos de la orilla. El robot dibuja un barco con alas y vienen todos. La gente decide acompañarle a la Capital. |
 | Capital (6) | La ciudad de los robots, toda igual. Un centinela se aparta, los robots cruzan la acera, las ciudades se llenan de gente y se firma la paz. Al final, el robot pinta algo que no ha copiado. |
 
 - El argumento (desde la 1.31): no hubo guerra, los robots desplazaron a los humanos; el robot no despierta, lo envían. El hilo de fondo es copiar frente a imaginar.
-- `save.tale.v` dice qué historia ha leído la partida. Al cambiar el argumento en la 1.31 pasó a 2: a quien leyó la anterior se le ofrece la nueva desde el principio.
+- `save.tale.v` dice qué historia ha leído la partida. Al cambiar el argumento en la 1.31 pasó a 2, y con los textos de la 1.32, a 3: a quien leyó la anterior se le ofrece la nueva desde el principio.
+- **Ambiente:** es el mundo que se juega, con hornos, prensas, cintas, grúas, drones, puertos y meteoritos. Nada de cuevas, hogueras ni cabañas.
+- **Dibujos (desde la 1.32):** 42 escenas verticales de 360 × 432. La norma es la escena entera con detalle; a contraluz o en primer plano, los momentos clave; el mural, solo para el final. Gente y robots comparten estilo: sin contorno, de perfil, con luz en los bordes. Los humanos casi no tienen cara; quien gesticula es el robot.
+- Las escenas son imágenes ya hechas (`historia/`). El primer humano se dibuja encima en cada partida, entre lo de detrás y lo de delante. Después se añade lo que se mueve: humo, chispas, nieve, meteoritos, luces. Con «menos movimiento» se quedan quietas.
+- La web solo lleva los dibujos de Piedra.
 - El primer humano que llega a Piedra es un personaje, con el nombre y la cara que tiene en cada partida. Los textos no dicen si es hombre o mujer.
 - Un capítulo se abre al pasar la misión que le toca, también si se deja para luego: por eso ningún texto da por hecho que se haya construido algo.
 - Justo antes de un final se cuentan los que falten de esa ciudad. Después del monumento hay un epílogo.

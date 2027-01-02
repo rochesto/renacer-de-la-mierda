@@ -269,7 +269,7 @@
     const t = R.tale.next(save); if (!t) return false;
     readTales([t], next, true); return true;
   }
-  function readTales(list, next, auto) { state = 'cuento'; reading = { list, i: 0, page: 0, t: 0, next, auto }; hideFeat(); showOnly('cuento'); tellPage(); }
+  function readTales(list, next, auto) { state = 'cuento'; R.taleLoad(save, list[0]); reading = { list, i: 0, page: 0, t: 0, next, auto }; hideFeat(); showOnly('cuento'); tellPage(); }
   function tellPage() {
     const t = reading.list[reading.i], [art, text] = t.pages[reading.page], last = reading.page === t.pages.length - 1, more = last && reading.i < reading.list.length - 1;
     $('q-where').textContent = `${R.CITIES[t.at].short} · Capítulo ${R.TALES.indexOf(t) + 1}`;
@@ -286,7 +286,7 @@
     const t = reading.list[reading.i]; R.audio.play(n > 0 ? 'catch' : 'shield');
     if (t.pages[reading.page + n]) { reading.page += n; return tellPage(); }
     R.tale.read(save, t);
-    if (n > 0 && reading.list[reading.i + 1]) { reading.i++; reading.page = 0; persist(); return tellPage(); }
+    if (n > 0 && reading.list[reading.i + 1]) { reading.i++; reading.page = 0; persist(); R.taleLoad(save, reading.list[reading.i]); return tellPage(); }
     endTale();
   }
   function endTale() {
@@ -311,20 +311,22 @@
     $('h-all').textContent = unread.length && unread.length < open.length ? `Leer lo que falta: ${unread.length}` : 'Leer desde el principio';
     $('h-all').onclick = () => { R.audio.play('catch'); readTales(list, back); };
     $('h-ok').textContent = next ? 'Seguir jugando' : 'Volver'; $('h-ok').onclick = () => { R.audio.play('shield'); (next || showTitle)(); };
-    $('h-list').innerHTML = '';
+    $('h-list').innerHTML = ''; const small = [];
     for (const at of Object.keys(R.CITIES)) {
       const l = all.filter((t) => t.at === at); if (!l.length) continue;
       const h = document.createElement('h3'); h.textContent = l.some((t) => open.includes(t)) ? R.CITIES[at].name : 'Más adelante'; $('h-list').appendChild(h);
       if (h.textContent === 'Más adelante') { const p = document.createElement('p'); p.className = 'small'; p.textContent = 'Aún queda viaje.'; $('h-list').appendChild(p); break; }
       for (const t of l) {
         const el = document.createElement('button'), is = open.includes(t); el.className = 'chap'; el.disabled = !is;
-        el.innerHTML = `<canvas width="120" height="100"></canvas><span><b>${R.TALES.indexOf(t) + 1}. ${is ? esc(R.tale.say(save, t.title)) : '· · ·'}</b>${!is ? 'Todavía no ha pasado' : unread.includes(t) ? '<em>Sin leer</em>' : ''}</span>`;
-        if (is) { const c = el.firstChild.getContext('2d'); c.imageSmoothingEnabled = true; c.drawImage(R.talePicture(save, t.pages[0][0]), 0, 0, 120, 100); el.addEventListener('click', () => { R.audio.play('catch'); readTales([t], back); }); }
+        el.innerHTML = `<canvas width="120" height="144"></canvas><span><b>${R.TALES.indexOf(t) + 1}. ${is ? esc(R.tale.say(save, t.title)) : '· · ·'}</b>${!is ? 'Todavía no ha pasado' : unread.includes(t) ? '<em>Sin leer</em>' : ''}</span>`;
+        if (is) { small.push([el.firstChild, t.pages[0][0]]); el.addEventListener('click', () => { R.audio.play('catch'); readTales([t], back); }); }
         $('h-list').appendChild(el);
       }
     }
     if (R.WEB) $('h-list').insertAdjacentHTML('beforeend', '<p class="small">La historia sigue en la app, en otras cuatro ciudades.</p>');
     showOnly('historia'); $('historia').scrollTop = 0;
+    // las miniaturas, de una en una: así la lista sale enseguida
+    const paint = () => { const q = small.shift(); if (!q || state !== 'historia' || !q[0].isConnected) return; R.taleDraw(q[0], save, q[1], -1); setTimeout(paint, 30); }; setTimeout(paint, 30);
   }
   $('btn-historia').addEventListener('click', () => { R.audio.init(); R.audio.play('shield'); showTales(); });
 
@@ -1407,7 +1409,7 @@
         : [['huerto', o, o + 1], ['vivienda', 2, 4], ['horno', 3, 4], ['planta', 2, 5], ['escuela', 3, 5], ['vivienda', 4, 3], ['fusor', 5, 3], ['vivienda', 4, 2], ['planta', 5, 2]]);
       s.cities[p] = { story: { step: R.MISSIONS[p].length, made: {}, seen: true }, city: { atm: 25, humans: { ingeniero: 5, agricultor: 5, artista: 4 }, buildings: at.map(([type, c, r]) => Object.assign({ type, c, r, state: 'ok' }, R.BUILDINGS[type].machine ? { lvl: 2 } : {})) } };
     }
-    R.tale.fix(s); s.tale = { v: 2, seen: R.tale.open(s).filter((t) => t.at !== id).map((t) => t.id), miss: [], run: -1, hello: false }; // lo de las ciudades anteriores ya se ha contado
+    R.tale.fix(s); s.tale = { v: R.tale.VERSION, seen: R.tale.open(s).filter((t) => t.at !== id).map((t) => t.id), miss: [], run: -1, hello: false }; // lo de las ciudades anteriores ya se ha contado
     if (n) {
       R.powerUp(s);
       Object.assign(s.stock, { grava: 60, hierro: 12, niquel: 10, bloque: 30, acero: 16, aguaL: 60, oxigeno: 35, armado: 4 });
