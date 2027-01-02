@@ -38,10 +38,10 @@
       for (const [kind, dx, i] of helpers) {
         const come = Math.max(0, 1 - (t - 1.4 - i * 0.12) / 0.9), walk = come > 0, x = W / 2 + dx + Math.sign(dx) * come * 60;
         const hop = done ? Math.abs(Math.sin(t * 6 + i)) * 4 : walk ? 0 : Math.abs(Math.sin(t * 9 + i)) * (i % 2 ? 0 : 1.5);
-        const near = folk.filter((l) => l.kind === kind), who = near.length ? near[i % near.length] : undefined, big = kind === 'maquina', img = R.personSprite(kind, walk ? Math.floor(t * 8) % 4 : done ? 'arriba' : i % 2 === 0 ? 'brocha' : 'quieto', who);
+        const near = folk.filter((l) => l.kind === kind), who = near.length ? near[i % near.length] : undefined, pose = walk ? Math.floor(t * 8) % 4 : done ? 'arriba' : i % 2 === 0 ? 'brocha' : 'quieto', P = R.NEIGHBOUR;
         c.save(); c.translate(R.snap(x), R.snap(gy - hop)); if (dx > 0) c.scale(-1, 1);
-        if (big) c.drawImage(img, -8, -20, 16, 22); else c.drawImage(img, -10, -28, 20, 28);
-        if (!big && !walk && !done && i % 2 === 0) { c.fillStyle = '#7a4a28'; c.fillRect(5, -15, 5, 1); c.fillStyle = ['#ffd03c', '#38a8f4', '#ffffff'][Math.floor(t * 3) % 3]; c.fillRect(10, -16, 2, 3); }
+        R.blit(c, R.neighbour(kind, pose, who), -P.OX, -P.OY);
+        if (kind !== 'maquina' && !walk && !done && i % 2 === 0) { c.fillStyle = '#7a4a28'; c.fillRect(7, -9, 5, 1); c.fillStyle = ['#ffd03c', '#38a8f4', '#ffffff'][Math.floor(t * 3) % 3]; c.fillRect(12, -10, 2, 3); }
         c.restore();
       }
       if (done) for (const b of bits) { c.fillStyle = b.c; c.fillRect(R.snap(b.x + Math.sin(t * 2 + b.p) * 4), top + ((b.v * (t + b.p)) % BAND), 1.5, 1.5); }

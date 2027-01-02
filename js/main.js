@@ -1000,7 +1000,7 @@
 
   // ---------- lo que explica cada color ----------
   const little = (k) => R.matIcon(k).replace('class="ic"', 'class="ic s"');
-  const folk = {}, one = (kind) => folk[kind] || (folk[kind] = `<i class="ic p" style="background-image:url(${(kind === 'maquina' ? R.personSprite(kind, 'quieto') : R.bustSprite(kind)).toDataURL()})"></i>`);
+  const folk = {}, one = (kind) => folk[kind] || (folk[kind] = `<i class="ic p" style="background-image:url(${R.headSprite(kind).toDataURL()})"></i>`);
   // en una línea, qué gasta y qué da un edificio
   function gist(type) {
     const m = R.MACHINES.find((o) => o.id === type), side = (o) => Object.entries(o).map(([k, v]) => `<span class="nb">${v}${little(k)}</span>`).join('');

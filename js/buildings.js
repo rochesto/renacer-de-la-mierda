@@ -975,20 +975,4 @@
     });
     return { glass: glass.canvas(), bars: bars.canvas(), dx: w + 2, dy: top };
   };
-
-  // ---------- habitantes ----------
-  const people = {};
-  // los humanos están en js/figura.js, con el estilo de la historia; aquí, los robots pequeños de la capital.
-  // pose: 0 a 3, los pasos; 'quieto', 'brocha' y 'arriba'. look: el de un vecino (js/gente.js). f: -1, mira a la izquierda
-  R.personSprite = function (kind, pose, look, f) {
-    if (kind !== 'maquina') return R.citizenSprite(kind, pose, look, f);
-    const frame = typeof pose === 'number' ? pose % 2 : 0, id = kind + frame; if (people[id]) return people[id];
-    const p = new Px(8, 11, 4, 10), M = [0x7488a8, 0xb4c8e0, 0xf0f8ff];
-    p.rect(-2.5, -1.5, 5, 1.5, 0x34405c); p.rect(-2.5 + (frame ? 0.5 : 0), -1, 1, 0.5, M[1]); p.rect(0.5 + (frame ? 0.5 : 0), -1, 1, 0.5, M[1]);
-    p.rect(-2, -4, 4, 2.5, 0xf4783c); p.rect(-2, -4, 4, 0.5, 0xffb070); p.rect(-2.5, -8, 5, 4, M[1]); p.rect(-2.5, -8, 5, 0.5, M[2]); p.rect(2, -8, 0.5, 4, M[0]);
-    p.rect(-2, -7, 4, 2, 0x16284c); p.rect(-1.5, -6.5, 1, 1, 0x5ff4ff); p.rect(0.5, -6.5, 1, 1, 0x5ff4ff); p.rect(0, -9.5, 0.5, 1.5, M[0]); p.rect(-0.25, -10, 1, 1, 0xff5a4d);
-    return (people[id] = p.outline(0x1a1220).canvas());
-  };
-  // con los pies en (x, y)
-  R.person = (ctx, x, y, kind, pose, look, f) => { const img = R.personSprite(kind, pose, look, f); R.blit(ctx, img, R.snap(x) - (kind === 'maquina' ? 4 : 5), R.snap(y) - (kind === 'maquina' ? 10 : 14)); };
 })();

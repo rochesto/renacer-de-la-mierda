@@ -350,7 +350,7 @@ h3 { margin: 0; font-size: 17px; color: var(--title); }
 #c-grip { order: -1; } #c-stock { order: 0; } #c-info { order: 1; } .c-panel > .actions { order: 2; }
 #ciudad:not(.one) #c-stock { order: 1; } #ciudad:not(.one) #c-info { order: 0; }
 .ic.s { display: inline-block; width: 14px; height: 14px; vertical-align: -3px; margin: 0 1px; }
-.ic.p { display: inline-block; width: 12px; height: 16.5px; vertical-align: -4px; margin: 0 1px; }
+.ic.p { display: inline-block; width: 18px; height: 18px; vertical-align: -5px; margin: 0 1px; }
 .fc, .blk { background: var(--card); border: 2px solid var(--edge); padding: 8px; display: flex; flex-direction: column; gap: 6px; }
 .fc-h { display: flex; justify-content: space-between; align-items: baseline; }
 #c-info .fc-h b { font-size: 17px; color: var(--title); }

@@ -153,7 +153,8 @@ js/net.js       las manzanas conectadas: cadenas, energía, manos, humo y fábri
 js/mapa.js      el mapa de cada partida, a partir de un número. Cambiarlo cambia las ciudades ya empezadas
 js/diario.js    lo que ha pasado en la ciudad y qué recuerdo pinta cada mural
 js/cuento.js    la historia: textos, qué capítulo toca, y qué se mueve en cada dibujo
-js/figura.js    cómo se dibuja a las personas: en la historia, en los retratos y los murales, y paseando por la ciudad
+js/figura.js    cómo se dibuja a una persona en la historia; el primer humano lleva la cara de cada partida
+js/vecinos.js   los vecinos dentro del juego, con el estilo del robot: paseando, en retratos, murales e iconos
 historia/       los dibujos de la historia (los genera tools/dibujar.js)
 tools/historia/ las escenas de la historia, en código: escenas.js, y piezas.js con lo que se repite
 js/murales.js   los dibujos: murales y banderas

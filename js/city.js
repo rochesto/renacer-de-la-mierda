@@ -827,7 +827,7 @@
           const a = this.spot(it.from), b = this.spot(it.to), k = (this.t * (it.what === 'humo' ? 0.4 : 0.6) + it.z * 0.37) % 1;
           const x = a.x + (b.x - a.x) * k, y = a.y + (b.y - a.y) * k, up = 9 * Math.sin(k * Math.PI);
           ctx.globalAlpha = Math.min(1, 5 * Math.min(k, 1 - k));
-          if (it.what === 'manos') R.person(ctx, x, y - up + 7, 'ingeniero', Math.floor(this.t * 7) % 4, undefined, b.x < a.x ? -1 : 1);
+          if (it.what === 'manos') R.stand(ctx, x, y - up + 7, 'ingeniero', Math.floor(this.t * 7) % 4, undefined, b.x < a.x ? -1 : 1);
           else if (it.what === 'humo') { ctx.globalAlpha *= 0.85; this.cloud(ctx, x, y - 12); }
           else ctx.drawImage(R.matImage(it.what), R.snap(x - 3.5), R.snap(y - 8 - up), 7, 7);
           ctx.globalAlpha = 1;
@@ -841,10 +841,10 @@
         }
         if (it.w) {
           if (veil) continue;
-          const p = this.iso(...(it.w.u !== undefined ? [it.w.u, it.w.v] : this.plan.way(it.w.c, it.w.r))), go = !(it.w.wait > 0), h = it.w.kind === 'maquina' && go ? (Math.floor(this.t * 6) % 2) * 0.5 : 0;
+          const p = this.iso(...(it.w.u !== undefined ? [it.w.u, it.w.v] : this.plan.way(it.w.c, it.w.r))), go = !(it.w.wait > 0);
           ctx.fillStyle = 'rgba(10,8,20,0.3)';
-          ctx.fillRect(R.snap(p.x) - 2, R.snap(p.y) - 0.5, 4, 1);
-          R.person(ctx, p.x, p.y - h, it.w.kind, go ? Math.floor(this.t * 8.5 + (it.w.id || 0) * 1.3) % 4 : 'quieto', it.w.look, it.w.face);
+          ctx.fillRect(p.x - 4, p.y - 1, 8, 1.5); ctx.fillRect(p.x - 3, p.y + 0.5, 6, 0.5);
+          R.stand(ctx, p.x, p.y, it.w.kind, go ? Math.floor(this.t * 8.5 + (it.w.id || 0) * 1.3) % 4 : 'quieto', it.w.look, it.w.face);
           continue;
         }
         const b = it.b, p = this.spot(b), kind = R.BUILDINGS[b.type].kind;
