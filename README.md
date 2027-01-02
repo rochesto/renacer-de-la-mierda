@@ -36,7 +36,7 @@ Prototipo jugable de las fases de **Lluvia**, **Taller** y **Ciudad**, sin motor
 - **Regalos**: al terminar cada ciudad, los humanos pintan algo en el robot, y se queda.
 - **Mejoras del robot**: cinco, que se abren al crecer la población y se pagan en el Taller.
 - **Aspecto que cambia**: el mundo pasa de ruinas oxidadas a una ciudad limpia y verde según avanzas.
-- **Logros**: 24, con hasta tres estrellas cada uno, en el menú. Las partidas de antes reciben los que ya se habían ganado.
+- **Logros**: 24, con hasta tres estrellas cada uno, en la portada. Las partidas de antes reciben los que ya se habían ganado.
 - **El robot aprende en cada ciudad** (`js/robot.js`): la Pala, el Impulso, la Honda y el Cargador al terminarlas, y dos mejoras que se pagan con el producto de cada una. El Laboratorio deja probarlos antes, en una lluvia que no toca la partida.
 - **Cada partida, su ciudad**: calles, río, lago o bosque y color de los árboles distintos en cada partida y en cada ciudad (`js/mapa.js`). Las partidas de antes conservan su mapa.
 - **Diario y murales**: la ciudad recuerda lo que pasa (el mejor combo, quién llegó, qué se cayó) y los murales lo pintan.
@@ -45,7 +45,8 @@ Prototipo jugable de las fases de **Lluvia**, **Taller** y **Ciudad**, sin motor
 - **Crea tu humano**: la primera persona que llega, y quien tú quieras después, con la cara, el pelo, el gorro, la ropa y el nombre que elijas. Sale así en la ciudad, en los murales y en la historia.
 - **Postal y vídeo** para compartir: una imagen de 1080 × 1350 y unos diez segundos de las ruinas a hoy.
 - **Enlace para visitar tu ciudad** (`js/enlace.js`): quien lo abre pasea por ella en el navegador, sin instalar nada.
-- **Laboratorio** en el menú: deslizadores de atmósfera extra y de aspecto, mejoras del robot y el escudo original, para probar el
+- **Ajustes** (la rueda de la portada): música, efectos y vibración por separado, dificultad, cómo se juega, pasar la partida a otro sitio, datos de uso, empezar de cero y la versión.
+- **Laboratorio** en los ajustes: deslizadores de atmósfera extra y de aspecto, mejoras del robot y el escudo original, para probar el
   riesgo principal del diseño. Cada partida guarda sus unidades por minuto.
 
 ## Cómo jugarlo
@@ -168,6 +169,7 @@ js/guide.js     el tutorial guiado: oscurece la pantalla y señala lo que hay qu
 js/city.js      la Ciudad: edificios, turnos, daño y vista isométrica
 js/story.js     las misiones de cada ciudad
 js/metricas.js  qué se cuenta de cómo se juega, y el permiso (solo en la app)
+js/portada.js   título de la portada e iconos de sus botones
 js/main.js      pantallas, guardado, entrada y bucle
 js/app.js       instalación, uso sin conexión y avisos de versión nueva
 sw.js           guarda el juego en el dispositivo (lo genera tools/empaquetar.js)

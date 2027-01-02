@@ -12,6 +12,9 @@ const swap = (s, a, b) => { if (!s.includes(a)) throw new Error('index.html ha c
 const card = [['og:type', 'website'], ['og:title', 'Renacer: lluvia de meteoritos'], ['og:description', 'Los robots echaron a los humanos, y ahora los necesitan: ellos solos no saben imaginar. Construye tu ciudad y visita las de los demás.'], ['og:locale', 'es_ES'],
   ...(site ? [['og:url', site], ['og:image', site + 'icons/vista.jpg'], ['og:image:width', '1200'], ['og:image:height', '630']] : [])].map(([k, v]) => `  <meta property="${k}" content="${v}">\n`).join('') + (site ? '  <meta name="twitter:card" content="summary_large_image">\n' : '');
 const page = fs.readFileSync(at('index.html'), 'utf8');
+// la versión que se ve en los ajustes tiene que ser la de la app
+const name = (fs.readFileSync(at('movil/android/app/build.gradle'), 'utf8').match(/versionName "([^"]+)"/) || [])[1];
+if (!page.includes(`>Renacer ${name}<`)) throw new Error(`index.html no dice la versión ${name} en los ajustes (id="version")`);
 const webPage = swap(swap(page.replace(/ *<meta name="claude:search"[^>]*>\n/, ''), '<html lang="es">', '<html lang="es" data-edicion="web">'), '  <link rel="stylesheet"', card + '  <link rel="stylesheet"');
 
 // html: el index.html de esa edición. Devuelve la versión y el sw.js que le toca

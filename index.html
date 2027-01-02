@@ -32,43 +32,62 @@
     </section>
 
     <section id="title" class="screen">
-      <h1>RENACER<span>Lluvia de meteoritos</span></h1>
-      <p class="lore">Los robots echaron a los humanos. Ahora los necesitan: ellos solos no saben imaginar.</p>
-      <p id="link-bad" class="news hidden" role="status">Ese enlace está incompleto o no vale. Pide que te lo manden otra vez, entero.</p>
-      <div id="test-on" class="hidden"><span>Partida de prueba: <b id="test-name"></b></span><button id="test-back" class="mini">Volver a la mía</button></div>
-      <div class="mission"></div>
-      <button id="btn-play" class="big">Empezar lluvia</button>
-      <div class="actions"><button id="btn-arm" class="ghost mini hidden"></button><button id="btn-piece" class="ghost mini hidden"></button></div>
-      <div class="actions">
-        <button id="btn-taller" class="ghost">Taller</button>
-        <button id="btn-ciudad" class="ghost">Ciudad</button>
+      <div id="t-top">
+        <h1 aria-label="Renacer: lluvia de meteoritos"><canvas id="logo" width="2" height="2"></canvas></h1>
+        <p id="link-bad" class="news hidden" role="status">Ese enlace está incompleto o no vale. Pide que te lo manden otra vez, entero.</p>
+        <div id="test-on" class="hidden"><span>Partida de prueba: <b id="test-name"></b></span><button id="test-back" class="mini">Volver a la mía</button></div>
+        <button id="btn-update" class="mini hidden">Hay una versión nueva: actualizar</button>
       </div>
-      <div id="modes" role="group" aria-label="Dificultad">
-        <div id="mode-list"></div>
-        <p id="mode-text" class="small"></p>
+      <button id="btn-ajustes" class="ghost" aria-label="Ajustes"><canvas data-icon="ajustes"></canvas></button>
+      <div id="dock">
+        <div class="mission"></div>
+        <button id="btn-play" class="big">Empezar lluvia</button>
+        <button id="btn-prep" class="ghost mini"></button>
+        <nav id="t-nav">
+          <button id="btn-ciudad" class="ghost"><canvas data-icon="ciudad"></canvas>Ciudad</button>
+          <button id="btn-taller" class="ghost"><canvas data-icon="taller"></canvas>Taller</button>
+          <button id="btn-historia" class="ghost"><canvas data-icon="historia"></canvas>Historia</button>
+          <button id="btn-logros" class="ghost"><canvas data-icon="logros"></canvas>Logros</button>
+        </nav>
       </div>
-      <div class="actions"><button id="btn-historia" class="ghost mini"></button><button id="btn-logros" class="ghost mini"></button></div>
+    </section>
+
+    <section id="prep" class="screen hidden">
+     <div class="sheet" role="dialog" aria-label="Tu próxima lluvia">
+      <h2>TU PRÓXIMA LLUVIA</h2>
+      <div class="modes"><h3>Dificultad</h3><div class="seg" role="group" aria-label="Dificultad"></div><p class="small"></p></div>
+      <div id="pr-arm"><h3>Brazo</h3><div class="seg" role="group" aria-label="Brazo"></div><p class="small"></p></div>
+      <div id="pr-piece"><h3>Pieza</h3><div class="seg" role="group" aria-label="Pieza"></div><p class="small"></p></div>
       <details id="recs" class="hidden"><summary id="recs-now"></summary><p id="recs-arm" class="small hidden"></p><table id="recs-all"></table></details>
-      <div class="actions">
-        <button id="btn-music" class="ghost mini"></button>
-        <button id="btn-fx" class="ghost mini"></button>
-        <button id="btn-datos" class="ghost mini hidden"></button>
+      <button id="pr-go" class="big">Empezar lluvia</button>
+      <button id="pr-back" class="ghost">Volver</button>
+     </div>
+    </section>
+
+    <section id="ajustes" class="screen sheet hidden">
+      <header><button id="s-back" class="ghost" aria-label="Volver">‹</button><h2>AJUSTES</h2></header>
+      <h3>Sonido</h3>
+      <div class="rows">
+        <button id="btn-music" class="sw" role="switch">Música<i></i></button>
+        <button id="btn-fx" class="sw" role="switch">Efectos<i></i></button>
+        <button id="btn-vib" class="sw hidden" role="switch">Vibración<i></i></button>
       </div>
-      <button id="btn-update" class="mini hidden">Hay una versión nueva: actualizar</button>
-      <div id="install" class="hidden">
-        <button id="btn-install" class="mini">Instalar en este dispositivo</button>
-        <p id="install-ios" class="small">Para instalarlo en el iPhone o iPad: toca Compartir y elige «Añadir a pantalla de inicio».</p>
-      </div>
-      <div class="howto">
+      <div class="modes"><h3>Dificultad</h3><div class="seg" role="group" aria-label="Dificultad"></div><p class="small"></p></div>
+      <h3>Ayuda</h3>
+      <details id="how">
+        <summary>Cómo se juega</summary>
         <p><b class="c-shield">Dedo abajo</b> para moverte. Tu imán atrapa el meteorito que te cae encima.</p>
         <p><b class="c-shield">Arrastra hacia atrás</b> para apuntar y <b class="c-shield">suelta</b> para lanzarlo contra los demás. Rebota en los bordes.</p>
         <p>Según lo que atrapes: el metal atraviesa, el gas explota, el hielo congela, el carbón prende, la arena son perdigones, la sal suelta cristales que persiguen y los satélites atraen a los demás.</p>
         <p><b class="c-basket">Combo:</b> cuantos más rompas con un solo tiro, más vale cada uno. Cada ciudad y dificultad guarda su récord.</p>
         <p><b class="c-basket">El material</b> se queda en el suelo. Cuando deja de llover, el robot lo recoge solo.</p>
         <p class="small">Cuidado: si un meteorito grande llega al suelo, aplasta el material que hay debajo.</p>
+      </details>
+      <div id="install" class="hidden">
+        <button id="btn-install">Instalar en este dispositivo</button>
+        <p id="install-ios" class="small">Para instalarlo en el iPhone o iPad: toca Compartir y elige «Añadir a pantalla de inicio».</p>
       </div>
-      <p id="stock-line" class="small"></p>
-
+      <h3>Tu partida</h3>
       <details id="pass">
         <summary>Pasar la partida a otro sitio</summary>
         <p class="small">Copia aquí tu partida y pégala en el otro móvil, en la app o en la web.</p>
@@ -80,7 +99,12 @@
         <button id="pass-yes" class="mini hidden">Sí, sustituir la mía</button>
         <button id="pass-undo" class="mini hidden">Deshacer</button>
       </details>
-
+      <button id="btn-datos" class="sw hidden">Datos de uso<b></b></button>
+      <details id="reset">
+        <summary>Empezar de cero</summary>
+        <p id="reset-say" class="small"></p>
+        <button id="btn-reset" class="ghost"></button>
+      </details>
       <details id="lab">
         <summary>Laboratorio (pruebas de diseño)</summary>
         <p><b>Brazos y habilidades</b></p>
@@ -102,8 +126,8 @@
         <label class="row"><input id="old-shield" type="checkbox"> Jugar con el escudo original</label>
         <p class="small">Sube la atmósfera para ver el riesgo principal: trozos más pequeños y menos material. Activa mejoras gratis, sin comprarlas, para ver si lo compensan. Los resultados guardan unidades por minuto de cada prueba.</p>
         <p id="lab-cycles" class="small"></p>
-        <button id="btn-reset" class="ghost">Borrar progreso</button>
       </details>
+      <p id="version" class="small">Renacer 1.36</p>
     </section>
 
     <section id="results" class="screen hidden">
@@ -299,7 +323,7 @@
         <p><b class="c-shield">Qué se envía:</b> el tutorial, las lluvias (ciudad, dificultad, duración, puntos y combo), las misiones y las ciudades que terminas. También el modelo del móvil, el idioma, el país aproximado, cuándo abres el juego y un identificador de esta instalación.</p>
         <p><b class="c-shield">Qué no:</b> ni tu nombre, ni tu correo, ni tu partida. Tampoco se usa para publicidad.</p>
         <p><b class="c-shield">Quién lo guarda:</b> Google, con su servicio Firebase Analytics.</p>
-        <p>El juego es el mismo digas lo que digas, y puedes cambiarlo cuando quieras en el menú, en «Datos de uso».</p>
+        <p>El juego es el mismo digas lo que digas, y puedes cambiarlo cuando quieras en Ajustes, en «Datos de uso».</p>
       </div>
       <p id="d-now" class="small"></p>
       <div class="actions"><button id="d-no">No, gracias</button><button id="d-yes">Sí, enviar</button></div>
@@ -360,6 +384,7 @@
   <script src="js/postal.js"></script>
   <script src="js/enlace.js"></script>
   <script src="js/robot.js"></script>
+  <script src="js/portada.js"></script>
   <script src="js/migrate.js"></script>
   <script src="js/guide.js"></script>
   <script src="js/metricas.js"></script>

@@ -3,6 +3,10 @@
   const R = (window.R = window.R || {});
   const last = {};
 
+  // vibración del móvil: se apaga en los ajustes
+  R.buzz = (ms) => { if (R.buzz.on && navigator.vibrate) navigator.vibrate(ms); };
+  R.buzz.on = true;
+
   R.audio = {
     ctx: null,
     muted: false,
