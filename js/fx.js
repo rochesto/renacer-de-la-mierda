@@ -104,7 +104,7 @@
       }
 
       if (b.size >= 2) this.freeze(b.size === 3 ? 0.055 : hot ? 0.035 : 0);
-      if (!this.demo && b.size === 3 && navigator.vibrate) navigator.vibrate(12);
+      if (!this.demo && b.size === 3) R.buzz(12);
       R.audio.play('break_' + b.type, b.size);
     }
 

@@ -110,7 +110,7 @@
   let state = 'title';
   const onMap = () => state === 'ciudad' || state === 'visita'; // el mapa de una ciudad, la tuya o la de otra persona
   let game = null;
-  const SCREENS = ['title', 'results', 'taller', 'gesture', 'ciudad', 'final', 'novedades', 'pausa', 'logros', 'trial', 'datos', 'album', 'nombre', 'humano', 'pelicula', 'visita', 'cuento', 'historia'];
+  const SCREENS = ['title', 'results', 'taller', 'gesture', 'ciudad', 'final', 'novedades', 'pausa', 'logros', 'trial', 'datos', 'album', 'nombre', 'humano', 'pelicula', 'visita', 'cuento', 'historia', 'ajustes', 'prep'];
   // mejoras del robot: las compradas y, para probar, las del Laboratorio
   function activeUpgrades() {
     const out = {};
@@ -124,12 +124,15 @@
   }
   function showOnly(id) { R.applyTheme(app, lookNow()); for (const sc of SCREENS) $(sc).classList.toggle('hidden', sc !== id); }
 
+  // en la portada, el suelo de la escena sube hasta quedar justo encima de los botones
+  let rise = 0;
   function startDemo() {
     R.setPaint(gifts());
     R.applyTheme(app, lookNow());
     const z = rainZoom();
     if (!onMap()) sizeCanvas(z); // la ciudad usa este mismo lienzo sin alejar
-    game = new R.Rain(Math.round(W * z), Math.round(H * z), { demo: true, zoom: z, control: control(), mode: mode(), atm: totalAtm(), look: lookNow(), upgrades: {}, city });
+    rise = state === 'prep' ? rise : state === 'title' && app.clientWidth ? dockRise(z) : 0;
+    game = new R.Rain(Math.round(W * z), Math.round(H * z), { demo: true, rise, zoom: z, control: control(), mode: mode(), atm: totalAtm(), look: lookNow(), upgrades: {}, city });
     game.time = 0;
   }
 
@@ -161,7 +164,7 @@
   // el rótulo de misión completa. Espera a que acabe el tutorial y no sale en mitad de la lluvia; varias a la vez van juntas
   let feats = [], featT = 0;
   function showFeat() {
-    if (!(feats.length || wins.length) || ['rain', 'logros', 'album', 'nombre', 'humano', 'pelicula', 'visita', 'cuento', 'historia'].includes(state) || !$('logro').classList.contains('hidden') || $('app').classList.contains('guided')) return;
+    if (!(feats.length || wins.length) || ['rain', 'logros', 'album', 'nombre', 'humano', 'pelicula', 'visita', 'cuento', 'historia', 'ajustes', 'prep'].includes(state) || !$('logro').classList.contains('hidden') || $('app').classList.contains('guided')) return;
     if (!feats.length) return showWins();
     const l = feats.splice(0), m = story.mission, box = $('logro');
     box.classList.remove('win');
@@ -180,7 +183,6 @@
     if (!got.length) return;
     if (old) wins = [null]; else wins = wins.filter((f) => !got.includes(f)).concat(got);
     persist();
-    if (state === 'title') refreshWins();
   }
   const starsOf = (f) => { const n = R.featStars(save, f); return `<span class="stars" role="img" aria-label="${n} de ${f.steps.length} estrellas">${'★'.repeat(n)}<i>${'★'.repeat(f.steps.length - n)}</i></span>`; };
   function showWins() {
@@ -191,7 +193,6 @@
     box.classList.add('win'); box.classList.remove('hidden'); R.audio.play('catch');
     clearTimeout(featT); featT = setTimeout(hideFeat, 3600);
   }
-  function refreshWins() { const n = R.featTotal(save); $('btn-logros').classList.toggle('hidden', !!mine); $('btn-logros').innerHTML = `<i>★</i> Logros: ${n.got} de ${n.all}`; }
   function showLogros() {
     checkWins(); wins = []; hideFeat(); state = 'logros';
     const n = R.featTotal(save);
@@ -228,6 +229,7 @@
       (m.val ? `<div class="m-p"><span><s style="width:${(100 * n) / m.max}%"></s></span><b>${n}/${m.max}</b></div>` : '') + (why ? `<div class="why">${why}</div>` : '') + (inLesson() ? '<button class="mini teach">Enséñame cómo</button>' : '') + (skip ? '<button class="mini ghost skip">Dejar para luego</button>' : '')) +
       (later.length ? `<details class="later"><summary>Para luego: ${later.length}</summary>${later.map((q) => `<div>${q.text}</div>`).join('')}</details>` : '');
     for (const el of document.querySelectorAll('.mission')) el.innerHTML = html(el.dataset.at);
+    for (const k of ['taller', 'ciudad']) $('btn-' + k).classList.toggle('goal', there === k); // en la portada, una estrella en el botón al que lleva la misión
     if (got.length) { const el = $('c-mission'); el.classList.add('won'); clearTimeout(wonT); wonT = setTimeout(() => el.classList.remove('won'), 3500); }
   }
 
@@ -301,8 +303,9 @@
   $('q-canvas').addEventListener('click', () => turnPage(1));
   $('q-skip').addEventListener('click', () => { R.audio.play('shield'); endTale(); });
   function refreshTales() {
-    const all = R.tale.list().length, n = R.tale.open(save).length, u = R.tale.unread(save).length, b = $('btn-historia');
-    b.classList.toggle('hidden', !save.tale.seen.length && !save.tale.miss.length); b.textContent = `Historia: ${n} de ${all}${u ? ` · ${u} sin leer` : ''}`;
+    const b = $('btn-historia');
+    b.classList.toggle('hidden', !save.tale.seen.length && !save.tale.miss.length); b.classList.toggle('new', R.tale.unread(save).length > 0);
+    $('btn-logros').classList.toggle('hidden', !!mine); // en las partidas de prueba no hay logros
   }
   // todos los capítulos, para volver a leerlos. next: adónde se iba, si ha salido sola
   function showTales(next) {
@@ -338,14 +341,15 @@
   // las partidas de prueba no cuentan: ensuciarían los datos
   function measure(name, more) { if (!mine) R.metrics.log(name, Object.assign({ ciudad: save.at || 'piedra' }, more)); }
   // el permiso: se pregunta una vez, antes de jugar, y se cambia desde el menú
-  function showData() {
-    state = 'datos';
+  let dataBack = null; // adónde se vuelve: a los ajustes, si se ha abierto desde ellos
+  function showData(back) {
+    state = 'datos'; dataBack = back || showTitle;
     $('d-now').textContent = R.metrics.pending ? '' : 'Ahora: ' + (R.metrics.on ? 'se envían' : 'no se envían');
     showOnly('datos'); $('datos').scrollTop = 0;
   }
-  function refreshData() { $('btn-datos').classList.toggle('hidden', !R.metrics.ready); $('btn-datos').textContent = 'Datos de uso: ' + (R.metrics.on ? 'sí' : 'no'); }
-  for (const [id, yes] of [['d-no', false], ['d-yes', true]]) $(id).addEventListener('click', () => { R.metrics.choose(yes); R.audio.play('shield'); refreshData(); showTitle(); });
-  $('btn-datos').addEventListener('click', showData);
+  function refreshData() { $('btn-datos').classList.toggle('hidden', !R.metrics.ready); $('btn-datos').lastChild.textContent = R.metrics.on ? 'sí' : 'no'; }
+  for (const [id, yes] of [['d-no', false], ['d-yes', true]]) $(id).addEventListener('click', () => { R.metrics.choose(yes); R.audio.play('shield'); refreshData(); dataBack(); });
+  $('btn-datos').addEventListener('click', () => { R.audio.play('shield'); showData(showAjustes); });
 
   // ---------- duración del ciclo (de una lluvia a la siguiente) ----------
   let cycleT = -1;
@@ -444,15 +448,23 @@
     if (R.metrics.pending) return showData();
     state = 'title';
     showOnly('title');
-    refreshStock(); refreshTest(); refreshPiece(); refreshArm(); refreshRecord(); checkWins(); refreshWins(); refreshTales(); refreshArms();
-    refreshCycles();
+    refreshTest(); refreshPrep(); checkWins(); refreshTales();
+    R.drawLogo($('logo'), lookNow());
     startDemo();
   }
+  for (const cv of document.querySelectorAll('[data-icon]')) R.drawIcon(cv, cv.dataset.icon);
+  // si los botones ocupan más o menos (una misión más larga, otra pantalla), la ciudad se recoloca
+  const dockRise = (z) => Math.max(0, Math.round(($('dock').offsetHeight * W * z) / app.clientWidth - 58 * z));
+  if (window.ResizeObserver) { const ro = new ResizeObserver(() => { if (state === 'title' && game && game.demo && Math.abs(dockRise(Z) - rise) > 1) startDemo(); }); ro.observe($('dock')); ro.observe(app); }
 
-  function refreshStock() {
-    const parts = ALL_MATS.filter((m) => save.stock[m] > 0).map((m) => `${R.MAT_INFO[m].name} ${save.stock[m]}`);
-    $('stock-line').textContent = parts.length ? 'Almacén: ' + parts.join(' · ') : '';
+  // ---------- ajustes: todo lo que no hace falta para jugar ----------
+  function showAjustes() {
+    state = 'ajustes'; hideFeat(); resetSure(false); refreshPrep(); refreshData(); refreshTest(); refreshArms(); refreshCycles();
+    for (const d of $('ajustes').querySelectorAll('details')) d.open = false;
+    showOnly('ajustes'); $('ajustes').scrollTop = 0;
   }
+  $('btn-ajustes').addEventListener('click', () => { R.audio.init(); R.audio.play('shield'); showAjustes(); });
+  $('s-back').addEventListener('click', () => { R.audio.play('shield'); showTitle(); });
 
   // mejoras que ya se saben construir y no están puestas
   const canLearn = () => Object.entries(R.UPGRADES).filter(([k, u]) => !save.robot[k] && R.upgradeOpen(save, city, u)).map(([, u]) => u);
@@ -943,10 +955,8 @@
 
   // ---------- la web: se visitan ciudades y se juega a la de piedra ----------
   if (R.WEB) {
-    $('f-app').innerHTML = `Aquí acaba la versión web. El viaje sigue en la app de Android, con otras cuatro ciudades${R.STORE ? `: <a href="${R.STORE}">descárgala</a>` : ', muy pronto'}. Podrás llevarte esta partida: en el menú, «Pasar la partida a otro sitio».`;
-    const lab = $('lab'), reset = $('btn-reset'); lab.querySelector('summary').textContent = 'Empezar de cero'; // sin el Laboratorio: solo queda borrar
-    for (const el of [...lab.children]) if (el !== reset && el.tagName !== 'SUMMARY') el.classList.add('hidden');
-    reset.addEventListener('click', (e) => { if (reset.dataset.sure) { delete reset.dataset.sure; reset.textContent = 'Borrar progreso'; return; } e.stopImmediatePropagation(); reset.dataset.sure = 1; reset.textContent = '¿Seguro? Toca otra vez para borrarlo todo'; }, true);
+    $('f-app').innerHTML = `Aquí acaba la versión web. El viaje sigue en la app de Android, con otras cuatro ciudades${R.STORE ? `: <a href="${R.STORE}">descárgala</a>` : ', muy pronto'}. Podrás llevarte esta partida: en Ajustes, «Pasar la partida a otro sitio».`;
+    $('lab').classList.add('hidden');
   }
 
   // ---------- crear un humano: cómo es y cómo se llama (js/gente.js). Se ve en la ciudad, en los murales y en la historia ----------
@@ -1334,7 +1344,7 @@
   };
   document.addEventListener('visibilitychange', () => R.away(document.hidden));
 
-  // ---------- menú y laboratorio ----------
+  // ---------- portada, próxima lluvia y Laboratorio ----------
   $('btn-play').addEventListener('click', startRain);
   $('btn-again').addEventListener('click', startRain);
   $('btn-menu').addEventListener('click', showTitle);
@@ -1351,22 +1361,39 @@
   $('f-album').addEventListener('click', () => { R.audio.play('shield'); showAlbum(); });
   $('c-menu').addEventListener('click', showTitle);
 
-  function refreshMode() {
-    $('modes').classList.toggle('hidden', control() !== 'tiro');
-    for (const el of $('mode-list').children) el.setAttribute('aria-pressed', el.dataset.mode === mode());
-    $('mode-text').textContent = R.MODES[mode()].text;
+  // dificultad, brazo y pieza. Se eligen antes de la lluvia; la dificultad está también en los ajustes
+  function seg(box, list, on, text, pick) {
+    box.querySelector('.seg').style.setProperty('--n', list.length === 2 || list.length === 4 ? 2 : 3); // sin botones sueltos en la última fila
+    box.querySelector('.seg').replaceChildren(...list.map(([id, name]) => {
+      const el = document.createElement('button'); el.textContent = name; el.dataset.id = id || ''; el.setAttribute('aria-pressed', id === on);
+      el.addEventListener('click', () => { pick(id); persist(); R.audio.init(); R.audio.play('catch'); refreshPrep(); });
+      return el;
+    }));
+    box.querySelector('p').textContent = text;
+  }
+  function refreshPrep() {
+    const tiro = control() === 'tiro', arms = tiro ? R.armsOf(save) : [], arm = R.armOf(save), have = tiro ? fusion.pieces.filter((id) => fusion.count(id)) : [], p = have.length ? fusion.piece : null, m = R.MODES[mode()];
+    for (const box of document.querySelectorAll('.modes')) {
+      box.classList.toggle('hidden', !tiro);
+      seg(box, Object.entries(R.MODES).map(([id, d]) => [id, d.name]), mode(), m.text, (id) => { save.settings.mode = id; });
+    }
+    $('pr-arm').classList.toggle('hidden', arms.length < 2); seg($('pr-arm'), arms.map((id) => [id, R.ARMS[id].name]), arm, R.ARMS[arm].text, (id) => { save.arm = id; });
+    $('pr-piece').classList.toggle('hidden', !have.length);
+    seg($('pr-piece'), [[null, 'Ninguna'], ...have.map((id) => [id, R.PIECES[id].name + (fusion.count(id) > 1 ? ' ×' + fusion.count(id) : '')])], p ? p.id : null,
+      p ? R.PIECES[p.id].desc + (p.id === 'baliza' ? ` Ahora: ${matLabel(p.bait, 2)}.` : '') : 'Las piezas se hacen en la mesa del Taller y se gastan en una lluvia.', (id) => { fusion.d.on = id; });
+    $('btn-prep').classList.toggle('hidden', !tiro);
+    $('btn-prep').textContent = arms.length < 2 && !have.length ? 'Dificultad: ' + m.name.toLowerCase() : [m.name].concat(arms.length > 1 ? R.ARMS[arm].name : [], have.length ? (p ? R.PIECES[p.id].name : 'Sin pieza') : []).join(' · ');
     refreshRecord();
   }
-  for (const [id, d] of Object.entries(R.MODES)) {
-    const el = document.createElement('button');
-    el.textContent = d.name; el.dataset.mode = id;
-    el.addEventListener('click', () => { save.settings.mode = id; persist(); refreshMode(); startDemo(); });
-    $('mode-list').appendChild(el);
-  }
-  refreshMode();
+  function showPrep() { state = 'prep'; hideFeat(); refreshPrep(); $('recs').open = false; showOnly('prep'); $('prep').firstElementChild.scrollTop = 0; }
+  $('btn-prep').addEventListener('click', () => { R.audio.init(); R.audio.play('shield'); showPrep(); });
+  $('pr-back').addEventListener('click', () => { R.audio.play('shield'); showTitle(); });
+  $('prep').addEventListener('click', (e) => { if (e.target === $('prep')) $('pr-back').click(); }); // tocar fuera lo cierra
+  $('pr-go').addEventListener('click', startRain);
+
   const oldShield = $('old-shield');
   oldShield.checked = control() === 'escudo';
-  oldShield.addEventListener('change', () => { save.settings.control = oldShield.checked ? 'escudo' : 'tiro'; persist(); refreshMode(); startDemo(); });
+  oldShield.addEventListener('change', () => { save.settings.control = oldShield.checked ? 'escudo' : 'tiro'; persist(); refreshPrep(); startDemo(); });
 
   const atm = $('atm');
   atm.value = save.settings.atm;
@@ -1398,13 +1425,15 @@
   function refreshSound() {
     const s = save.settings;
     if (typeof s.music !== 'boolean') s.music = !s.muted; // quien lo tenía todo en silencio sigue en silencio
-    R.audio.muted = !!s.muted; R.music.on = s.music;
-    for (const id of ['btn-music', 'p-music']) { $(id).textContent = 'Música: ' + (s.music ? 'sí' : 'no'); $(id).setAttribute('aria-pressed', s.music); }
-    for (const id of ['btn-fx', 'p-fx']) { $(id).textContent = 'Efectos: ' + (s.muted ? 'no' : 'sí'); $(id).setAttribute('aria-pressed', !s.muted); }
+    R.audio.muted = !!s.muted; R.music.on = s.music; R.buzz.on = s.vib !== false;
+    for (const [id, name, on] of [['music', 'Música', s.music], ['fx', 'Efectos', !s.muted]]) { $('p-' + id).textContent = `${name}: ${on ? 'sí' : 'no'}`; $('p-' + id).setAttribute('aria-pressed', on); $('btn-' + id).setAttribute('aria-checked', on); }
+    $('btn-vib').setAttribute('aria-checked', R.buzz.on);
   }
   refreshSound();
   for (const id of ['btn-music', 'p-music']) $(id).addEventListener('click', () => { save.settings.music = !save.settings.music; persist(); refreshSound(); });
   for (const id of ['btn-fx', 'p-fx']) $(id).addEventListener('click', () => { save.settings.muted = !save.settings.muted; persist(); refreshSound(); R.audio.play('catch'); });
+  $('btn-vib').classList.toggle('hidden', !navigator.vibrate || !navigator.maxTouchPoints); // el iPhone y los ordenadores no vibran
+  $('btn-vib').addEventListener('click', () => { save.settings.vib = save.settings.vib === false; persist(); refreshSound(); R.buzz(40); R.audio.play('catch'); });
   // el navegador solo deja sonar tras el primer toque
   for (const ev of ['pointerup', 'keydown']) document.addEventListener(ev, () => R.audio.init(), true);
   function updateMusic() {
@@ -1413,16 +1442,23 @@
     R.music.set(state === 'final' ? 'final' : state === 'visita' ? guest.city.id : city.id, level, lookNow(), !!(rain && game.held && game.anchor && game.slowT < game.slowMax));
   }
 
+  // empezar de cero: hay que tocar dos veces. Con una partida de prueba abierta, solo se borra esa
+  let sure = false;
+  function resetSure(v) {
+    sure = v; $('btn-reset').textContent = v ? '¿Seguro? Toca otra vez para borrarlo todo' : mine ? 'Borrar la partida de prueba' : 'Borrar mi partida';
+    $('reset-say').textContent = mine ? 'Solo se borra la partida de prueba. La tuya no cambia.' : 'Se borran tu ciudad, tus logros y tu historia, y no se pueden recuperar. Los ajustes se quedan como están.';
+  }
   $('btn-reset').addEventListener('click', () => {
+    R.audio.play('shield'); if (!sure) return resetSure(true);
     const keep = save.settings;
     const s = freshSave(); s.settings = keep; s.story = { step: 0, made: {} };
-    useSave(s);
+    useSave(s); before = null; passSay(''); showTitle();
   });
   function useSave(s) {
     save = s; fixSave(); fusion = new R.Fusion(save); city = new R.City(save); plant = new R.Plant(save, city);
     clearTable(); tab = 'mesa';
     story = new R.Story(save, city); track(); meet(); justDone = []; missionKey = ''; feats = []; wins = []; hideFeat(); cycleT = -1; refreshCycles();
-    buildRobot(); persist(); refreshStock(); refreshTest(); refreshPiece(); refreshArm(); refreshRecord(); refreshWins(); refreshTales(); startDemo();
+    buildRobot(); persist(); refreshTest(); refreshPrep(); refreshTales(); R.drawLogo($('logo'), lookNow()); startDemo();
   }
 
   // ---------- pasar la partida: un código de texto que se copia y se pega ----------
@@ -1459,7 +1495,7 @@
     endTest();
     const old = JSON.parse(JSON.stringify(save));
     try { useSave(s); } catch (e) { useSave(old); throw e; }
-    refreshSound(); refreshMode();
+    refreshSound(); refreshPrep();
     return old;
   }
   $('pass-copy').addEventListener('click', () => {
@@ -1525,12 +1561,12 @@
   for (const [id, c] of Object.entries(R.CITIES)) {
     const el = document.createElement('button');
     el.className = 'mini'; el.textContent = c.short; el.dataset.city = id;
-    el.addEventListener('click', () => { startTest(testSave(id)); $('title').scrollTop = 0; });
+    el.addEventListener('click', () => { startTest(testSave(id)); R.audio.play('catch'); showTitle(); });
     $('test-cities').appendChild(el);
   }
-  $('test-resume').addEventListener('click', () => { const s = storedTest(); if (s) startTest(Object.assign(freshSave(), s)); $('title').scrollTop = 0; });
+  $('test-resume').addEventListener('click', () => { const s = storedTest(); if (s) startTest(Object.assign(freshSave(), s)); showTitle(); });
   $('test-back').addEventListener('click', endTest);
-  $('lab-fill').addEventListener('click', () => { if (!mine) return; for (const m of ALL_MATS) save.stock[m] = Math.max(60, save.stock[m]); persist(); refreshStock(); showCity(); });
+  $('lab-fill').addEventListener('click', () => { if (!mine) return; for (const m of ALL_MATS) save.stock[m] = Math.max(60, save.stock[m]); persist(); showCity(); });
 
 
   // ---------- taller: la mesa y el robot (las máquinas están en la ciudad) ----------
@@ -1684,21 +1720,6 @@
     for (const b of $('t-pieces').querySelectorAll('[data-act=make]')) b.disabled = !fusion.canPay(...R.TREE[b.dataset.id].mix);
   }
   function nextBait() { const l = R.baitMats(city.def); fusion.d.bait = l[(l.indexOf(fusion.d.bait) + 1) % l.length]; }
-  // en el menú: qué pieza lleva el robot; cada toque pasa a la siguiente
-  function refreshPiece() {
-    const have = fusion.pieces.filter((id) => fusion.count(id)), p = fusion.piece;
-    $('btn-piece').classList.toggle('hidden', !have.length || control() !== 'tiro');
-    $('btn-piece').textContent = 'Pieza: ' + (p ? R.PIECES[p.id].name + (p.id === 'baliza' ? ` (${matLabel(p.bait, 2)})` : '') : 'ninguna');
-  }
-  function refreshArm() {
-    const l = R.armsOf(save);
-    $('btn-arm').classList.toggle('hidden', l.length < 2 || control() !== 'tiro');
-    $('btn-arm').textContent = 'Brazo: ' + R.ARMS[R.armOf(save)].name;
-  }
-  $('btn-arm').addEventListener('click', () => {
-    const l = R.armsOf(save);
-    save.arm = l[(l.indexOf(R.armOf(save)) + 1) % l.length]; persist(); refreshArm(); refreshRecord();
-  });
   // en el Taller: los brazos, las habilidades y lo siguiente que aprenderá
   let armKey = '';
   function refreshArmsOwned() {
@@ -1717,11 +1738,6 @@
     if (b.dataset.act === 'arm') save.arm = b.dataset.id; else R.flipSkill(save, b.dataset.id);
     R.audio.play('catch'); persist(); refreshTaller();
   });
-  $('btn-piece').addEventListener('click', () => {
-    const l = [null, ...fusion.pieces.filter((id) => fusion.count(id))];
-    fusion.d.on = l[(l.indexOf(fusion.d.on) + 1) % l.length]; persist(); refreshPiece();
-  });
-
   const robotRows = {};
   function buildRobot() {
     const box = $('t-robot');
@@ -1965,11 +1981,8 @@
   sizeCanvas();
   resize();
   if (!game) startDemo();
-  refreshStock();
-  refreshTest();
-  refreshPiece(); refreshArm();
-  refreshCycles();
-  refreshMissions(); checkWins(); refreshWins(); refreshTales(); refreshArms();
+  refreshTest(); refreshPrep(); refreshCycles();
+  refreshMissions(); checkWins(); refreshTales(); refreshArms(); R.drawLogo($('logo'), lookNow());
   R.metrics.start(() => { refreshData(); if (state === 'title' && R.metrics.pending) showData(); });
   openLink();
   requestAnimationFrame(frame);
@@ -1978,7 +1991,8 @@
   // En plena lluvia pone la pausa, y otra vez «atrás» la quita
   R.back = () => {
     if (state === 'title' || (state === 'datos' && R.metrics.pending)) return false;
-    if (state === 'gesture') $('g-close').click();
+    if (state === 'datos') dataBack();
+    else if (state === 'gesture') $('g-close').click();
     else if (state === 'novedades') $('n-ok').click();
     else if (state === 'cuento') { if (reading.page) turnPage(-1); else $('q-skip').click(); }
     else if (state === 'nombre') $('b-back').click();

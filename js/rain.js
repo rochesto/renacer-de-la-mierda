@@ -178,7 +178,7 @@
     constructor(W, H, cfg) {
       this.W = W; this.H = H;
       const z = (this.zoom = cfg.zoom || 1); // los textos y la franja del dedo mantienen su tamaño en pantalla
-      this.groundY = H - 58 * z;
+      this.groundY = H - 58 * z - (cfg.rise || 0); // rise: en la portada, el suelo sube para dejar sitio a los botones
       this.demo = !!cfg.demo;
       this.atm = cfg.atm || 0;
       const up = (this.up = cfg.upgrades || {});
@@ -486,7 +486,7 @@
       this.particles(x, this.groundY - 3, Math.min(30, lost.length * 2), lost.slice(0, 8).map((g) => R.MAT_INFO[g.mat].color), 90, 0.6);
       this.popup(Math.max(16, Math.min(this.W - 16, x)), this.groundY - 26, '-' + lost.length, '#ff6b6b', 2);
       R.audio.play('stun');
-      if (navigator.vibrate) navigator.vibrate(50);
+      R.buzz(50);
     }
 
     // el robot va al extremo más cercano y barre hasta el otro
@@ -537,7 +537,7 @@
       this.robot.targetX = this.robot.x; this.slip = 0;
       this.fx.shieldHit((b.x - this.robot.x) / 20, -1);
       R.audio.play('grab', b.size);
-      if (!this.demo && navigator.vibrate) navigator.vibrate(15);
+      if (!this.demo) R.buzz(15);
     }
     // el tiro sale al contrario que el tirón; devuelve el ángulo desde la vertical
     aimAngle() {
@@ -624,7 +624,7 @@
       this.batT = BAT.wait; this.stats.bats++; this.stats.rally = Math.max(this.stats.rally, n);
       this.tip(b.type);
       if (n) this.popup(this.robot.x, this.batY - 14, 'X' + (n + 1), '#7fff9c', n > 2 ? 2 : 1);
-      if (navigator.vibrate) navigator.vibrate(15);
+      R.buzz(15);
     }
     // al romper algo rebota en ello; vuelve hacia abajo y se puede devolver otra vez
     rebound(s, o) {
@@ -656,7 +656,7 @@
       this.loose = false; this.placeSpin();
       this.tip(b.type);
       R.audio.play('grab', b.size);
-      if (navigator.vibrate) navigator.vibrate(15);
+      R.buzz(15);
     }
     placeSpin() { const h = this.held, d = SPIN.rad + h.r; h.x = this.robot.x + Math.cos(h.at) * d; h.y = this.groundY - 3 - d - h.r + Math.sin(h.at) * d; }
     // hacia dónde saldría si se suelta ahora, desde la vertical; null si va hacia abajo
@@ -696,7 +696,7 @@
       this.mag.push({ type: b.type, size: b.size, r: b.r, spr: b.spr, ore: b.ore });
       R.audio.play('grab', b.size);
       this.fx.shieldHit((b.x - this.robot.x) / 20, -1);
-      if (navigator.vibrate) navigator.vibrate(15);
+      R.buzz(15);
       if (this.mag.length < MAG.max) { this.popup(this.robot.x, this.groundY - 46, this.mag.length + '/' + MAG.max, R.shieldColor); return; }
       this.load3(false);
     }
@@ -737,7 +737,7 @@
         this.dashT = DASH.time; this.dashWait = this.dashEvery; this.dashDir = Math.sign(this.fingerV); this.stats.dashes++; this.slip = 0;
         rb.safe = Math.max(rb.safe, DASH.time + DASH.safe);
         R.audio.play('dash');
-        if (navigator.vibrate) navigator.vibrate(20);
+        R.buzz(20);
       }
       if (this.dashT > 0) {
         this.dashT -= dt;
@@ -1042,7 +1042,7 @@
       this.popup(this.robot.x, this.groundY - 44, 'GOLPE!', '#ff6b6b', 2);
       this.shake = 3;
       R.audio.play('stun');
-      if (navigator.vibrate) navigator.vibrate(60);
+      R.buzz(60);
     }
 
     hitShield(b, dx, dy, dist) {
@@ -1095,7 +1095,7 @@
       this.particles(b.x, this.groundY - 10, 16, ['#ffb347', '#ff6b3d', '#5a5560'], 60, 0.7);
       this.shake = Math.max(this.shake, ruin ? 4 : 2.5);
       R.audio.play('big');
-      if (navigator.vibrate) navigator.vibrate(ruin ? 90 : 40);
+      R.buzz(ruin ? 90 : 40);
     }
 
     end(reason) {

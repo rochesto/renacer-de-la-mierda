@@ -64,7 +64,7 @@ escudo queda en el Laboratorio para comparar.
 | Lanzar | Al soltar. Los trozos de lo que rompe siguen la cadena durante 1,1 s. |
 | Fallar | El meteorito vuelve a caer. Se puede atrapar otra vez. |
 | Munición | **Roca:** rompe tantos más pequeños que ella como su tamaño más uno. **Metal:** vuela recto y rápido y atraviesa hasta 12. **Gas:** explosión grande al primer golpe. **Hielo:** congela 3,5 s en el aire lo que hay alrededor. **Carbón:** cada cosa que rompe explota. **Arena:** 5 perdigones en abanico (de 3 a 7 según tamaño). |
-| Dificultad | Se elige en el menú, vale para toda la partida y se puede cambiar entre lluvias. **Fácil:** todo lo que choca se rompe, también en el cielo. **Normal** (por defecto): tus tiros rompen cualquier tamaño; en el cielo se choca como en Difícil. **Difícil:** la regla de choques de la fila siguiente, para todo, y la cámara lenta dura un 20% menos (1,44 s) |
+| Dificultad | Se elige en la portada (debajo de «Empezar lluvia») o en los ajustes, vale para toda la partida y se puede cambiar entre lluvias. **Fácil:** todo lo que choca se rompe, también en el cielo. **Normal** (por defecto): tus tiros rompen cualquier tamaño; en el cielo se choca como en Difícil. **Difícil:** la regla de choques de la fila siguiente, para todo, y la cámara lenta dura un 20% menos (1,44 s) |
 | Choques | **Dos iguales se rompen los dos. Lo pequeño desvía a lo grande**, según su peso, y rebota. Lo grande rompe lo pequeño si va lanzado o recién roto. Vale para los tiros, los trozos y los meteoritos que chocan solos en el cielo, así que se puede empujar un grande contra otro. Excepciones: el metal sigue tras romper uno igual, y la explosión del gas rompe de todo. Al apuntar, una flecha enseña hacia dónde saldrá lo desviado. |
 | Distinguirla | Al atraparla salen su nombre y un aro de su color; la trayectoria enseña el efecto antes de soltar (radio de explosión o de hielo, línea continua del metal, abanico de la arena). |
 | Fin de oleada | Cuando no queda nada que romper, lo atrapado y los tiros que vuelven a caer se deshacen en material. |
@@ -473,7 +473,7 @@ es lo que has hecho.
 ### 3.3 bis La historia ← *jugable en el prototipo*
 
 `js/cuento.js`. 24 capítulos de dos a cuatro páginas, cada una con su dibujo y unas pocas frases. Salen al ir de una pantalla a otra, nunca en la lluvia ni
-en el tutorial, y como mucho uno por lluvia, salvo las llegadas y lo que va pegado a un final. Se pueden saltar y releer en el menú, en «Historia».
+en el tutorial, y como mucho uno por lluvia, salvo las llegadas y lo que va pegado a un final. Se pueden saltar y releer en la portada, en «Historia».
 
 | Dónde | Qué se cuenta |
 |---|---|
@@ -597,7 +597,7 @@ Antes el robot dejaba de mejorar al acabar Piedra. Ahora aprende algo al termina
 | Costa | **Tiro dirigido** (4): 4 coral + 4 calor · Imán de suelo II (10): 6 coral + 10 níquel | **Cargador** |
 | Capital | Impulso II, vuelve en 1 s (4): 4 núcleos + 4 coral · Brazo fuerte, un golpe más (10): 6 núcleos + 10 acero | — |
 
-- El brazo se elige antes de cada lluvia, en el menú o en el Taller. Las habilidades se suman a cualquiera y se pueden apagar en el Taller.
+- El brazo se elige antes de cada lluvia, en la portada («Tu próxima lluvia») o en el Taller. Las habilidades se suman a cualquiera y se pueden apagar en el Taller.
 - Lo aprendido sale de las ciudades terminadas: las partidas de antes lo reciben todo de golpe, con una pantalla que lo cuenta.
 - Los récords van por ciudad, dificultad y brazo. Los de antes son del Tirachinas. Los logros miran el mejor brazo.
 - Las 16 piezas valen con los cuatro brazos. Escarcha y Pulso firme solo sirven con cámara lenta: Tirachinas y Cargador.
@@ -712,6 +712,19 @@ cadena durante 0,7 s en vez de 2.
 | 0% | 0,6 s | 47 | 49 |
 | 100% | 0,1 s | 57 | 58 |
 | 100% | 0,6 s | 36 | 41 |
+
+### 5.1 Portada y ajustes (desde la 1.36) ← *jugable en el prototipo*
+
+Pedido: una pantalla principal más limpia y un menú de ajustes aparte. Antes todo iba en una sola lista que no cabía en la pantalla.
+
+- **Portada:** el título en el cielo, tu ciudad con el robot jugando solo y, sobre la tierra, los botones. Cabe entera y sin deslizar desde 320 × 568.
+  El suelo de la escena sube hasta quedar justo encima de los botones, ocupen lo que ocupen (`rise`, en `js/main.js` y `js/rain.js`).
+- **El título se restaura con la ciudad:** empieza con una letra limpia y seis oxidadas, y acaba entero y con brotes. Usa el mismo *aspecto* que el mundo.
+- **Solo lo de jugar:** la misión en una línea, «Empezar lluvia», la próxima lluvia, y Ciudad, Taller, Historia y Logros. Una estrella marca el botón donde se
+  hace la misión y un punto rojo, que hay capítulos sin leer. El aviso de versión nueva y el de la partida de prueba salen solo cuando hacen falta.
+- **Tu próxima lluvia:** dificultad, brazo, pieza y récords en un panel. El botón dice lo que llevas («Normal · Honda · Casco»).
+- **Ajustes:** sonido, vibración, dificultad, ayuda, tu partida y Laboratorio. Empezar de cero pide dos toques y, con una de prueba abierta, solo borra esa.
+  La versión que enseña tiene que ser la de la app: si no, `tools/empaquetar.js` falla.
 
 ## 6. Ciudades
 
@@ -854,7 +867,7 @@ Generada con código, sin archivos (`js/music.js`). Un tema de 16 compases por c
   la caja; en la 3ª, el arpegio va al doble. Al recoger se quita la percusión.
 - **Mundo:** en ruinas la melodía deja huecos; al mejorar suena entera y más brillante.
 - **Al apuntar** la música se oye apagada, como la cámara lenta.
-- Música y efectos se apagan por separado en el menú.
+- Música y efectos se apagan por separado en los ajustes, igual que la vibración.
 
 ## 7. Riesgo principal: la atmósfera castiga el progreso
 
@@ -897,7 +910,7 @@ aplasta mucho menos material (§3.1).
 
 ### 8.0 Logros ← *jugable en el prototipo*
 
-24 logros con hasta tres estrellas cada uno (70 en total), en el menú (`js/logros.js`). Cada estrella pide más de lo mismo y la ficha enseña
+24 logros con hasta tres estrellas cada uno (70 en total), en la portada (`js/logros.js`). Cada estrella pide más de lo mismo y la ficha enseña
 cuánto falta. No dan material ni ventajas: son para proponer otras formas de jugar.
 
 | Grupo | Logros (lo que piden sus estrellas) |
@@ -943,7 +956,7 @@ dos partidas se pueden comparar de verdad: sin atmósfera, sin bodega y sin las 
 - **Guardado**: `localStorage`.
 - **Web instalable**: con `manifest.webmanifest` y `sw.js` se instala desde el navegador, a pantalla completa y sin
   conexión. Una versión nueva se descarga aparte y entra cuando el jugador toca el aviso del menú.
-- **Pasar la partida**: el menú la copia como un código de texto y la carga en otro sitio, con confirmación y «Deshacer».
+- **Pasar la partida**: se copia desde los ajustes como un código de texto y la carga en otro sitio, con confirmación y «Deshacer».
   Solo se aceptan datos sencillos y conocidos, porque el código puede venir de cualquiera.
 - **Pausa**: botón arriba, «atrás», Escape o P, y sola al salir de la app. Congela la lluvia, calla el juego si se sale y
   vuelve con una cuenta atrás de 1,8 s. Salir desde la pausa pierde lo recogido en esa lluvia y pide confirmación.
@@ -951,7 +964,7 @@ dos partidas se pueden comparar de verdad: sin atmósfera, sin bodega y sin las 
   «Atrás» vuelve al menú y, desde ahí, deja la app en segundo plano; en plena lluvia pone la pausa. Falta iOS (necesita un Mac).
 
 - **Métricas**: solo en la app, con Firebase Analytics, y apagadas hasta que el jugador diga que sí en una pantalla que sale una vez.
-  «Sí» y «No» se ven igual y se cambia desde el menú. Sin identificador de publicidad. Los eventos están en el README.
+  «Sí» y «No» se ven igual y se cambia desde los ajustes. Sin identificador de publicidad. Los eventos están en el README.
 
 ## 10. Hoja de ruta
 
