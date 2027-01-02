@@ -113,8 +113,8 @@
   R.neighbour = (kind, pose, look, f = 1, S = 1) => { const L = look0(kind, look), id = [key(L), pose, f, S].join(); if (!made.has(id)) { if (made.size > 1200) made.clear(); made.set(id, (kind === 'maquina' ? machine(pose, f, S) : draw(L, pose, f, S)).canvas()); } return made.get(id); };
   R.NEIGHBOUR = { W, H, OX, OY };
   // de pie en (x, y), con los píxeles enteros: a cada zoom se dibuja a su medida, para que la cara no se deforme
-  R.stand = (ctx, x, y, kind, pose, look, f = 1) => {
-    const m = ctx.getTransform(), z = (m.a / K) * SIZE, n = Math.max(1, Math.round(z)), S = Math.max(0.5, Math.round((z / n) * 10) / 10), q = S * K * n, X = Math.round(m.a * x + m.e - OX * q), Y = Math.round(m.d * y + m.f - OY * q);
+  R.stand = (ctx, x, y, kind, pose, look, f = 1, size = SIZE) => {
+    const m = ctx.getTransform(), z = (m.a / K) * size, n = Math.max(1, Math.round(z)), S = Math.max(0.5, Math.round((z / n) * 10) / 10), q = S * K * n, X = Math.round(m.a * x + m.e - OX * q), Y = Math.round(m.d * y + m.f - OY * q);
     if (X > ctx.canvas.width || Y > ctx.canvas.height || X + W * q < 0 || Y + H * q < 0) return; // fuera de la pantalla
     const img = R.neighbour(kind, pose, look, f, S);
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(img, X, Y, img.width * n, img.height * n); ctx.restore();

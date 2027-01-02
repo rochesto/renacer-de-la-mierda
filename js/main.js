@@ -126,13 +126,15 @@
 
   // en la portada, el suelo de la escena sube hasta quedar justo encima de los botones
   let rise = 0;
+  const crowd = new R.Crowd(); // la gente de la portada
   function startDemo() {
     R.setPaint(gifts());
     R.applyTheme(app, lookNow());
     const z = rainZoom();
     if (!onMap()) sizeCanvas(z); // la ciudad usa este mismo lienzo sin alejar
     rise = state === 'prep' ? rise : state === 'title' && app.clientWidth ? dockRise(z) : 0;
-    game = new R.Rain(Math.round(W * z), Math.round(H * z), { demo: true, rise, zoom: z, control: control(), mode: mode(), atm: totalAtm(), look: lookNow(), upgrades: {}, city });
+    if (state === 'title') crowd.set(R.coverFolk(save), Math.round(W * z));
+    game = new R.Rain(Math.round(W * z), Math.round(H * z), { demo: true, crowd, rise, zoom: z, control: control(), mode: mode(), atm: totalAtm(), look: lookNow(), upgrades: {}, city });
     game.time = 0;
   }
 

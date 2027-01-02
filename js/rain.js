@@ -180,6 +180,7 @@
       const z = (this.zoom = cfg.zoom || 1); // los textos y la franja del dedo mantienen su tamaño en pantalla
       this.groundY = H - 58 * z - (cfg.rise || 0); // rise: en la portada, el suelo sube para dejar sitio a los botones
       this.demo = !!cfg.demo;
+      this.crowd = cfg.demo ? cfg.crowd : null; // la gente de la portada
       this.atm = cfg.atm || 0;
       const up = (this.up = cfg.upgrades || {});
       this.capacity = up.bodega2 ? 240 : up.bodega ? 180 : 120;
@@ -1185,8 +1186,9 @@
         if (this.burstTick <= 0) { this.spawnMeteor(); this.burstLeft--; this.burstTick = 0.22; }
       }
 
-      // demo de la pantalla de título: el robot juega solo
+      // demo de la pantalla de título: el robot juega solo, y la gente pasea (js/portada.js)
       if (this.demo) {
+        if (this.crowd) this.crowd.step(dt, this);
         let low = null;
         for (const b of this.bodies) if (b.kind === 'chunk' && b.vy > 0 && (!low || b.y > low.y)) low = b;
         if (this.sling) { this.pointerActive = true; this.demoSling(dt); }
@@ -1574,6 +1576,7 @@
         ctx.fillRect(x0, gy, Math.min(W, lx + CRUSH[b.size]) - x0, 2);
       }
 
+      if (this.crowd) this.crowd.draw(ctx, gy, this.fx.calm);
       // cuerpos
       for (const b of this.bodies) {
         if (b.kind === 'grain') {
