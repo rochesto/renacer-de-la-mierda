@@ -42,6 +42,7 @@ Prototipo jugable de las fases de **Lluvia**, **Taller** y **Ciudad**, sin motor
 - **Diario y murales**: la ciudad recuerda lo que pasa (el mejor combo, quién llegó, qué se cayó) y los murales lo pintan.
 - **Nombre, bandera y lema**: el juego propone tres según el paisaje y cómo juegas, y tú eliges. No se escribe nada.
 - **Vecinos con nombre**, que viven en una casa y opinan de cómo está la ciudad.
+- **Crea tu humano**: la primera persona que llega, y quien tú quieras después, con la cara, el pelo, el gorro, la ropa y el nombre que elijas. Sale así en la ciudad, en los murales y en la historia.
 - **Postal y vídeo** para compartir: una imagen de 1080 × 1350 y unos diez segundos de las ruinas a hoy.
 - **Enlace para visitar tu ciudad** (`js/enlace.js`): quien lo abre pasea por ella en el navegador, sin instalar nada.
 - **Laboratorio** en el menú: deslizadores de atmósfera extra y de aspecto, mejoras del robot y el escudo original, para probar el
@@ -158,7 +159,7 @@ js/vecinos.js   los vecinos dentro del juego, con el estilo del robot: paseando,
 historia/       los dibujos de la historia (los genera tools/dibujar.js)
 tools/historia/ las escenas de la historia, en código: escenas.js, y piezas.js con lo que se repite
 js/murales.js   los dibujos: murales y banderas
-js/gente.js     los vecinos y lo que opinan; el nombre, el lema y el carácter de la ciudad
+js/gente.js     los vecinos, su aspecto (el suyo o el elegido) y lo que opinan; el nombre, el lema y el carácter de la ciudad
 js/postal.js    la postal, el vídeo y cómo se comparten
 js/enlace.js    el enlace para visitar una ciudad y la dirección pública del juego
 js/region.js    lo que une las ciudades: terreno, aleaciones, trenes, grandes obras y drones

@@ -231,6 +231,7 @@
       <h2>HISTORIA</h2>
       <p id="h-lore" class="lore"></p>
       <button id="h-all" class="big"></button>
+      <div id="h-who" class="quote hidden"></div>
       <div id="h-list"></div>
       <button id="h-ok" class="ghost">Volver</button>
     </section>
@@ -262,6 +263,20 @@
       <div id="b-mottos" class="pick" role="radiogroup" aria-label="Lema"></div>
       <button id="b-more" class="ghost">Proponme otros</button>
       <div class="actions"><button id="b-ok">Así se llama</button><button id="b-back" class="ghost">Más tarde</button></div>
+    </section>
+
+    <section id="humano" class="screen hidden">
+      <h2 id="u-title"></h2>
+      <p id="u-lore" class="lore"></p>
+      <div class="u-see">
+        <figure><canvas id="u-now" width="156" height="156" role="img" aria-label="Así se ve en la ciudad"></canvas><figcaption>En la ciudad</figcaption></figure>
+        <figure id="u-story"><canvas id="u-tale" width="156" height="156" role="img" aria-label="Así se ve en la historia"></canvas><figcaption>En la historia</figcaption></figure>
+      </div>
+      <div class="u-who"><label for="u-name">Nombre</label><input id="u-name" type="text" maxlength="12" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="done"><button id="u-other" class="ghost mini">Otro</button></div>
+      <p id="u-note" class="small"></p>
+      <div id="u-tabs" class="tabs" role="tablist" aria-label="Qué cambiar"></div>
+      <div id="u-parts" role="tabpanel"></div>
+      <div class="actions"><button id="u-ok"></button><button id="u-rand" class="ghost">Al azar</button><button id="u-back" class="ghost"></button></div>
     </section>
 
     <section id="pelicula" class="screen hidden">

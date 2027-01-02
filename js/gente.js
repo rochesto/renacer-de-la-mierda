@@ -19,16 +19,48 @@
     if (!Array.isArray(d.who)) d.who = [];
     d.who = d.who.filter((k) => KIND[k] !== undefined);
     const left = KIND.map((k, i) => num(d.humans[k]) - d.who.filter((q) => q === i).length);
-    left.forEach((n, i) => { for (; n < 0; n++) d.who.splice(d.who.lastIndexOf(i), 1); });
+    left.forEach((n, i) => { for (; n < 0; n++) leave(d, i); });
     while (left.some((n) => n > 0)) left.forEach((n, i) => { if (n > 0) { d.who.push(i); left[i]--; } }); // si llegan varios a la vez, por turnos
   };
+  // se va alguien de ese oficio: mejor quien no tenga el aspecto elegido. Los de detrás pasan un puesto adelante, con el suyo
+  const leave = (d, k) => {
+    const l = d.who.flatMap((q, i) => (q === k ? [i] : [])), out = l.slice().reverse().find((i) => !own(d, i)), at = out === undefined ? l[l.length - 1] : out; d.who.splice(at, 1);
+    if (d.mine) { const now = {}; for (const i of Object.keys(d.mine).map(Number)) if (i !== at) now[i > at ? i - 1 : i] = d.mine[i]; d.mine = now; }
+  };
+
+  // ---------- el aspecto que elige quien juega (pantalla «humano», js/main.js) ----------
+  // Se guarda en la ciudad, por puesto de llegada: save.city.mine = { 0: { name, look } }.
+  // OJO: estas listas solo pueden crecer por el final: viajan en el enlace como números (js/enlace.js)
+  const CUT = [{}, { cut: 'rizo' }, { long: true }, { bun: true }, { long: true, bun: true }, { cut: 'calvo' }], HAT = ['', 'casco', 'paja', 'boina', 'lana', 'gorra', 'panuelo'], WEAR = ['ingeniero', 'agricultor', 'artista', 'liso'];
+  // cada rasgo: [cuántos hay, bits en el enlace]
+  const PARTS = { s: [6, 3], h: [8, 3], cut: [CUT.length, 3], hat: [HAT.length, 3], specs: [2, 1], beard: [2, 1], scarf: [6, 3], wear: [WEAR.length, 2], coat: [8, 3] }, KEYS = Object.keys(PARTS);
+  // de números a lo que se dibuja, y al revés. own: lo ha elegido alguien; va sin nada en las manos
+  const toLook = (q, kind) => Object.assign({ own: 1, s: q.s, h: q.h, hat: HAT[q.hat], long: false, bun: false, specs: !!q.specs, beard: q.beard, scarf: q.scarf, wear: WEAR[q.wear], coat: q.coat, kind }, CUT[q.cut]);
+  const toParts = (l) => { const c = CUT.findIndex((o) => (o.cut || '') === (l.cut || '') && !!o.long === !!l.long && !!o.bun === !!l.bun); return { s: l.s, h: l.h, cut: Math.max(0, c), hat: Math.max(0, HAT.indexOf(l.hat)), specs: l.specs ? 1 : 0, beard: l.beard ? 1 : 0, scarf: l.scarf || 0, wear: Math.max(0, WEAR.indexOf(l.wear || l.kind)), coat: l.coat === undefined ? KIND.indexOf(l.kind) : l.coat }; };
+  const fine = (q) => !!q && typeof q === 'object' && KEYS.every((k) => Number.isInteger(q[k]) && q[k] >= 0 && q[k] < PARTS[k][0]);
+  // un nombre: solo letras, espacios, guiones y apóstrofos. Así nadie puede meter código con una partida pegada
+  const LONG = 12, clean = (t) => String(t).normalize('NFC').replace(/[^\p{L} '’-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, LONG).trim();
+  const own = (d, i) => { const o = d.mine && d.mine[i]; return o && fine(o.look) ? o : null; };
+  R.FOLK = { PARTS, KEYS, LONG, clean, toLook, toParts, listed: (n) => NAMES.includes(n), name: (face) => { const l = names(num(face) || 1); return l[Math.floor(Math.random() * l.length)]; }, random: () => { const q = {}; for (const k of KEYS) q[k] = Math.floor(Math.random() * PARTS[k][0]); if (Math.random() < 0.6) q.specs = 0; if (Math.random() < 0.7) q.beard = 0; if (Math.random() < 0.5) q.scarf = 0; if (Math.random() < 0.4) q.hat = 0; return q; } };
+  // en pocas letras, el aspecto elegido de los n primeros: para no repetir dibujos ya hechos
+  R.ownKey = (d, n) => { let s = ''; for (let i = 0; i < n; i++) { const o = own(d, i); if (o) s += i + ':' + KEYS.map((k) => o.look[k]).join(''); } return s; };
+  R.isOwn = (city, i) => !!own(city.d, i);
+  R.setOwn = (city, i, name, look) => { const d = city.d, o = { look: {} }, n = clean(name); for (const k of KEYS) o.look[k] = look[k]; if (!fine(o.look)) return; if (n) o.name = n; d.mine = Object.assign({}, d.mine, { [i]: o }); city.version++; };
+  // quita lo que no valga de una partida cargada
+  R.fixOwn = (d) => { if (d.mine === undefined) return; const now = {}; if (d.mine && typeof d.mine === 'object') for (const i of Object.keys(d.mine)) { const o = /^\d{1,3}$/.test(i) && own(d, i); if (o) { const n = typeof o.name === 'string' ? clean(o.name) : ''; now[i] = Object.assign({ look: Object.fromEntries(KEYS.map((k) => [k, o.look[k]])) }, n ? { name: n } : {}); } } if (Object.keys(now).length) d.mine = now; else delete d.mine; };
+  // para el enlace: [puesto, nombre de la lista o 0, rasgos]. Un nombre escrito a mano no viaja: el enlace nunca lleva texto
+  R.ownCode = (d) => Object.keys(d.mine || {}).map(Number).filter((i) => own(d, i) && i < d.who.length).map((i) => [[i, 8], [NAMES.indexOf(d.mine[i].name) + 1, 7], ...KEYS.map((k) => [d.mine[i].look[k], PARTS[k][1]])]);
+  R.ownFrom = (get, n) => { const all = {}; while (n-- > 0) { const i = get(8), name = NAMES[get(7) - 1], look = {}; for (const k of KEYS) look[k] = get(PARTS[k][1]); if (!fine(look)) throw new Error('raro'); all[i] = name ? { name, look } : { look }; } return all; };
+
   let deck = null, deckOf = 0;
   const names = (face) => { if (deckOf === face) return deck; const rnd = R.rng(face), l = NAMES.slice(); for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } deckOf = face; return (deck = l); };
   // el vecino que llegó en el puesto i: { i, kind, name, likes, look }. look es lo que se dibuja (js/vecinos.js y, en la historia, js/figura.js)
   R.folk = (city, i) => {
     const d = city.d, w = Array.isArray(d.who) && d.who[i] !== undefined ? d.who[i] : i % 3, face = num(d.face) || 1, l = names(face), rnd = R.rng(face + i * 7919), kind = KIND[w];
     const some = (n) => Math.floor(rnd() * n);
-    return { i, kind, work: WORK[w], name: l[i % l.length], likes: LIKES[some(LIKES.length)], look: { s: some(6), h: some(8), hat: rnd() < 0.55 ? HATS[w] : '', long: rnd() < 0.4, bun: rnd() < 0.25, specs: rnd() < 0.3, beard: rnd() < 0.25 ? 1 + some(6) : 0, bib: kind === 'agricultor', scarf: rnd() < 0.25 ? 1 + some(3) : 0, kind } };
+    const me = own(d, i), out = { i, kind, work: WORK[w], name: l[i % l.length], likes: LIKES[some(LIKES.length)], look: { s: some(6), h: some(8), hat: rnd() < 0.55 ? HATS[w] : '', long: rnd() < 0.4, bun: rnd() < 0.25, specs: rnd() < 0.3, beard: rnd() < 0.25 ? 1 + some(6) : 0, bib: kind === 'agricultor', scarf: rnd() < 0.25 ? 1 + some(3) : 0, kind } };
+    if (me) { out.name = (typeof me.name === 'string' && clean(me.name)) || out.name; out.look = toLook(me.look, kind); }
+    return out;
   };
   R.folks = (city) => { R.syncFolk(city); return city.d.who.map((_, i) => R.folk(city, i)); };
   R.machineName = (city, i) => `${MACHINES[(i + num(city.d.face)) % MACHINES.length]}-${1 + ((i * 7 + num(city.d.face)) % 89)}`;

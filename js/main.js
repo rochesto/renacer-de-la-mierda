@@ -36,7 +36,7 @@
   const track = () => { fusion.onMade = plant.onMade = (k, v) => story.add(k, v); };
   track();
   // el diario y los vecinos de la ciudad en la que se está. save.diary: ya se sabe que existen
-  const meet = () => { R.fixId(save.city); R.diary.open(city); if (!save.runs) save.diary = true; };
+  const meet = () => { R.fixId(save.city); R.fixOwn(save.city); R.diary.open(city); if (!save.runs) save.diary = true; };
   meet(); if (save.runs) persist();
   // la atmósfera sale de la ciudad; el Laboratorio puede sumar un extra para probar
   const totalAtm = () => Math.min(100, city.atm + save.settings.atm) / 100;
@@ -110,7 +110,7 @@
   let state = 'title';
   const onMap = () => state === 'ciudad' || state === 'visita'; // el mapa de una ciudad, la tuya o la de otra persona
   let game = null;
-  const SCREENS = ['title', 'results', 'taller', 'gesture', 'ciudad', 'final', 'novedades', 'pausa', 'logros', 'trial', 'datos', 'album', 'nombre', 'pelicula', 'visita', 'cuento', 'historia'];
+  const SCREENS = ['title', 'results', 'taller', 'gesture', 'ciudad', 'final', 'novedades', 'pausa', 'logros', 'trial', 'datos', 'album', 'nombre', 'humano', 'pelicula', 'visita', 'cuento', 'historia'];
   // mejoras del robot: las compradas y, para probar, las del Laboratorio
   function activeUpgrades() {
     const out = {};
@@ -161,7 +161,7 @@
   // el rótulo de misión completa. Espera a que acabe el tutorial y no sale en mitad de la lluvia; varias a la vez van juntas
   let feats = [], featT = 0;
   function showFeat() {
-    if (!(feats.length || wins.length) || ['rain', 'logros', 'album', 'nombre', 'pelicula', 'visita', 'cuento', 'historia'].includes(state) || !$('logro').classList.contains('hidden') || $('app').classList.contains('guided')) return;
+    if (!(feats.length || wins.length) || ['rain', 'logros', 'album', 'nombre', 'humano', 'pelicula', 'visita', 'cuento', 'historia'].includes(state) || !$('logro').classList.contains('hidden') || $('app').classList.contains('guided')) return;
     if (!feats.length) return showWins();
     const l = feats.splice(0), m = story.mission, box = $('logro');
     box.classList.remove('win');
@@ -267,7 +267,9 @@
     if (inLesson()) return false;
     if (save.tale.hello) { save.tale.hello = false; persist(); showTales(next); return true; } // una partida de antes de que se contara
     const t = R.tale.next(save); if (!t) return false;
-    readTales([t], next, true); return true;
+    const tell = () => readTales([t], next, true);
+    if (t.id === 'p-puerta' && !save.met) showHuman(R.tale.home(save), 0, tell, true); else tell(); // antes de conocer a quien llama, se elige cómo es
+    return true;
   }
   function readTales(list, next, auto) { state = 'cuento'; R.taleLoad(save, list[0]); reading = { list, i: 0, page: 0, t: 0, next, auto }; hideFeat(); showOnly('cuento'); tellPage(); }
   function tellPage() {
@@ -311,7 +313,9 @@
     $('h-all').textContent = unread.length && unread.length < open.length ? `Leer lo que falta: ${unread.length}` : 'Leer desde el principio';
     $('h-all').onclick = () => { R.audio.play('catch'); readTales(list, back); };
     $('h-ok').textContent = next ? 'Seguir jugando' : 'Volver'; $('h-ok').onclick = () => { R.audio.play('shield'); (next || showTitle)(); };
-    $('h-list').innerHTML = ''; const small = [];
+    $('h-list').innerHTML = ''; const small = [], pal = open.some((t) => t.id === 'p-puerta') && R.tale.first(save); // quien acompaña al robot se puede cambiar desde cualquier ciudad
+    $('h-who').classList.toggle('hidden', !pal);
+    if (pal) { $('h-who').innerHTML = `${face(pal)}<div><b>${esc(pal.name)}</b><p>acompaña al robot en la historia.</p></div><button class="ghost mini">Cambiar</button>`; drawFaces($('h-who'), R.tale.home(save)); $('h-who').lastChild.addEventListener('click', () => { R.audio.play('shield'); showHuman(R.tale.home(save), 0, back); }); }
     for (const at of Object.keys(R.CITIES)) {
       const l = all.filter((t) => t.at === at); if (!l.length) continue;
       const h = document.createElement('h3'); h.textContent = l.some((t) => open.includes(t)) ? R.CITIES[at].name : 'Más adelante'; $('h-list').appendChild(h);
@@ -833,18 +837,20 @@
   const drawFaces = (box, of = city) => box.querySelectorAll('[data-face]').forEach((cv) => drawIn(cv, R.portrait(R.folk(of, +cv.dataset.face).look)));
   // en la ciudad: lo que opina un vecino, o la invitación a ponerle nombre
   function folkTip(box) {
-    const el = document.createElement('button'), name = canName() && !city.d.id, say = !name && R.gossip(city, 1)[0]; if (!name && !say) return;
+    const el = document.createElement('button'), name = canName() && !city.d.id, mine = !name && canName() && city.id === 'piedra' && !save.met && R.folks(city)[0], say = !name && !mine && R.gossip(city, 1)[0]; if (!name && !mine && !say) return;
     el.className = 'tip folk'; el.style.setProperty('--k', '#c07cf0');
-    el.innerHTML = name ? '<b>Tu ciudad</b><span>Ya vive gente aquí: hay que ponerle nombre y bandera. <u>Elegir</u></span>' : `${face(say[0])}<div><b>${esc(say[0].name)}</b><span>${esc(say[1])} <u>Ver</u></span></div>`;
-    el.addEventListener('click', () => { R.audio.play('shield'); if (name) showNaming(showCity); else showAlbum(); });
+    el.innerHTML = name ? '<b>Tu ciudad</b><span>Ya vive gente aquí: hay que ponerle nombre y bandera. <u>Elegir</u></span>' : mine ? `${face(mine)}<div><b>Tu humano</b><span>${esc(mine.name)} llegó antes que nadie. Puedes elegir su aspecto y su nombre. <u>Crear</u></span></div>` : `${face(say[0])}<div><b>${esc(say[0].name)}</b><span>${esc(say[1])} <u>Ver</u></span></div>`;
+    el.addEventListener('click', () => { R.audio.play('shield'); if (name) showNaming(showCity); else if (mine) showHuman(city, 0, showCity); else showAlbum(); });
     box.appendChild(el); drawFaces(el);
   }
   // en la ficha de una casa, quién vive en ella
   function homeCard(row, b) {
     const l = b.state === R.CITY_RULES.OK ? R.livingIn(city, b) : []; if (!l.length) return;
-    row.insertAdjacentHTML('beforebegin', homesHtml(l)); drawFaces(row.parentNode);
+    row.insertAdjacentHTML('beforebegin', homesHtml(l, true)); drawFaces(row.parentNode); canChange(row.parentNode, showCity);
   }
-  const homesHtml = (l) => `<div class="homes">${l.map((p) => `<div>${face(p)}<span><b>${esc(p.name)}</b> trabaja en ${esc(p.work)}. Le gusta${/^(los|las) /.test(p.likes) ? 'n' : ''} ${esc(p.likes)}.</span></div>`).join('')}</div>`;
+  const change = (p) => `<button class="ghost mini" data-who="${p.i}" aria-label="Cambiar el aspecto de ${esc(p.name)}">Cambiar</button>`;
+  const canChange = (box, back) => box.querySelectorAll('[data-who]').forEach((el) => el.addEventListener('click', () => { R.audio.play('shield'); showHuman(city, +el.dataset.who, back); }));
+  const homesHtml = (l, edit) => `<div class="homes">${l.map((p) => `<div>${face(p)}<span><b>${esc(p.name)}</b> trabaja en ${esc(p.work)}. Le gusta${/^(los|las) /.test(p.likes) ? 'n' : ''} ${esc(p.likes)}.</span>${edit ? change(p) : ''}</div>`).join('')}</div>`;
   // en la de un mural, qué cuenta; el dibujo se puede cambiar por otro recuerdo
   function muralCard(row, b, act) {
     const id = b.art || 'abrazo', e = R.diary.find(city, id), el = document.createElement('div'), n = R.diary.paintable(city).length;
@@ -875,8 +881,9 @@
     $('a-rename').textContent = id ? 'Cambiar nombre y bandera' : 'Ponerle nombre y bandera'; $('a-rename').classList.toggle('hidden', !canName()); $('a-rename').className = id ? 'ghost mini' : canName() ? 'big' : 'hidden';
     $('a-say').textContent = ''; $('a-link').classList.toggle('hidden', !myLink());
     $('a-folk').innerHTML = !folk.length ? '<h3>Vecinos</h3><p class="small">Todavía no vive nadie. Cuando llegue gente, aquí verás quién es y qué opina de tu ciudad.</p>' :
+      `<h3>Tu humano</h3><div class="quote">${face(folk[0])}<div><b>${esc(folk[0].name)}</b><p>llegó antes que nadie${city.id === 'piedra' ? ' y acompaña al robot en la historia' : ''}.</p></div>${change(folk[0])}</div>` +
       `<h3>Lo que dicen los vecinos</h3>${R.gossip(city).map(([p, t]) => `<div class="quote">${face(p)}<div><b>${esc(p.name)}</b><p>${esc(t)}</p></div></div>`).join('')}` +
-      `<details class="all"><summary>${folk.length === 1 ? 'La única persona que vive aquí' : `Todos los vecinos: ${folk.length}`}</summary><div>${folk.map((p) => `<div>${face(p)}<span><b>${esc(p.name)}</b>${p.i ? '' : ' · llegó antes que nadie'}<br>Trabaja en ${esc(p.work)}. Le gusta${/^(los|las) /.test(p.likes) ? 'n' : ''} ${esc(p.likes)}.</span></div>`).join('')}</div></details>`;
+      `<details class="all"><summary>${folk.length === 1 ? 'La única persona que vive aquí' : `Todos los vecinos: ${folk.length}`}</summary><div>${folk.map((p) => `<div>${face(p)}<span><b>${esc(p.name)}</b>${p.i ? '' : ' · llegó antes que nadie'}<br>Trabaja en ${esc(p.work)}. Le gusta${/^(los|las) /.test(p.likes) ? 'n' : ''} ${esc(p.likes)}.</span>${change(p)}</div>`).join('')}</div></details>`;
     $('a-log').innerHTML = `<h3>Diario</h3>${log.length ? '<p class="small">Toca un recuerdo para que salga en la postal.</p>' : '<p class="small">Está en blanco. Aquí se apuntará lo que pase: tu mejor combo, quién llega, qué se cae.</p>'}<div class="memos" role="radiogroup" aria-label="Recuerdo de la postal"></div>`;
     for (const e of log) {
       const el = document.createElement('button'), k = R.diary.idOf(e); el.className = 'memo'; el.setAttribute('role', 'radio'); el.setAttribute('aria-checked', pic === k);
@@ -884,7 +891,7 @@
       el.addEventListener('click', () => { city.d.pic = k; persist(); R.audio.play('catch'); for (const o of el.parentNode.children) o.setAttribute('aria-checked', o === el); drawCard(); });
       $('a-log').lastChild.appendChild(el);
     }
-    drawFaces($('a-folk')); showOnly('album'); if (top) $('album').scrollTop = 0; drawCard();
+    drawFaces($('a-folk')); canChange($('a-folk'), showAlbum); showOnly('album'); if (top) $('album').scrollTop = 0; drawCard();
   }
   $('c-flag').addEventListener('click', () => { R.audio.play('shield'); showAlbum(); });
   $('a-ok').addEventListener('click', () => { cardNo++; R.audio.play('shield'); showCity(); });
@@ -941,6 +948,81 @@
     for (const el of [...lab.children]) if (el !== reset && el.tagName !== 'SUMMARY') el.classList.add('hidden');
     reset.addEventListener('click', (e) => { if (reset.dataset.sure) { delete reset.dataset.sure; reset.textContent = 'Borrar progreso'; return; } e.stopImmediatePropagation(); reset.dataset.sure = 1; reset.textContent = '¿Seguro? Toca otra vez para borrarlo todo'; }, true);
   }
+
+  // ---------- crear un humano: cómo es y cómo se llama (js/gente.js). Se ve en la ciudad, en los murales y en la historia ----------
+  const MAKE = [
+    ['Cara', [['s', 'Piel', 'color'], ['specs', 'Gafas', 'cara'], ['beard', 'Barba', 'cara']]],
+    ['Pelo', [['cut', 'Peinado', 'cara'], ['h', 'Color', 'color']]],
+    ['Gorro', [['hat', 'En la cabeza', 'cara'], ['scarf', 'Bufanda', 'color']]],
+    ['Ropa', [['wear', 'Ropa', 'cuerpo'], ['coat', 'Color', 'color']]],
+  ];
+  const MADE = {
+    s: ['Muy clara', 'Clara', 'Dorada', 'Tostada', 'Morena', 'Oscura'], specs: ['Sin gafas', 'Con gafas'], beard: ['Sin barba', 'Con barba'],
+    cut: ['Corto', 'Rizado', 'Largo', 'Moño', 'Largo con moño', 'Sin pelo'], h: ['Negro', 'Castaño oscuro', 'Castaño', 'Pelirrojo', 'Rubio', 'Cano', 'Rosa', 'Azul'],
+    hat: ['Nada', 'Casco', 'Sombrero de paja', 'Boina', 'Gorro de lana', 'Gorra', 'Pañuelo'], scarf: ['Sin bufanda', 'Amarilla', 'Roja', 'Turquesa', 'Morada', 'Crema'],
+    wear: ['De taller', 'De huerta', 'De artista', 'Abrigo'], coat: ['Azul', 'Verde', 'Morado', 'Rojo', 'Naranja', 'Turquesa', 'Rosa', 'Gris'],
+  };
+  let making = null; // { of: la ciudad, i: el puesto en que llegó, back: adónde se vuelve, first: está llamando a la puerta, q: los rasgos }
+  function showHuman(of, i, back, first) {
+    const p = R.folk(of, i); making = { of, i, back, first, kind: p.kind, name: p.name, q: R.FOLK.toParts(p.look), tab: 0, t: 0, shot: '', pal: i === 0 && of.d === R.tale.home(save).d };
+    state = 'humano'; hideFeat();
+    $('u-title').textContent = first ? '¿QUIÉN LLAMA?' : '¿CÓMO ES?';
+    $('u-lore').textContent = first ? 'Alguien se ha atrevido a venir. Acompañará al robot en toda la historia: créalo a tu gusto.' : making.pal ? 'Así saldrá en la ciudad, en los murales y en la historia.' : 'Así saldrá en la ciudad y en los murales.';
+    $('u-ok').textContent = first ? 'Que pase' : 'Guardar'; $('u-back').textContent = first ? 'Más tarde' : 'Volver';
+    $('u-name').value = p.name; $('u-story').classList.toggle('hidden', !making.pal); drawMake(); nameNote();
+    showOnly('humano'); $('humano').scrollTop = 0;
+  }
+  // un nombre escrito a mano no viaja en el enlace (js/enlace.js): allí sale el que tenía
+  function nameNote() { const n = R.FOLK.clean($('u-name').value); $('u-note').textContent = n && !R.FOLK.listed(n) && myLink() ? 'Quien visite tu ciudad con el enlace verá otro nombre: en él solo caben los de la lista.' : ''; }
+  // en «Pelo» se enseña sin gorro, para que se vea
+  const makeLook = (more) => R.FOLK.toLook(Object.assign({}, making.q, MAKE[making.tab][0] === 'Pelo' ? { hat: 0 } : {}, more), making.kind);
+  function drawMake() {
+    const u = making, box = $('u-parts'); $('u-tabs').innerHTML = ''; box.innerHTML = '';
+    MAKE.forEach(([name], j) => {
+      const el = document.createElement('button'); el.textContent = name; el.setAttribute('role', 'tab'); el.setAttribute('aria-selected', j === u.tab);
+      el.addEventListener('click', () => { u.tab = j; R.audio.play('shield'); drawMake(); }); $('u-tabs').appendChild(el);
+    });
+    for (const [k, title, how] of MAKE[u.tab][1]) {
+      if (k === 'h' && u.q.cut === 5 && !u.q.beard) continue; // sin pelo ni barba no hay qué teñir
+      const g = document.createElement('div'); g.className = 'u-part ' + how + (MADE[k].length === 2 ? ' half' : ''); g.style.setProperty('--n', MADE[k].length); g.setAttribute('role', 'radiogroup'); g.setAttribute('aria-label', title); g.innerHTML = `<b>${title}</b><div></div>`;
+      MADE[k].forEach((say, v) => {
+        const el = document.createElement('button'); el.setAttribute('role', 'radio'); el.setAttribute('aria-checked', u.q[k] === v); el.setAttribute('aria-label', say); el.title = say;
+        if (how === 'color') { const c = R.TINTS[k][v]; if (c) el.style.setProperty('--c', '#' + c.toString(16).padStart(6, '0')); else el.className = 'none'; } else {
+          const look = makeLook({ [k]: v }), img = how === 'cara' ? R.portrait(look) : R.neighbour(u.kind, 'quieto', look, 0, 1.5), cv = document.createElement('canvas'); cv.width = img.width; cv.height = img.height; cv.getContext('2d').drawImage(img, 0, 0); el.appendChild(cv);
+        }
+        el.addEventListener('click', () => { u.q[k] = v; u.t = 0; R.audio.play('catch'); drawMake(); const now = $('u-parts').querySelector(`[data-k="${k}"][aria-checked="true"]`); if (now) now.focus({ preventScroll: true }); });
+        el.dataset.k = k; g.lastChild.appendChild(el);
+      });
+      box.appendChild(g);
+    }
+    u.shot = ''; u.ink = u.pal ? 0.12 : -1; updateHuman(0);
+  }
+  // saluda, se queda de pie y da un paseo; el fondo pasa por detrás
+  function updateHuman(dt) {
+    const u = making; if (!u) return; u.t += dt;
+    const t = calm.matches ? 1.5 : u.t % 7, walk = t > 3.4, f = !walk ? 0 : t < 5.2 ? 1 : -1, step = Math.floor(u.t * 7), pose = walk ? step % 4 : t < 1.1 ? 'arriba' : 'quieto', x = !walk ? 0 : t < 5.2 ? (t - 3.4) * 20 : 36 - (t - 5.2) * 20, shot = [pose, f, Math.round(x)].join();
+    if (shot !== u.shot) { u.shot = shot; makeScene($('u-now').getContext('2d'), R.neighbour(u.kind, pose, makeLook(), f, 1), Math.round(x)); }
+    if (u.ink >= 0 && (u.ink -= Math.max(dt, 0.001)) < 0) { // el de la historia cuesta más: se dibuja cuando se deja de tocar
+      const c = $('u-tale').getContext('2d'), W = 156, H = 156, g = c.createLinearGradient(0, 0, 0, H); [[0, '#3c3c74'], [0.45, '#a4607c'], [0.8, '#f0a070'], [1, '#f8c890']].forEach(([a, b]) => g.addColorStop(a, b)); c.fillStyle = g; c.fillRect(0, 0, W, H);
+      c.fillStyle = '#5c3c64'; for (const [a, w, h] of [[0, 26, 44], [30, 10, 78], [44, 34, 36], [112, 12, 92], [126, 30, 52]]) c.fillRect(a, H - h, w, h); c.fillStyle = '#ffd890'; for (const [a, b] of [[6, 122], [14, 122], [6, 132], [52, 128], [62, 128], [134, 114], [144, 124]]) c.fillRect(a, b, 4, 4);
+      const [img, a, b] = R.figure(makeLook(), { x: 86, y: 326, T: 302, o: { f: 1, pack: false, arm: [[-9, -71], [-15, -62]], ha: -0.4, arm2: [[3, -70], [2, -58]], viento: 0.5 }, v: { rim: [[0xffe0b0, 1.4, -0.2, 0.92], [0x8c90e0, -1, 0, 0.5]] } }, W, H); c.drawImage(img, a, b);
+    }
+  }
+  function makeScene(c, img, x) {
+    const k = 3, W = 52, H = 52, r = (a, b, w, h, col) => { c.fillStyle = col; c.fillRect(a * k, b * k, w * k, h * k); }, wrap = (a, n) => (((a - Math.round(x / 2)) % n) + n) % n;
+    c.imageSmoothingEnabled = false; r(0, 0, W, H, '#8cd0f4'); r(0, 14, W, 12, '#acdff8'); r(0, 26, W, 10, '#cceefc');
+    for (const [a, w, h, col] of [[2, 11, 15, '#e8b890'], [17, 9, 22, '#b4c4dc'], [34, 13, 12, '#e89c8c'], [54, 10, 19, '#9cc4b4']]) { const X = wrap(a, 68) - 8; r(X, 37 - h, w, h, col); r(X, 37 - h, w, 1, '#ffffff'); for (let b = 40 - h; b < 35; b += 4) for (let q = 2; q < w - 2; q += 3) r(X + q, b, 1, 2, '#fff4b8'); }
+    r(0, 37, W, 15, '#7cc868'); r(0, 37, W, 1, '#b0e890'); r(0, 43, W, 6, '#b4b8c8'); r(0, 43, W, 1, '#d8dce8'); r(0, 49, W, 1, '#8c90a8'); for (const a of [0, 13, 26, 39, 52]) r(wrap(a, 65) - 8, 46, 5, 1, '#e8ecf4');
+    c.globalAlpha = 0.3; r(18, 46, 16, 2, '#2a3142'); c.globalAlpha = 1;
+    c.drawImage(img, 6, 0, img.width * k, img.height * k);
+  }
+  $('u-name').addEventListener('input', nameNote);
+  $('u-name').addEventListener('keydown', (e) => { if (e.key === 'Enter') e.target.blur(); });
+  $('u-other').addEventListener('click', () => { const was = $('u-name').value; for (let i = 0; i < 9 && $('u-name').value === was; i++) $('u-name').value = R.FOLK.name(making.of.d.face); R.audio.play('catch'); nameNote(); });
+  $('u-rand').addEventListener('click', () => { making.q = R.FOLK.random(); making.t = 0; R.audio.play('shield'); drawMake(); });
+  const endHuman = (later) => { const { back, pal } = making; if (pal && !later) save.met = true; making = null; persist(); back(); }; // save.met: ya se ha creado al primero, o se ha mirado; si no, la ciudad lo recuerda
+  $('u-back').addEventListener('click', () => { R.audio.play('shield'); endHuman(making.first); });
+  $('u-ok').addEventListener('click', () => { const { of, i, q, name } = making; R.setOwn(of, i, R.FOLK.clean($('u-name').value) || name, q); R.audio.play('end'); endHuman(); });
 
   // ---------- nombre, bandera y lema: el juego propone y el jugador elige ----------
   let naming = null;
@@ -1867,6 +1949,7 @@
     if (state === 'visita') { view.update(dt); ctx.setTransform(R.PX, 0, 0, R.PX, 0, 0); ctx.imageSmoothingEnabled = false; view.draw(ctx); }
     if (state === 'final' && ending) ending(dt);
     if (state === 'cuento') updateTale(dt);
+    if (state === 'humano') updateHuman(dt);
     if (state === 'taller') updateTaller(now / 1000);
     refreshGuide();
     if (state === 'gesture') updateGesture(dt);
@@ -1899,6 +1982,7 @@
     else if (state === 'novedades') $('n-ok').click();
     else if (state === 'cuento') { if (reading.page) turnPage(-1); else $('q-skip').click(); }
     else if (state === 'nombre') $('b-back').click();
+    else if (state === 'humano') $('u-back').click();
     else if (state === 'pelicula') $('v-ok').click();
     else if (state === 'album') $('a-ok').click();
     else if (state === 'ciudad' && view.sel) { view.sel = view.moving = null; refreshCity(); }
